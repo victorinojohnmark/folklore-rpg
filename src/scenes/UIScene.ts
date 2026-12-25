@@ -11,6 +11,7 @@ import { DialogueSession } from '../systems/DialogueSession';
 import { hitsLeft } from '../systems/gear';
 import { session } from '../systems/SaveManager';
 import { hasSeen, type WorldData } from '../systems/exploration';
+import { touch } from '../systems/touch';
 import type { TiledMap } from '../systems/worldgen';
 import { addPanel, addText, drawLabel, drawPanel } from '../ui/text';
 
@@ -118,9 +119,29 @@ export class UIScene extends Phaser.Scene {
       addPanel(this, BOX.x, BOX.y, BOX.w, BOX.h), this.portraitFrame, this.portrait, this.speaker, this.body, this.more,
     ]).setVisible(false);
     this.tweens.add({ targets: this.more, y: '+=2', duration: 300, yoyo: true, repeat: -1 });
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => this.tap(pointer));
+    this.events.once('shutdown', () => touch.setMode('none'));
+  }
+
+  /** A tap on the game: turns the page, closes the map, or picks from a menu. The second tap on the same row chooses it. */
+  private tap({ x, y }: Phaser.Input.Pointer) {
+    if (this.talking || this.mapOpen) return touch.press('action');
+    if (!this.menu) return;
+    const index = this.itemAt(x, y);
+    if (index < 0 || index >= this.menu.items().length) return;
+    if (index === this.menu.selected) return touch.press('action');
+    this.menu.selected = index;
+    audio.sfx.blip();
+    this.drawMenu();
+  }
+  private itemAt(x: number, y: number) {
+    if (!this.menu!.grid) return x < MENU.x || x > MENU.x + MENU.w ? -1 : Math.floor((y - MENU.y - 13) / MENU.row);
+    const [column, row] = [Math.floor((x - MENU.x - 8) / GRID.slot), Math.floor((y - MENU.y - 10) / GRID.slot)];
+    return column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows ? -1 : row * GRID.columns + column;
   }
 
   update(_time: number, delta: number) {
+    touch.setMode(this.talking || this.mapOpen ? 'none' : this.menu ? 'menu' : this.scene.isActive('Battle') ? 'fight' : 'walk');
     this.drawHearts();
     this.drawGear();
     this.keys.setVisible(!!this.dungeon && !this.scene.isActive('Battle'));
@@ -149,7 +170,7 @@ export class UIScene extends Phaser.Scene {
     this.speaker.setText(name).setX(left);
     this.body.setX(left).setWordWrapWidth(BOX.x + BOX.w - left - 14);
     // Wrap first, so words do not jump to the next line while being typed.
-    this.dialogue = new DialogueSession(pages.map((page) => this.body.getWrappedText(page).join('\n')));
+    this.dialogue = new DialogueSession(pages.map((page) => this.body.getWrappedText(touch.words(page)).join('\n')));
     this.body.setText('');
     this.onDone = onDone;
     this.box.setVisible(true);
@@ -385,6 +406,7 @@ export class UIScene extends Phaser.Scene {
       this.menuParts.add(addText(this, x + (item.icon === undefined ? 14 : 34), top + 4, item.label, on ? '#ffe08a' : '#ffffff'));
     });
     this.drawCard(g, items[this.menu.selected], grid ? x + w + 6 : CARD.x, y);
+    if (touch.on && items.length) this.menuParts.add(addText(this, (grid ? x + w + 6 : CARD.x) + 4, y + CARD.h + 8, 'Tap again to choose', '#ffe08a'));
   }
 
   private drawSlots(g: Phaser.GameObjects.Graphics, items: MenuItem[], left: number, top: number) {

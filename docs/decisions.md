@@ -156,6 +156,13 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The seven moons were written down in the early 20th century (sources give 1913 to 1926), and how old that story is, is debated. The name Haliya is left out, because sources disagree about it.
 - Sources, read as search summaries: Wikipedia (Bakunawa); The Aswang Project (Bakunawa, and "Bakunawa and the Seven Moons" with notes); godsandmonsters.info (Bakunawa).
 
+## Phones and publishing
+
+- **Touch controls** (`src/systems/touch.ts`, buttons in `index.html`): stick, A (talk, attack), B (dodge), BAG and MAP. They appear on touch screens, and hide when a key is pressed. In dialogue and menus they step aside, and the player taps the game itself.
+- `InputController` reads keys and touch together, so scenes do not know which one is used. Texts name the buttons instead of the keys on a phone.
+- **Publishing:** `npm run deploy` tests, builds and pushes only the built files to the `gh-pages` branch, which GitHub Pages shows at https://victorinojohnmark.github.io/folklore-rpg/. It needs committed changes. Pushing `main` alone does not update the site.
+- Saves stay in each browser, so a phone and a computer have separate saves.
+
 ## Plan for a bigger game
 
 Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave (done); (4) a swamp dungeon with a giant crocodile (done); (5) old ruins, the Bakunawa and the ending (done).

@@ -1,9 +1,10 @@
 import * as Phaser from 'phaser';
 import type { Direction } from './movement';
+import { touch, type TouchKey } from './touch';
 
 type Key = Phaser.Input.Keyboard.Key;
 
-/** The one place that reads the keyboard. */
+/** The one place that reads the keyboard and the touch controls. */
 export class InputController {
   private readonly held: Record<'up' | 'down' | 'left' | 'right', Key[]>;
   private readonly action: Key[];
@@ -31,38 +32,41 @@ export class InputController {
   direction(): Direction {
     const on = (keys: Key[]) => Number(keys.some((key) => key.isDown));
     return {
-      x: on(this.held.right) - on(this.held.left),
-      y: on(this.held.down) - on(this.held.up),
+      x: on(this.held.right) - on(this.held.left) || touch.direction.x,
+      y: on(this.held.down) - on(this.held.up) || touch.direction.y,
     };
   }
   /** Talk, open, attack. True once per press. */
   actionPressed() {
-    return pressed(this.action);
+    return pressed(this.action, 'action');
   }
   dodgePressed() {
-    return pressed(this.dodge);
+    return pressed(this.dodge, 'dodge');
   }
   bagPressed() {
-    return pressed(this.bag);
+    return pressed(this.bag, 'bag');
   }
   mapPressed() {
-    return pressed(this.map);
+    return pressed(this.map, 'map');
   }
   /** Closes a menu. */
   cancelPressed() {
-    return pressed([...this.escape, ...this.dodge, ...this.bag, ...this.map]);
+    return pressed([...this.escape, ...this.dodge, ...this.bag, ...this.map], 'escape');
   }
   /** Forgets held keys. Needed after a scene sleeps, because it misses key releases. */
   reset() {
     this.keyboard.resetKeys();
   }
   horizontalPressed() {
-    return Number(pressed(this.held.right)) - Number(pressed(this.held.left));
+    return Number(pressed(this.held.right, 'right')) - Number(pressed(this.held.left, 'left'));
   }
   verticalPressed() {
-    return Number(pressed(this.held.down)) - Number(pressed(this.held.up));
+    return Number(pressed(this.held.down, 'down')) - Number(pressed(this.held.up, 'up'));
   }
 }
 
 // Checks every key, so no old press is left waiting.
-const pressed = (keys: Key[]) => keys.filter((key) => Phaser.Input.Keyboard.JustDown(key)).length > 0;
+const pressed = (keys: Key[], button: TouchKey) => {
+  const tapped = touch.take(button);
+  return keys.filter((key) => Phaser.Input.Keyboard.JustDown(key)).length > 0 || tapped;
+};

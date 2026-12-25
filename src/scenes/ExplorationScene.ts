@@ -25,6 +25,7 @@ import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import { LostPath, type Side } from '../systems/LostPath';
 import type { Direction } from '../systems/movement';
+import { touch } from '../systems/touch';
 import { readMoonPuzzle, type MoonPuzzle } from '../systems/MoonPuzzle';
 import { session } from '../systems/SaveManager';
 import { addScenery, type Scenery } from '../systems/scenery';
@@ -194,7 +195,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (AREAS[area].boat) this.player.sail();
     this.player.placeFeet(start);
     this.lastFeet = start;
-    this.prompt = addText(this, 0, 0, 'Space', '#16213a').setOrigin(0.5, 1).setDepth(30)
+    this.prompt = addText(this, 0, 0, '', '#16213a').setOrigin(0.5, 1).setDepth(30)
       .setPadding(3, 3, 3, 2).setBackgroundColor('#f9dc5c').setVisible(false);
 
     for (const l of [ground, solid]) {
@@ -277,7 +278,7 @@ export class ExplorationScene extends Phaser.Scene {
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
     const landing = target ? null : this.hookTarget();
-    this.prompt.setVisible(!!target || !!landing).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 22);
+    this.prompt.setText(touch.on ? 'A' : 'Space').setVisible(!!target || !!landing).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 22);
     if (target && action) return target.use();
     if (landing && action) return this.flyTo(landing);
     const trigger = this.triggers.find((t) => t.area.contains(x, y));

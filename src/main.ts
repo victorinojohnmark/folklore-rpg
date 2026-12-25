@@ -6,6 +6,7 @@ import { MainMenuScene } from './scenes/MainMenuScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { UIScene } from './scenes/UIScene';
 import { audio } from './systems/audio';
+import { touch } from './systems/touch';
 
 /** The biggest size that fits, in whole steps of real screen pixels, so every art pixel has the same size. */
 function bestZoom() {
@@ -33,10 +34,15 @@ const game = new Phaser.Game({
 
 window.addEventListener('resize', () => game.scale.setZoom(bestZoom()));
 
+window.visualViewport?.addEventListener('resize', () => game.scale.setZoom(bestZoom())); // phones: turning, and the address bar
+touch.mount(document.getElementById('touch')!);
+// Browsers allow sound only after a finished tap or a key press.
+for (const name of ['pointerup', 'touchend']) window.addEventListener(name, () => audio.unlock(), true);
+
 window.addEventListener('keydown', (event) => {
   audio.unlock();
   if (event.code === 'KeyM' && !event.repeat) audio.toggleMute();
 });
 
 // Lets us inspect the game from the browser console while developing.
-if (import.meta.env.DEV) Object.assign(window, { game });
+if (import.meta.env.DEV) Object.assign(window, { game, touch });

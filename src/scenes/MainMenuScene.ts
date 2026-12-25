@@ -5,6 +5,7 @@ import { addAir } from '../systems/effects';
 import { InputController } from '../systems/InputController';
 import { load, session } from '../systems/SaveManager';
 import { addScenery } from '../systems/scenery';
+import { touch } from '../systems/touch';
 import { addPanel, addText } from '../ui/text';
 
 export class MainMenuScene extends Phaser.Scene {
@@ -12,6 +13,7 @@ export class MainMenuScene extends Phaser.Scene {
   private options: { label: string; run: () => void }[] = [];
   private rows: Phaser.GameObjects.Text[] = [];
   private selected = 0;
+  private help: Phaser.GameObjects.Text[] = [];
 
   constructor() {
     super('MainMenu');
@@ -43,11 +45,20 @@ export class MainMenuScene extends Phaser.Scene {
     addPanel(this, 120, 158, 240, 24 + this.options.length * 18, { inner: false }).setDepth(49);
     this.rows = this.options.map((_, i) => addText(this, 136, 172 + i * 18, '').setDepth(50));
     this.add.rectangle(0, 224, 480, 38, 0x0b1020, 0.75).setOrigin(0).setDepth(48);
-    addText(this, 240, 234, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setDepth(50).setOrigin(0.5);
-    addText(this, 240, 252, 'Dodge: Shift   Bag: B   Map: Tab   Sound: M', '#c9d3ea').setDepth(50).setOrigin(0.5);
+    this.help = [234, 252].map((y) => addText(this, 240, y, '', '#c9d3ea').setDepth(50).setOrigin(0.5));
+    touch.setMode('title');
+    this.events.once('shutdown', () => touch.setMode('none'));
+    this.input.on('pointerup', ({ x, y }: Phaser.Input.Pointer) => {
+      const row = Math.floor((y - 167) / 18);
+      if (x < 120 || x > 360 || !this.options[row]) return;
+      this.selected = row;
+      this.options[row].run();
+    });
   }
 
   update() {
+    const lines = touch.on ? ['Tap to choose', 'Stick: move    A: talk, attack    B: dodge'] : ['Move: arrows / WASD    Talk, attack: Space', 'Dodge: Shift   Bag: B   Map: Tab   Sound: M'];
+    this.help.forEach((line, i) => line.setText(lines[i]));
     const count = this.options.length;
     this.selected = (this.selected + this.controls.verticalPressed() + count) % count;
     this.rows.forEach((row, i) => {

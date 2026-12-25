@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { ENDING } from '../data/text';
 import { audio } from '../systems/audio';
 import { InputController } from '../systems/InputController';
+import { touch } from '../systems/touch';
 import { addPanel, addText } from '../ui/text';
 
 const LINE_MS = 550;
@@ -29,6 +30,7 @@ export class EndingScene extends Phaser.Scene {
     this.hint = addText(this, 446, 248, '>', '#f9dc5c').setDepth(6).setOrigin(1, 0.5);
     this.tweens.add({ targets: this.hint, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
     this.cameras.main.fadeIn(900);
+    this.input.on('pointerup', () => touch.press('action'));
     audio.music('ending');
     this.next();
   }
@@ -99,7 +101,7 @@ export class EndingScene extends Phaser.Scene {
   }
 
   private showEnd() {
-    this.words.setText('Thank you for playing!\nPress Space for the title.');
+    this.words.setText(touch.words('Thank you for playing!\nPress Space for the title.'));
     this.picture.removeAll(true);
     this.sky(200);
     this.picture.add([
