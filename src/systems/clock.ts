@@ -14,7 +14,10 @@ export function darknessAt(hour: number): number {
   return hour < 12 ? 1 - ramp(4, 6) : ramp(17.5, 19.5);
 }
 
-export function clockText(hour: number): string {
-  const h = Math.floor(hour);
-  return `${isNight(hour) ? 'Night' : 'Day'} ${h % 12 || 12}${h < 12 ? 'AM' : 'PM'}`;
+/** For the sun and moon picture: how many eighths of this day or night are left, from 8 down to 1. */
+export function timeLeft(hour: number): { night: boolean; eighths: number } {
+  const night = isNight(hour);
+  const [start, end] = night ? [NIGHT_START, NIGHT_END + 24] : [NIGHT_END, NIGHT_START];
+  const now = night && hour < NIGHT_END ? hour + 24 : hour;
+  return { night, eighths: Math.max(1, Math.ceil(((end - now) / (end - start)) * 8)) };
 }

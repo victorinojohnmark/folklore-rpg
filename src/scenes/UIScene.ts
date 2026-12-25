@@ -3,7 +3,7 @@ import { GOALS } from '../data/text';
 import { WEAPONS } from '../data/weapons';
 import { AMULET } from '../data/text';
 import { audio } from '../systems/audio';
-import { clockText } from '../systems/clock';
+import { timeLeft } from '../systems/clock';
 import { DialogueSession } from '../systems/DialogueSession';
 import { hitsLeft } from '../systems/gear';
 import { session } from '../systems/SaveManager';
@@ -27,7 +27,7 @@ const BOX = { x: 8, y: 188, w: 464, h: 76 };
 export class UIScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
   private coins!: Phaser.GameObjects.Text;
-  private clock!: Phaser.GameObjects.Text;
+  private clock!: Phaser.GameObjects.Image;
   private weapon!: Phaser.GameObjects.Image;
   private amulet!: Phaser.GameObjects.Image;
   private wearBar!: Phaser.GameObjects.Graphics;
@@ -64,7 +64,7 @@ export class UIScene extends Phaser.Scene {
     this.wearBar = this.add.graphics();
     this.labels = this.add.graphics();
     this.goal = addText(this, 466, 11, '', '#ffe08a').setOrigin(1, 0);
-    this.clock = addText(this, 466, 30, '', '#c9d3ea').setOrigin(1, 0);
+    this.clock = this.add.image(457, 42, 'clock');
     this.bannerLabel = this.add.graphics().setAlpha(0);
     this.banner = addText(this, 240, 66, '', '#ffffff', 16).setOrigin(0.5).setAlpha(0);
 
@@ -84,7 +84,8 @@ export class UIScene extends Phaser.Scene {
     this.drawGear();
     this.goal.setText(session.state.pick(GOALS).text);
     this.labels.clear();
-    for (const text of [this.goal, this.clock]) if (text.text) drawLabel(this.labels, 466 - text.width - 7, text.y - 5, text.width + 13, 17);
+    if (this.goal.text) drawLabel(this.labels, 459 - this.goal.width, 6, this.goal.width + 13, 17);
+    drawLabel(this.labels, 442, 27, 30, 30);
     if (!this.dialogue) return;
     this.dialogue.update(delta);
     this.body.setText(this.dialogue.text);
@@ -226,7 +227,8 @@ export class UIScene extends Phaser.Scene {
     const { data } = session.state;
     const { icon, durability } = WEAPONS[data.weapon];
     this.coins.setText(String(data.coins));
-    this.clock.setText(clockText(data.time));
+    const { night, eighths } = timeLeft(data.time);
+    this.clock.setFrame((night ? 8 : 0) + eighths - 1);
     this.weapon.setFrame(icon);
     this.amulet.setVisible(session.state.has(AMULET));
     this.wearBar.clear();

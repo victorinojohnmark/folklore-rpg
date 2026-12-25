@@ -102,7 +102,7 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   // Large things placed as objects of type "prop". Their point is the middle of the bottom edge.
   for (const { type, name, x: px = 0, y: py = 0 } of ground.tilemap.getObjectLayer('things')?.objects ?? []) {
     if (type !== 'prop') continue;
-    const image = scene.add.image(Math.round(x + px), Math.round(y + py), name).setOrigin(0.5, 1).setDepth(10 + (py - 4) * 0.001);
+    const image = scene.add.image(Math.round(x + px), Math.round(y + py), name).setOrigin(0.5, 1).setDepth(10 + (py - (name === 'store' ? 24 : 4)) * 0.001); // the seller stands inside the store
     if (image.height > 60 && name !== 'store') tall.push(image);
     for (const [dx, dy, size] of WINDOWS[name] ?? []) lights.push(addNightLight(scene, image.x + dx, image.y + dy, size));
   }

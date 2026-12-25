@@ -48,10 +48,13 @@ Agreed on 2026-12-25. These add to `design.md`.
 
 ## Matching the concept image
 
-- The concept image decides how the game looks. Characters, creatures, faces, logo, village buildings, palms, flowers, boats and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`). Villagers use the hero's body with other colors, hair and clothes.
+- The concept image decides how the game looks. Characters, creatures, faces, logo and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
+- Village buildings, palms, flowers, boats and other scenery are drawn at game size by `tools/art-village.mjs`, with the concept only as a guide. Cut-outs of these looked blurry and did not match each other.
+- The clock is a sun by day and a moon by night. It shrinks in eighths to show how much of the day or night is left.
+- Villagers use the hero's body with other colors, hair and clothes.
 - Aswang: the winged one from the concept. A human-like version was tried before; it is in git history (commit `ba49a58`).
 - Manananggal: the concept's design with a red cloth body. Her lower half still stands apart in fights.
-- The Nuno uses the concept's stone face in the forest, and the Duende's picture when he talks.
+- The Nuno's home in the forest is a mound with a small door, drawn by us. The Duende's picture is used when he talks.
 - Trees, mangroves and ground are drawn by code in the concept's colors (`tools/art-hd-*.mjs`).
 - Large pictures are placed in the maps as objects of type `prop`.
 - Menus: health panel, item grid and picture card follow the concept. It also shows mana and stamina bars, which are left out because the game has neither.

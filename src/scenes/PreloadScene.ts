@@ -23,6 +23,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet('things', 'sprites/things.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('items', 'sprites/items.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('items-big', 'sprites/items-big.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('clock', 'sprites/clock.png', { frameWidth: 24, frameHeight: 24 });
     this.load.image('logo', 'sprites/logo.png');
     this.load.image('hud-head', 'sprites/hud-head.png');
     this.load.spritesheet('fringe', 'tiles/fringe.png', { frameWidth: 16, frameHeight: 16 });

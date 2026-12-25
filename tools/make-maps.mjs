@@ -85,7 +85,7 @@ class MapBuilder {
   // The shore steps east as it goes south.
   for (let y = 0; y < 36; y++) { const e = 4 + Math.max(0, Math.floor((y - 13) / 3)); m.fill('ground', 0, y, Math.min(e, 10), 1, 'water'); m.fill('ground', Math.min(e, 10), y, 2, 1, 'sand'); }
   m.fill('ground', 2, 20, 5, 2, 'dock');
-  m.prop('boat-brown', 2.6, 19.4); m.prop('boat-red', 4.6, 25.6);
+  m.prop('boat-brown', 2.6, 19.4); m.prop('boat-red', 4.2, 27.6);
   // Roads.
   m.fill('ground', 22, 2, 3, 32, 'path'); m.fill('ground', 7, 20, 41, 3, 'path'); m.fill('ground', 20, 18, 7, 6, 'path');
   m.fill('ground', 14, 18, 2, 3, 'path'); m.fill('ground', 40, 17, 2, 4, 'path'); m.fill('ground', 31, 18, 3, 3, 'path');
@@ -99,7 +99,7 @@ class MapBuilder {
   // Gardens, wells and signs.
   m.prop('garden-bush', 9.5, 11, [8, 8, 4, 3]); m.prop('garden-bush', 29.5, 9, [28, 6, 4, 3]); m.prop('garden-bush', 14.5, 31, [13, 28, 4, 3]);
   m.prop('stone-well', 28.5, 26.4, [27, 25, 3, 1]);
-  m.prop('notice', 26.6, 17.6, [26, 17, 1, 1]);
+  m.prop('notice', 25.8, 17.6, [25, 17, 2, 1]);
   m.prop('leaf-pot', 11, 18.6, [10, 18, 1, 1]); m.prop('leaf-pot', 19, 18.6, [18, 18, 1, 1]); m.prop('leaf-pot', 36, 18.4, [35, 18, 1, 1]);
   m.prop('leaf-pot', 44.8, 17.4, [44, 17, 1, 1]);
   // Fences, in pieces about two tiles wide.

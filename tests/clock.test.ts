@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AREAS } from '../src/data/areas';
 import { BATTLES } from '../src/data/battles';
 import { ENEMIES } from '../src/data/enemies';
-import { addTime, clockText, darknessAt, HOUR_MS, isNight, MORNING } from '../src/systems/clock';
+import { addTime, darknessAt, HOUR_MS, isNight, MORNING, timeLeft } from '../src/systems/clock';
 import { EnemyBrain } from '../src/systems/EnemyBrain';
 
 describe('clock', () => {
@@ -15,7 +15,8 @@ describe('clock', () => {
     expect([isNight(18), isNight(20), isNight(3), isNight(MORNING)]).toEqual([false, true, true, false]);
   });
   it('shows the hour', () => {
-    expect([clockText(0), clockText(8.9), clockText(12), clockText(21)]).toEqual(['Night 12AM', 'Day 8AM', 'Day 12PM', 'Night 9PM']);
+    const show = (hour: number) => `${timeLeft(hour).night ? 'moon' : 'sun'} ${timeLeft(hour).eighths}`;
+    expect([5, 12, 18.9, 19, 0, 4.9].map(show)).toEqual(['sun 8', 'sun 4', 'sun 1', 'moon 8', 'moon 4', 'moon 1']);
   });
 });
 

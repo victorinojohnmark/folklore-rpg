@@ -64,44 +64,6 @@ export function drawScenes(out) {
   };
   const scene = (name, points, ground, fix, k = SCENE) => save(`props/${name}`, fit(lift(points, ground, fix), k), 32, ['store', 'long-hut'].includes(name));
 
-  // ---- Buildings ----
-  // The "Baryo" label hides part of the roof, so the left half is mirrored. The seller is painted out.
-  scene('store', [[596, 48], [650, 48], [690, 2], [742, 2], [772, 28], [790, 58], [804, 100], [810, 140], [796, 138], [800, 254], [612, 250], [612, 140], [596, 150]], [],
-    (x, y, g) => (y < 66 && x > 740 ? g(1434 - x, y) : (x > 684 && x < 734 && y > 198) || (x > 634 && x < 790 && y > 224) ? g(640 + (x % 40), 200 + (y % 22)) : g(x, y)));
-  scene('store-counter', [[646, 232], [676, 228], [680, 243], [742, 243], [744, 228], [774, 228], [774, 288], [646, 288]], ['lawn'],
-    (x, y, g) => (y < 252 && x > 684 && x < 736 ? g(740, y) : g(x, y)));
-  // The logo hides the left of this roof; the right side is repeated there.
-  scene('long-hut', [[190, 100], [350, 100], [358, 240], [318, 242], [312, 330], [222, 330], [220, 262], [194, 258], [190, 240]], ['lawn'],
-    (x, y, g) => { const X = y < 182 && x < 300 ? 298 + ((x * 1 + (y > 140 ? 17 : 0)) % 48) : x; return g(X, y); });
-  // The example tile has a dark line around its grass. It is removed there, so the hut sits on our own grass.
-  const kubo = trim(cut(get, 498, 866, 108, 108, { clean: 1 }));
-  for (let round = 0; round < 3; round++) {
-    const rim = [];
-    kubo.forEach((row, y) => row.forEach((p, x) => { if (p && y > kubo.length * 0.42 && light(p) < 75 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !kubo[y + b]?.[x + a])) rim.push([x, y]); }));
-    for (const [x, y] of rim) kubo[y][x] = null;
-  }
-  save('props/kubo', trim(kubo), 40);
-
-  // ---- Plants ----
-  scene('big-palm', [[258, 366], [416, 366], [414, 490], [402, 482], [394, 500], [380, 484], [368, 520], [358, 548], [340, 548], [340, 480], [326, 508], [318, 490], [304, 474], [292, 494], [276, 490], [282, 440], [258, 432]], ['lawn', 'path', 'wood']);
-  scene('small-palm', [[640, 390], [700, 390], [700, 452], [676, 452], [676, 500], [662, 500], [662, 446], [640, 446]], ['lawn', 'wood']);
-  scene('fern', [[404, 236], [412, 236], [422, 250], [421, 266], [406, 272], [390, 264], [388, 250]], ['lawn', 'path']);
-  scene('fern2', box(486, 66, 30, 42), ['lawn', 'path']);
-  scene('flowers-red', [[528, 32], [548, 32], [551, 46], [542, 54], [536, 72], [516, 76], [511, 62], [520, 48], [528, 48]], ['lawn', 'path']);
-  scene('flowers-orange', box(600, 284, 50, 32), ['lawn', 'path']);
-  scene('flowers-blue', box(576, 534, 40, 32), ['lawn', 'path']);
-  scene('flowers-mix', [[84, 272], [98, 272], [112, 292], [108, 312], [92, 318], [70, 298], [68, 284]], ['lawn', 'path']);
-  scene('garden-bush', [[18, 182], [104, 182], [112, 252], [92, 280], [14, 280], [8, 246]], ['lawn', 'path']);
-
-  // ---- Village things ----
-  scene('stone-well', box(550, 464, 58, 62), ['lawn', 'path']);
-  scene('stone-face', box(620, 504, 72, 66), ['lawn']);
-  scene('boat-brown', [[40, 306], [47, 306], [48, 338], [62, 340], [62, 392], [44, 424], [24, 392], [24, 340], [40, 338]], ['water', 'path']);
-  scene('boat-red', [[86, 392], [93, 392], [94, 412], [108, 414], [108, 450], [90, 470], [70, 450], [70, 414], [86, 412]], ['water']);
-  scene('wood-fence', box(676, 0, 1, 1).map((_, i) => [[256, 334], [302, 334], [302, 366], [256, 366]][i]), ['lawn']);
-  scene('notice', [[546, 148], [596, 148], [596, 178], [590, 236], [548, 236]], ['lawn']);
-  scene('leaf-pot', [[522, 166], [546, 166], [548, 218], [516, 218], [514, 188], [522, 186]], ['lawn', 'path']);
-
   // ---- Logo, without the "TBD" label ----
   save('logo', trim(lift([[34, 47], [60, 43], [160, 52], [166, 44], [192, 44], [200, 54], [250, 54], [260, 72], [260, 90], [272, 104], [294, 112], [294, 158], [264, 164], [262, 182], [100, 185], [92, 182], [60, 182], [58, 160], [32, 160], [22, 130], [20, 96], [26, 60]], ['lawn', 'path'])), 48);
 
