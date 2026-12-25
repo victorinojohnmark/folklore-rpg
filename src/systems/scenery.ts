@@ -71,7 +71,7 @@ const FRINGE_COLUMNS = 8;
 const WATER_MS = 380;
 
 export interface Scenery {
-  /** Makes trees and roofs see-through while the player is behind them. */
+  /** Draws only what is near the player, and makes trees and roofs see-through while the player is behind them. */
   update(player: { x: number; y: number }, ms: number): void;
   /** Turns house lights on. From 0 (day) to 1 (night). */
   setNight(dark: number): void;
@@ -87,6 +87,7 @@ const peopleIn = (ground: Layer) => (ground.tilemap.getObjectLayer('things')?.ob
 
 /** Draws the scenery for a map. `x` and `y` move everything, like the layers' own position. */
 export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, above: Layer, x = 0, y = 0): Scenery {
+  const before = new Set(scene.children.list);
   const tall: Phaser.GameObjects.Image[] = [];
   const lights: Phaser.GameObjects.Image[] = [];
   const at = (layer: Layer, tx: number, ty: number) => layer.getTileAt(tx, ty)?.index ?? 0;
@@ -138,19 +139,22 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   solid.forEachTile((tile) => { if (tile.index === T.caveWall) tile.flipX = (tile.x * 7 + tile.y * 3) % 5 < 2; });
   addFringe(scene, ground, at, x, y);
   addPlants(scene, ground, [solid, above], at, x, y);
+  const water: Phaser.Tilemaps.Tile[] = [];
+  ground.forEachTile((tile) => { if (WATER.has(tile.index)) water.push(tile); });
   scene.time.addEvent({
     delay: WATER_MS, loop: true,
-    callback: () => ground.forEachTile((tile) => {
-      tile.index = WATER.get(tile.index) ?? tile.index;
-    }),
+    callback: () => { for (const tile of water) tile.index = WATER.get(tile.index) ?? tile.index; },
   });
+  const near = showNear(scene, scene.children.list.filter((one) => !before.has(one)) as Picture[], ground.width, ground.height);
 
   return {
     setNight(dark) {
       for (const light of lights) light.setAlpha(dark);
     },
     update(player, ms) {
+      near(player);
       for (const image of tall) {
+        if (!image.displayList) continue; // far away
         // Once faded it stays faded a little longer, so walking along the edge does not make it blink.
         const more = image.getData('faded') ? 7 : 0;
         const behind = player.y < image.y - 8 + more && player.y > image.y - image.height + 22 - more && Math.abs(player.x - image.x) < image.width / 2 - 12 + more;
@@ -159,6 +163,46 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
         image.alpha = Math.abs(goal - image.alpha) <= step ? goal : image.alpha + Math.sign(goal - image.alpha) * step;
       }
     },
+  };
+}
+
+type Picture = Phaser.GameObjects.Image;
+/** Pictures are grouped in squares of this many pixels. */
+const SQUARE = 128;
+/** Half the screen, and room for the largest picture. */
+const NEAR = { x: 240 + 120, y: 135 + 150 };
+
+/**
+ * A forest has thousands of pictures, and phones are too slow to go through all of them for every frame.
+ * This takes pictures far from the screen out of the scene, and puts them back in time.
+ */
+function showNear(scene: Phaser.Scene, pictures: Picture[], width: number, height: number) {
+  const squares = new Map<string, { x: number; y: number; shown: boolean; pictures: Picture[] }>();
+  pictures.forEach((picture, i) => {
+    picture.setDepth(picture.depth + i * 1e-9); // the same order again after coming back
+    const [x, y] = [Math.floor(picture.x / SQUARE), Math.floor(picture.y / SQUARE)], key = `${x},${y}`;
+    if (!squares.has(key)) squares.set(key, { x, y, shown: true, pictures: [] });
+    squares.get(key)!.pictures.push(picture);
+  });
+  // The scene only cleans up what it can see.
+  scene.events.once('shutdown', () => { for (const s of squares.values()) if (!s.shown) for (const picture of s.pictures) picture.destroy(); });
+  const middle = (at: number, half: number, size: number) => (size < half * 2 ? size / 2 : Math.max(half, Math.min(at, size - half)));
+  let last = '';
+  return (player: { x: number; y: number }) => {
+    // The same place as the camera, which stops at the edges of the map.
+    const [cx, cy] = [middle(player.x, 240, width), middle(player.y, 135, height)];
+    const range = [cx - NEAR.x, cx + NEAR.x, cy - NEAR.y, cy + NEAR.y].map((v) => Math.floor(v / SQUARE)), key = range.join();
+    if (key === last) return;
+    last = key;
+    for (const square of squares.values()) {
+      const show = square.x >= range[0] && square.x <= range[1] && square.y >= range[2] && square.y <= range[3];
+      if (show === square.shown) continue;
+      square.shown = show;
+      for (const picture of square.pictures) {
+        if (show) picture.addToDisplayList();
+        else picture.removeFromDisplayList();
+      }
+    }
   };
 }
 
@@ -182,7 +226,13 @@ function addPlants(scene: Phaser.Scene, ground: Layer, others: Layer[], at: (l: 
 
 /** Grass grows over the edges of paths and shores. */
 function addFringe(scene: Phaser.Scene, ground: Layer, at: (l: Layer, x: number, y: number) => number, x: number, y: number) {
-  const fringe = scene.add.blitter(x, y, 'fringe').setDepth(0.5);
+  // One for each square, so far ones can be left out too.
+  const parts = new Map<string, Phaser.GameObjects.Blitter>();
+  const partAt = (tx: number, ty: number) => {
+    const [sx, sy] = [Math.floor(tx * 16 / SQUARE) * SQUARE, Math.floor(ty * 16 / SQUARE) * SQUARE], key = `${sx},${sy}`;
+    if (!parts.has(key)) parts.set(key, scene.add.blitter(x + sx, y + sy, 'fringe').setDepth(0.5));
+    return parts.get(key)!;
+  };
   ground.forEachTile((tile) => {
     const wet = WATER.has(tile.index);
     if (!wet && !SOFT.has(tile.index)) return;
@@ -193,7 +243,10 @@ function addFringe(scene: Phaser.Scene, ground: Layer, at: (l: Layer, x: number,
       if (wet && MUD.has(next)) return 5;
       return wet && next === T.sand ? 4 : -1;
     };
-    const place = (r: number, column: number) => fringe.create(tile.x * 16, tile.y * 16, r * FRINGE_COLUMNS + column);
+    const place = (r: number, column: number) => {
+      const part = partAt(tile.x, tile.y);
+      part.create(x + tile.x * 16 - part.x, y + tile.y * 16 - part.y, r * FRINGE_COLUMNS + column);
+    };
     const sides = SIDES.map(([dx, dy]) => row(dx, dy));
     sides.forEach((r, i) => { if (r >= 0) place(r, i); });
     CORNERS.forEach(([dx, dy], i) => {

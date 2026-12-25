@@ -5,6 +5,7 @@ import { drawHdProps } from './art-hd-props.mjs';
 import { drawHdFringe, drawHdGround } from './art-hd-tiles.mjs';
 import { drawFromConcept } from './concept.mjs';
 import { ITEM_ART } from './art-items.mjs';
+import { drawIcons } from './art-icon.mjs';
 import { drawLogo } from './art-logo.mjs';
 import { drawClock } from './art-clock.mjs';
 import { drawMangroves } from './concept-mangroves.mjs';
@@ -220,4 +221,6 @@ const hdItems = items.doubled();
 });
 canvas(hdItems.w, hdItems.h, { px: Buffer.from(hdItems.px) }).save(out('sprites/items-big.png'), 64); // for the bag and menus
 hdItems.save(out('sprites/items.png'), 64);
+mkdirSync(out('icons'), { recursive: true });
+drawIcons(out); // after the hero's head was saved
 console.log('Art written.');

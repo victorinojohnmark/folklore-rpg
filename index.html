@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#14141f" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./assets/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Folklore RPG" />
     <title>Filipino Folklore RPG (prototype)</title>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #14141f; overscroll-behavior: none; }
@@ -29,6 +35,7 @@
       #touch .full, #touch .sound { width: 64px; height: 34px; bottom: calc(10px + env(safe-area-inset-bottom)); }
       #touch .sound { left: calc(10px + env(safe-area-inset-left)); }
       #touch .full { left: calc(82px + env(safe-area-inset-left)); }
+      #touch .install { right: calc(12px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: 92px; height: 34px; color: #ffe08a; }
       #touch .turn { display: none; position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; line-height: 1.8; color: #ffe08a; }
       @media (orientation: portrait) { #touch .turn { display: block; } }
       #touch > * { visibility: hidden; }
@@ -36,7 +43,7 @@
       #touch[data-mode='walk'] :is(.stick, .a, .b, .bag, .map),
       #touch[data-mode='fight'] :is(.stick, .a, .b),
       #touch[data-mode='menu'] :is(.close, .sound, .full),
-      #touch[data-mode='title'] :is(.sound, .full) { visibility: visible; }
+      #touch[data-mode='title'] :is(.sound, .full, .install) { visibility: visible; }
     </style>
   </head>
   <body>
@@ -51,6 +58,7 @@
       <button class="small close" data-key="escape">CLOSE</button>
       <button class="small sound" aria-label="Sound on or off">SOUND</button>
       <button class="small full" aria-label="Full screen">FULL</button>
+      <button class="small install" hidden>INSTALL</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

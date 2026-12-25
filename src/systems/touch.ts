@@ -1,4 +1,5 @@
 import { audio } from './audio';
+import { isInstalled } from './install';
 import type { Direction } from './movement';
 
 export type TouchKey = 'action' | 'dodge' | 'bag' | 'map' | 'escape' | 'up' | 'down' | 'left' | 'right';
@@ -74,7 +75,7 @@ class Touch {
     const sound = root.querySelector<HTMLElement>('.sound')!;
     sound.addEventListener('click', () => audio.toggleMute());
     const full = root.querySelector<HTMLElement>('.full')!;
-    full.hidden = !document.fullscreenEnabled; // iPhones cannot do this
+    full.hidden = !document.fullscreenEnabled || isInstalled(); // iPhones cannot do this
     full.addEventListener('click', async () => {
       try {
         if (document.fullscreenElement) return await document.exitFullscreen();

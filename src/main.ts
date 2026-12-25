@@ -6,6 +6,7 @@ import { MainMenuScene } from './scenes/MainMenuScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { UIScene } from './scenes/UIScene';
 import { audio } from './systems/audio';
+import { keepOffline, offerInstall } from './systems/install';
 import { touch } from './systems/touch';
 
 /** The biggest size that fits, in whole steps of real screen pixels, so every art pixel has the same size. */
@@ -36,6 +37,8 @@ window.addEventListener('resize', () => game.scale.setZoom(bestZoom()));
 
 window.visualViewport?.addEventListener('resize', () => game.scale.setZoom(bestZoom())); // phones: turning, and the address bar
 touch.mount(document.getElementById('touch')!);
+offerInstall(document.querySelector<HTMLElement>('#touch .install')!);
+if (import.meta.env.PROD) keepOffline(); // while developing, old files would be confusing
 // Browsers allow sound only after a finished tap or a key press.
 for (const name of ['pointerup', 'touchend']) window.addEventListener(name, () => audio.unlock(), true);
 

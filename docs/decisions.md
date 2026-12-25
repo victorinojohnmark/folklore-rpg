@@ -162,6 +162,8 @@ Agreed on 2026-12-25. These add to `design.md`.
 - `InputController` reads keys and touch together, so scenes do not know which one is used. Texts name the buttons instead of the keys on a phone.
 - **Publishing:** `npm run deploy` tests, builds and pushes only the built files to the `gh-pages` branch, which GitHub Pages shows at https://victorinojohnmark.github.io/folklore-rpg/. It needs committed changes. Pushing `main` alone does not update the site.
 - Saves stay in each browser, so a phone and a computer have separate saves.
+- **Installing:** the game is a PWA (a website that can be installed like an app). `public/manifest.webmanifest` describes it, `tools/art-icon.mjs` draws the icon, and the build fills in `tools/sw.js`, which saves every file on the device for offline play. After a new version is published, the first start downloads it and the next start uses it.
+- **Speed:** a forest has about 3,400 pictures. `showNear` in `src/systems/scenery.ts` keeps only those near the screen in the scene, which made a frame about five times lighter. New scenery drawn in `addScenery` gets this for free; objects added elsewhere do not.
 
 ## Plan for a bigger game
 
