@@ -107,13 +107,13 @@ export const BATTLES: Record<string, BattleConfig> = {
   },
   'first-fight': {
     enemies: ['aswang'], arena: 'forest', music: 'battle', canEscape: false,
-    intro: ['Wings beat above you. An Aswang dives at travelers on this road!', 'SPACE swings your sword. SHIFT dodges, and nothing can hurt you while you dodge.', 'When its eyes turn red, it is about to leap. Move aside, then strike while it is tired!'],
+    intro: ['Long claws scrape the stones. An Aswang hunts travelers on this road!', 'SPACE swings your sword. SHIFT dodges, and nothing can hurt you while you dodge.', 'When its eyes turn red, it is about to leap. Move aside, then strike while it is tired!'],
   },
   'hall-fight': { enemies: ['aswang', 'aswang'], arena: 'cave', music: 'battle', canEscape: false },
   'cross-fight': { enemies: ['tiyanak', 'aswang'], arena: 'cave', music: 'battle', canEscape: false },
   'nest-fight': {
     enemies: ['old-aswang'], arena: 'cave', music: 'boss', canEscape: false, waiting: 'aswang',
-    intro: ['Old bones crack under your feet. Something very old opens its wings.', 'It leaps three times in a row! Keep moving, and strike when it rests.'],
+    intro: ['Old bones crack under your feet. Something very old stands up, very slowly.', 'It leaps three times in a row! Keep moving, and strike when it rests.'],
   },
   'treasure-fight': { enemies: ['tiyanak', 'aswang'], arena: 'cave', music: 'battle', canEscape: false },
   tikbalang: {

@@ -48,12 +48,12 @@ export interface EnemyConfig extends AttackConfig {
 
 export const ENEMIES: Record<string, EnemyConfig> = {
   aswang: {
-    name: 'Aswang', sprite: 'aswang', hp: 3, damage: 1, coins: 4, radius: 12,
+    name: 'Aswang', sprite: 'aswang', hp: 3, damage: 1, coins: 4, radius: 15,
     approach: 'circle', speed: 65, approachMs: 1300,
     windupMs: 600, dashSpeed: 230, dashMs: 650, dashes: 1, tiredMs: 1000,
   },
   'old-aswang': {
-    name: 'Old Aswang', sprite: 'aswang', tint: 0xff9c8c, hp: 10, damage: 2, coins: 20, radius: 12,
+    name: 'Old Aswang', sprite: 'aswang', tint: 0xff9c8c, hp: 10, damage: 2, coins: 20, radius: 15,
     approach: 'circle', speed: 80, approachMs: 1000,
     windupMs: 520, dashSpeed: 250, dashMs: 600, dashes: 3, tiredMs: 1500,
   },
@@ -100,7 +100,7 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     enraged: { speed: 105, windupMs: 560, dashes: 2, rocks: 3 },
   },
   'shadow-aswang': {
-    name: 'Shadow', sprite: 'aswang', tint: 0x7868d0, hp: 6, damage: 2, coins: 12, radius: 12,
+    name: 'Shadow', sprite: 'aswang', tint: 0x7868d0, hp: 6, damage: 2, coins: 12, radius: 15,
     approach: 'circle', speed: 80, approachMs: 1000,
     windupMs: 520, dashSpeed: 250, dashMs: 600, dashes: 2, tiredMs: 1100,
   },

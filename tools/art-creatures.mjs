@@ -22,52 +22,6 @@ export function drawCreatures(out) {
     }
   };
 
-  creature('tiyanak', 48, (c, f, step) => {
-    const skin = ['71825a', 'a3b581', 'cfdba4'], cloth = ['a88a55', 'dcc48c', 'f7eac2'];
-    if (f === CALM) { // a baby in a woven blanket
-      const y = step;
-      c.ball(23.5, 34, 13, 9, cloth); c.ball(23.5, 24 + y, 10, 9.5, cloth);
-      for (let x = 13; x < 35; x += 4) { c.rect(x, 35, 2, 1, 'd8393f'); c.rect(x + 1, 37, 2, 1, '34507c'); }
-      c.line(12, 32, 34, 39, 1, cloth[0]); c.line(13, 38, 33, 31, 1, cloth[0]);
-      c.ball(23.5, 25 + y, 7, 7, ['c98f72', 'efbc98', 'ffdcc0']);
-      c.rect(23, 17 + y, 2, 3, '3a2a30'); c.dot(25, 17 + y, '3a2a30');
-      for (const x of [19, 26]) { c.line(x, 25 + y, x + 2, 25 + y, 1, '3a2230'); c.rect(x + (x < 22 ? 0 : 2), 26 + y, 1, 3 + step, '7cc8ee'); }
-      c.oval(23.5, 29.5 + y, 2, 1.4 + step * 0.6, '8a2438');
-      return;
-    }
-    const y = f === TIRED ? 5 : f === ATTACK ? -3 : 0;
-    c.limb(20, 36 + y, 16, 42 + y, 2.6, 2.2, skin); c.limb(27, 36 + y, 31, 42 + y, 2.6, 2.2, skin);
-    const [hx, hy] = f === ATTACK ? [17, 17] : f === WARN ? [16, 25] : [12, 41];
-    for (const s of [-1, 1]) {
-      c.limb(23.5 + s * 6, 29 + y, 23.5 + s * hx, hy + y, 2.4, 1.8, skin);
-      for (const d of [-2, 0, 2]) c.rect(23.5 + s * hx + d, hy + y - (f === TIRED ? -2 : 4), 1, 2, WHITE);
-      c.poly([[23.5 + s * 9, 18 + y], [23.5 + s * 20, 10 + y], [23.5 + s * 11, 24 + y]], skin[1]);
-      c.poly([[23.5 + s * 10, 19 + y], [23.5 + s * 17, 13 + y], [23.5 + s * 11, 22 + y]], 'c98a7a');
-    }
-    c.ball(23.5, 32 + y, 8, 7, skin); c.ball(23.5, 36 + y, 8, 3.6, cloth); c.rect(17, 36 + y, 13, 1, 'd8393f');
-    c.ball(23.5, 18 + y, 12.5, 10.5, skin);
-    c.line(23, 7 + y, 21, 4 + y, 1, '3a2a30'); c.line(24, 7 + y, 26, 4 + y, 1, '3a2a30');
-    eyes(c, [16, 27], 13 + y, f, 4, 5);
-    c.rect(15, 21 + y, 17, f === TIRED ? 3 : 5, '4a1020'); for (let x = 16; x < 31; x += 3) { c.rect(x, 21 + y, 2, 2, WHITE); if (f !== TIRED) c.rect(x + 1, 25 + y, 1, 1, WHITE); }
-  });
-
-  // Her lower half, left standing. The same cloth, waist and size as the upper half. Second frame: just hit.
-  const LEGS = ['a8644e', 'e2a07c', 'ffcfa8'], CLOTH = ['5e1226', 'a02438', 'd84a50'], HEM = 'f0c04a';
-  const legs = canvas(64, 40);
-  for (let f = 0; f < 2; f++) {
-    const c = legs.cell(f * 32, 0, 32, 40), r = c.rect, sway = f * 2;
-    for (const x of [10, 17]) { r(x, 30, 4, 7, LEGS[1]); r(x, 30, 1, 7, LEGS[2]); r(x + 3, 30, 1, 7, LEGS[0]); r(x - 1, 36, 6, 2, LEGS[1]); r(x - 1, 37, 6, 1, LEGS[0]); }
-    for (let y = 6; y < 32; y++) {
-      const k = (y - 6) / 26, w = Math.round(6 + Math.sin(Math.min(1, k * 1.5) * Math.PI * 0.5) * 3.5), x = 16 - w + Math.round(sway * (1 - k));
-      r(x, y, w * 2, 1, CLOTH[1]); r(x, y, 3, 1, CLOTH[2]); r(x + w * 2 - 5, y, 5, 1, CLOTH[0]); if (k > 0.2) r(x + w - 2, y, 1, 1, CLOTH[0]);
-    }
-    for (const y of [24, 29]) { r(7, y, 18, 1, HEM); for (let x = 8; x < 24; x += 3) r(x, y + 1, 1, 1, HEM); }
-    c.oval(15.5 + sway, 6, 6.5, 2.4, 'f07a68'); c.oval(15.5 + sway, 6, 5.2, 1.5, '2a0a16'); r(10 + sway, 9, 12, 1, HEM); // open waist, dark inside
-    if (f) for (const [x, y] of [[4, 4], [27, 3], [15, 1]]) r(x, y, 2, 2, HEM);
-    c.outline('1a1020');
-  }
-  legs.save(out('manananggal-legs'));
-
   // ---- Santelmo: a skull made of fire, with angry eyes, a stitched mouth and small flames around it ----
   const FIRE = { // outside to inside
     calm: ['c2471f', 'ee8a2a', 'f7b638', 'ffd45e', 'ffe994'], hot: ['8e1f22', 'd63f24', 'f4742a', 'ffa63c', 'ffd766'],
