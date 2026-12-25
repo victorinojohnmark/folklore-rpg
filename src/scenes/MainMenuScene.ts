@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../systems/audio';
 import { GameState } from '../systems/GameState';
 import { addAir } from '../systems/effects';
+import { updates } from '../systems/install';
 import { InputController } from '../systems/InputController';
 import { load, session } from '../systems/SaveManager';
 import { addScenery } from '../systems/scenery';
@@ -15,6 +16,7 @@ interface Option {
   adjust?: (step: number) => void;
 }
 /** The first row of the menu, and the space for each row. */
+const UPDATE = { x: 104, y: 226, w: 272, h: 34 };
 const LIST = { x: 120, y: 146, w: 240, row: 18 };
 
 export class MainMenuScene extends Phaser.Scene {
@@ -23,6 +25,7 @@ export class MainMenuScene extends Phaser.Scene {
   private rows: Phaser.GameObjects.Text[] = [];
   private selected = 0;
   private help: Phaser.GameObjects.Text[] = [];
+  private updateButton: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('MainMenu');
@@ -69,9 +72,13 @@ export class MainMenuScene extends Phaser.Scene {
     this.rows = [0, 1, 2].map((i) => addText(this, LIST.x + 16, LIST.y + 14 + i * LIST.row, '').setDepth(50));
     this.add.rectangle(0, 224, 480, 38, 0x0b1020, 0.75).setOrigin(0).setDepth(48);
     this.help = [234, 252].map((y) => addText(this, 240, y, '', '#c9d3ea').setDepth(50).setOrigin(0.5));
+    this.updateButton = null;
+    updates.look();
+    this.input.keyboard?.on('keydown-U', () => { if (this.updateButton) location.reload(); });
     touch.setMode('title');
     this.events.once('shutdown', () => touch.setMode('none'));
     this.input.on('pointerup', ({ x, y }: Phaser.Input.Pointer) => {
+      if (this.updateButton && x > UPDATE.x && x < UPDATE.x + UPDATE.w && y > UPDATE.y) return location.reload(); // nothing to lose here: the game is saved
       const row = Math.floor((y - LIST.y - 9) / LIST.row);
       if (x < LIST.x || x > LIST.x + LIST.w || !this.options[row]) return;
       this.selected = row;
@@ -82,6 +89,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   update() {
+    if (updates.ready && !this.updateButton) this.showUpdate();
     const lines = touch.on ? ['Tap to choose', 'Stick: move    A: talk, attack    B: dodge'] : ['Move: arrows / WASD    Talk, attack: Space', 'Dodge: Shift   Bag: B   Map: Tab   Pause: Esc'];
     this.help.forEach((line, i) => line.setText(lines[i]));
     const count = this.options.length;
@@ -94,6 +102,18 @@ export class MainMenuScene extends Phaser.Scene {
     const side = this.controls.horizontalPressed();
     if (side) this.options[this.selected].adjust?.(side);
     if (this.controls.actionPressed()) this.options[this.selected].run();
+  }
+
+  /** Only on the title, so it never interrupts someone who is playing. */
+  private showUpdate() {
+    const { x, y, w, h } = UPDATE, g = this.add.graphics();
+    g.fillStyle(0x0b1020).fillRect(x + 2, y, w - 4, h).fillRect(x, y + 2, w, h - 4);
+    g.fillStyle(0xf2b63d).fillRect(x + 2, y + 2, w - 4, h - 4).fillStyle(0xffe08a).fillRect(x + 2, y + 2, w - 4, 2).fillStyle(0xa8701e).fillRect(x + 2, y + h - 5, w - 4, 3);
+    const lines = ['New version ready!', touch.on ? 'Tap here to update' : 'Click here or press U'].map((text, i) => addText(this, 240, y + 11 + i * 13, text, '#2a1810').setOrigin(0.5));
+    this.updateButton = this.add.container(0, 0, [g, ...lines]).setDepth(52).setAlpha(0);
+    for (const line of this.help) line.setVisible(false);
+    this.tweens.add({ targets: this.updateButton, alpha: 1, duration: 300 });
+    audio.sfx.pick();
   }
 
   /** Again and again: light runs down the crack, a gleam crosses the moon, and the spirit fires light up one by one. */

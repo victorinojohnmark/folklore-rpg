@@ -201,3 +201,7 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 ## Sound on phones (2026-12-26)
 
 - The music crackled on a phone while walking. Browsers prepare only about 0.006 seconds of sound by default, and a busy phone misses that. Phones now prepare 0.06 seconds, work at 24000 Hz, and use a shorter echo. That is a quarter to half of the work, at nearly the same loudness. Computers keep the full quality.
+
+## Updates (2026-12-26)
+
+- The service worker downloads a new version while the old one runs. The title screen then shows "New version ready!", and a tap starts it. It only shows on the title, so it never interrupts someone who is playing. The game looks for updates when the title opens and when the player comes back to the app.

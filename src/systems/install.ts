@@ -116,7 +116,22 @@ export function offerInstall(button: HTMLElement) {
   show();
 }
 
+/** New versions of the game. The service worker (tools/sw.js) downloads them while the old one runs. */
+export const updates = {
+  /** A newer version is on the device. It starts after a reload. */
+  ready: false,
+  /** Asks the server for a newer version. Without internet nothing happens. */
+  look() { /* until keepOffline() runs */ },
+};
+
 /** Saves the game on the device, for a fast start and for playing without internet. */
 export function keepOffline() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => { /* the game still works online */ });
+  if (!('serviceWorker' in navigator)) return;
+  const worker = navigator.serviceWorker;
+  // On the very first visit a worker takes over too, but that is the same version.
+  if (worker.controller) worker.addEventListener('controllerchange', () => { updates.ready = true; });
+  worker.register('./sw.js').then((registration) => {
+    updates.look = () => void registration.update().catch(() => { /* no internet: next time */ });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updates.look(); });
+  }).catch(() => { /* the game still works online */ });
 }
