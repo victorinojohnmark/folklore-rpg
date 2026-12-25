@@ -113,6 +113,20 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Our own invention: the Kapre guarding the moon, the Moon Stones, the fan, Apo Ines and Dalisay. The terraces are a made-up place. No real mountain people, rituals or sacred figures are shown, because we have no good sources for them.
 - Sources, mostly read as search summaries: Wikipedia (Kapre, Sigbin, Bakunawa); pantheon.org (Kapre, Sigbin); USC Digital Folklore Archives (Kapre); The Aswang Project (Bakunawa).
 
+## The sea, Shell Island and the Coral Cave
+
+- Opens after Apo Ines: Mang Tomas lends the player his bangka at the village dock.
+- **Sailing:** the player steers the boat over a fixed map (`sea.tmj`) with reefs, a wreck and a small island. There are no fights at sea. The tile `sea` looks like water, but boats and rafts can be on it.
+- **Story:** Moon Stones pull the sea, as the moon does. The Siyokoy stole the Sirena's stone and plays with the tide. This boss is a thief and a bully, so not every dungeon has the same misunderstood guardian.
+- **The tide** is one flag, `low-tide`, for the whole game. Map objects of type `tide` are pools (`low`: crossed at low tide) or rafts (`high`: crossed at high tide). Any `tidestone` turns it.
+- **The shell horn** (budyong) is this dungeon's tool. It also opens a sand bank in the village with one more heart, and one on the island.
+- **Never stuck:** `tests/tide.test.ts` walks the whole cave tile by tile, with every order of keys and tides, and checks that the boss can be reached from everywhere without fainting. The tide can only turn at a shell, and never next to a pool or raft.
+- **Giant Alimango:** its shell stops every hit until it rests after its jump. **Siyokoy:** throws water, then jumps, in turns.
+- Story talks are not replaced by night talks, and roads that open because of a talk open at once.
+- Folklore used: the Siyokoy as a scaled, webbed merman with sharp teeth who is hostile to people, with the short tentacles some versions give him; the Sirena as a singer who can also be a guardian of the water. A mural mentions the giant crab that makes the tide, from southern stories (Tambanokano, Mandaya and Manobo), without using it as an enemy or telling its story as ours.
+- Our own invention: the stolen stone, the giant shells, Lolo Isko, Maya and the island. The Alimango enemy is just a big mud crab, not a creature from a story.
+- Sources, read as search summaries: Wikipedia (Siyokoy, Sirena, Philippine mythology); mythlok.com (Siyokoy); pantheon.org (Siokoy, Tambanokano); The Aswang Project (merfolk, Magindara). The Tambanokano details differ between sources, so check them before saying more about it.
+
 ## Plan for a bigger game
 
-Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave; (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.
+Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave (done); (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.

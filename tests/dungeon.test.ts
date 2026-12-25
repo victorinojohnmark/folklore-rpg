@@ -11,9 +11,9 @@ interface Thing { type: string; name: string; x: number; y: number; properties: 
 const mapOf = (area: string) => JSON.parse(readFileSync(`public/assets/maps/${area}.tmj`, 'utf8'));
 const things = (area: string): Thing[] => mapOf(area).layers.find((l: { name: string }) => l.name === 'things').objects;
 const names = (area: string, type: string) => things(area).filter((t) => t.type === type).map((t) => t.name).sort();
-const OUTSIDE = ['forest', 'mountain'];
-const START: Record<string, AreaId> = { cave: 'cave-entrance', tree: 'tree-roots' };
-const BOSS: Record<string, string> = { cave: 'won-tikbalang', tree: 'won-kapre' };
+const OUTSIDE = ['forest', 'mountain', 'coast'];
+const START: Record<string, AreaId> = { cave: 'cave-entrance', tree: 'tree-roots', coral: 'coral-mouth' };
+const BOSS: Record<string, string> = { cave: 'won-tikbalang', tree: 'won-kapre', coral: 'won-siyokoy' };
 /** What a puzzle room gives, and what it needs. */
 const PUZZLES: Partial<Record<AreaId, { gives: string; needs?: string }>> = {
   'cave-puzzle': { gives: 'torches-lit' }, 'cave-stones': { gives: 'stones-set' },
@@ -22,6 +22,9 @@ const PUZZLES: Partial<Record<AreaId, { gives: string; needs?: string }>> = {
 };
 /** Chests behind a gate inside their own room. */
 const BEHIND: Record<string, string> = { 'stones-chest': 'stones-set', 'wind-chest': 'wind-set', 'ash-chest': 'ash-smoke-gone' };
+
+/** Checked tile by tile in tide.test.ts, because the tide opens and closes ways inside the rooms. */
+const TIDAL = ['coral'];
 
 describe.each(Object.keys(DUNGEONS))('dungeon: %s', (id) => {
   const cave = DUNGEONS[id], rooms = Object.keys(cave.rooms) as AreaId[];
@@ -66,7 +69,7 @@ describe.each(Object.keys(DUNGEONS))('dungeon: %s', (id) => {
     }
     return [...next].filter((f) => !has(f));
   };
-  it('can always be finished, in whatever order the player does things', () => {
+  it.skipIf(TIDAL.includes(id))('can always be finished, in whatever order the player does things', () => {
     const tried = new Set<string>();
     const play = (flags: Set<string>) => {
       const list = [...flags].sort().join();

@@ -57,6 +57,33 @@ export const DUNGEONS: Record<string, Dungeon> = {
       { rooms: ['cave-shrine', 'cave-entrance'], gate: 'stairs-gate', stairs: true },
     ],
   },
+  coral: {
+    title: 'Coral Cave',
+    rooms: {
+      'coral-throne': { label: 'Throne', x: 1, y: 0 },
+      'coral-deep': { label: 'Deep', x: 1, y: 1 },
+      'coral-pearl': { label: 'Secret', x: 2, y: 1, chests: ['pearl-chest'], secret: true },
+      'coral-wreck': { label: 'Maze', x: 0, y: 2, chests: ['wreck-chest'] },
+      'coral-cross': { label: 'Meeting', x: 1, y: 2 },
+      'coral-garden': { label: 'Garden', x: 2, y: 2, chests: ['garden-chest'] },
+      'coral-nets': { label: 'Nets', x: 0, y: 3, chests: ['nets-chest'] },
+      'coral-hall': { label: 'Tides', x: 1, y: 3 },
+      'coral-shell': { label: 'Listen', x: 2, y: 3, chests: ['horn-chest'] },
+      'coral-mouth': { label: 'Mouth', x: 1, y: 4 },
+    },
+    links: [
+      { rooms: ['coral-mouth', 'coral-hall'] },
+      { rooms: ['coral-hall', 'coral-shell'] },
+      { rooms: ['coral-hall', 'coral-nets'] },
+      { rooms: ['coral-hall', 'coral-cross'] },
+      { rooms: ['coral-cross', 'coral-wreck'] },
+      { rooms: ['coral-cross', 'coral-garden'] },
+      { rooms: ['coral-garden', 'coral-pearl'], gate: 'cracked-coral' },
+      { rooms: ['coral-cross', 'coral-deep'], gate: 'deep-lock' },
+      { rooms: ['coral-deep', 'coral-throne'], gate: 'throne-lock' },
+      { rooms: ['coral-deep', 'coral-mouth'], gate: 'current-gate', stairs: true },
+    ],
+  },
   tree: {
     title: 'The Giant Balete',
     rooms: {

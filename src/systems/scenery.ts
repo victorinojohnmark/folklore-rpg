@@ -7,7 +7,8 @@ export const SCENERY_IMAGES = [
   'store', 'store-counter', 'long-hut', 'kubo', 'big-palm', 'small-palm', 'garden-bush', 'stone-well', 'stone-face', 'boat-brown', 'boat-red',
   'wood-fence', 'notice', 'leaf-pot', 'fern', 'fern2', 'leafy', 'spiky', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix',
   'tree1', 'tree2', 'tree3', 'tree-small', 'bamboo', 'banana', 'bush', 'pot', 'rock', 'crystal',
-  'horse-shrine', 'mushrooms', 'knot', 'giant-tree', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
+  'horse-shrine', 'mushrooms', 'knot', 'giant-tree',
+  'coral-red', 'coral-gold', 'coral-violet', 'tide-shell', 'coral-mouth', 'wreck', 'bangka-side', 'bangka-front', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 
@@ -57,6 +58,7 @@ const MUD = new Set<number>([T.mud, T.mud2]);
 /** Each water tile and the one that comes after it. */
 const WATER = new Map<number, number>([
   [T.water, T.water2], [T.water2, T.water3], [T.water3, T.water], [T.bog, T.bog2], [T.bog2, T.bog3], [T.bog3, T.bog],
+  [T.sea, T.sea2], [T.sea2, T.sea3], [T.sea3, T.sea],
 ]);
 const SOFT = new Set<number>([T.path, T.path2, T.sand, T.rice]);
 /** The cave is entered from outside only where the door meets grass or a path. */

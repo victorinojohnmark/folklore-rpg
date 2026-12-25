@@ -1,6 +1,6 @@
 // Cuts faces out of docs/concept.png, already at game size.
 import { canvas } from './canvas.mjs';
-import { cut, dress, fit, readPng, stamp, trim, VILLAGERS } from './concept.mjs';
+import { cut, dress, fit, LADIES, readPng, stamp, trim, VILLAGERS } from './concept.mjs';
 
 export function drawScenes(out) {
   const get = readPng(new URL('../docs/concept.png', import.meta.url));
@@ -19,6 +19,7 @@ export function drawScenes(out) {
   };
   face('player', front.slice(0, 54));
   for (const [name, look] of Object.entries(VILLAGERS)) if (name !== 'aling-rosa') face(name, dress(front, { ...look, size: 80 }, 'front').slice(0, 55));
+  face('sirena', dress(front, { ...LADIES.sirena, size: 80 }, 'front').slice(0, 55));
   face('aling-rosa', trim(cut(get, 502, 697, 44, 70, { clean: 0 })).slice(0, 56));
   face('white-lady', trim(cut(get, 344, 826, 58, 108, { clean: 1 })).slice(0, 56));
   face('nuno', trim(cut(get, 282, 852, 54, 84)).slice(0, 56));

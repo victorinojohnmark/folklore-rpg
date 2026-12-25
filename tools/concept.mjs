@@ -124,10 +124,14 @@ export const VILLAGERS = {
   'aling-nena': { size: 78, hair: ['17101e', '33243a', '5e4465'], scarf: ['b5762a', 'f2b63d', 'ffe08a'], shirt: ['9c4218', 'e06c28', 'ffa65c'], skirt: ['651a28', '96293b', 'c2505e'], apron: true, band: true, tail: true },
   'apo-ines': { size: 74, hair: ['8a8894', 'cfceda', 'fbfaff'], scarf: ['7a1f2c', 'c23a44', 'f08a72'], shirt: ['23232f', '3b3b4e', '5c5c74'], skirt: ['7a1f2c', 'b43240', 'e8c45a'], bun: true, band: true },
   dalisay: { size: 62, hair: ['17101e', '33243a', '5e4465'], skin: 0.9, scarf: ['a8741e', 'f2b63d', 'ffe58a'], shirt: ['23506a', '3f86a8', '84c6dc'], skirt: ['7a1f2c', 'b43240', 'e0626a'], tail: true },
+  'lolo-isko': { size: 78, hair: ['8a8894', 'cfceda', 'fbfaff'], skin: 0.82, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['a3875a', 'e0cc98', 'fff3cf'], pants: ['23405a', '3f6a88', '74a4bc'], hat: true },
+  maya: { size: 62, hair: ['17101e', '33243a', '5e4465'], skin: 0.86, scarf: ['9c4218', 'e06c28', 'ffa65c'], shirt: ['a8741e', 'f2b63d', 'ffe58a'], skirt: ['1f5a5a', '2f8a88', '74c8bc'], tail: true },
   totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
 };
 /** They share the hero's build too, with long hair and a gown. Their large faces come from the concept. */
-const LADIES = {
+export const LADIES = {
+  // The Sirena: only half of her is above the water.
+  sirena: { size: 80, fish: true, hair: ['0f3a4a', '1f6a78', '4cb0ac'], scarf: ['b0505c', 'f08a80', 'ffd0b8'], shirt: ['8a4a6c', 'd080a0', 'ffc8d4'], skirt: ['14605c', '2ea08c', '8ce4b8'], iris: '2f8ab8', mouth: 'c0504a', gown: true },
   'white-lady': { size: 78, hair: ['14121f', '2b2740', '55507a'], face: ['8f98c4', 'dfe4f8', 'ffffff'], scarf: ['5f6ca8', '8f9cd0', 'b4c0e8'], shirt: ['8f9bd0', 'd5dcf6', 'ffffff'], skirt: ['8f9bd0', 'd5dcf6', 'ffffff'], iris: 'e08a3c', mouth: '6a4a7a', gown: true },
   engkantada: { size: 78, hair: ['8a581c', 'd8a03a', 'ffe08a'], scarf: ['2f8a5c', '7fd0a0', 'd8ffe0'], shirt: ['2a7a56', '5cbc8a', 'c4f6d6'], skirt: ['2a7a56', '5cbc8a', 'c4f6d6'], iris: '3f9a68', mouth: 'c0504a', gown: true, crown: true },
 };
@@ -163,7 +167,16 @@ export function dress(pic, look, view) {
   }
   const hairline = look.hat ? Math.round(small.length * 0.27) : 0; // the hat covers everything above this
   stamp(c, small.map((row, j) => (j < hairline ? row.map(() => null) : row)), 32, H);
-  if (look.gown) {
+  if (look.fish) {
+    const a = y(0.7), k = look.skirt;
+    img.px.fill(0, (Math.round(a) - 1) * W * 4); // her legs are under water
+    c.poly([[X - 9, a - 1], [X + 9, a - 1], [X + 11, H - 6], [X - 11, H - 6]], '1a1020'); c.poly([[X - 8, a], [X + 8, a], [X + 10, H - 7], [X - 10, H - 7]], k[1]);
+    for (let j = 0; j < 4; j++) for (let i = -2; i <= 2; i++) { c.oval(X + i * 4 + (j % 2) * 2, a + 3 + j * 4, 1.8, 1.6, i < 0 ? k[2] : i > 1 ? k[0] : k[1]); c.dot(X + i * 4 + (j % 2) * 2, a + 5 + j * 4, k[0]); }
+    const s = view === 'side' ? -1 : 1, tx = X + s * 21; // the tail fin rises out of the water beside her
+    c.poly([[tx - 2, H - 4], [tx + 3, H - 4], [tx + 11, H - 24], [tx + 1, H - 17], [tx - 10, H - 23]], '1a1020'); c.poly([[tx - 1, H - 5], [tx + 2, H - 5], [tx + 8, H - 21], [tx + 1, H - 15], [tx - 7, H - 20]], k[2]); c.line(tx, H - 6, tx - 5, H - 18, 1, k[0]); c.line(tx + 1, H - 6, tx + 6, H - 19, 1, k[0]);
+    c.oval(X, H - 4, 24, 4, '7cdcfc'); c.oval(X, H - 4, 21, 2.8, '28b4f6'); c.oval(X, H - 5, 11, 1.4, 'e6faff');
+    c.rect(X - 8, a - 1, 17, 2, 'ffe08a');
+  } else if (look.gown) {
     const wide = view === 'side' ? 13 : 17, a = y(0.7), z = H - 2, k = look.skirt;
     c.poly([[X - 9, a - 1], [X + 9, a - 1], [X + wide - 3, y(0.86)], [X + wide + 1, H], [X - wide - 1, H], [X - wide + 3, y(0.86)]], '1a1020');
     c.poly([[X - 8, a], [X + 8, a], [X + wide - 4, y(0.86)], [X + wide, z], [X - wide, z], [X - wide + 4, y(0.86)]], k[1]);

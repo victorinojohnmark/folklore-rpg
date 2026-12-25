@@ -129,4 +129,7 @@ export function drawCreatures(out) {
   const ember = canvas(16, 16); // one of the small flames, thrown at the player
   { const c = ember.cell(0, 0, 16, 16); blaze(c, 16, [wisp(7.3, 10.5, 1.25, 1)], FIRE.hot); c.oval(7.3, 10.8, 1.5, 1.5, 'fffbe0'); c.outline('4a1a1a'); }
   ember.save(out('ember'));
+  const drop = canvas(16, 16), d = drop.cell(0, 0, 16, 16); // water, thrown by the Siyokoy
+  d.ball(7.5, 8, 5.4, 5.4, ['1c6cb8', '34a4e4', 'a8e8fc']); d.oval(5.6, 5.8, 1.6, 1.2, 'ffffff'); d.outline('12305c');
+  drop.save(out('drop'));
 }

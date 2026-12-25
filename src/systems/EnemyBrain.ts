@@ -17,6 +17,7 @@ export class EnemyBrain {
   /** True for one update when a dash ends at a wall. */
   crashed = false;
   private attack: AttackConfig;
+  private attacks = 0;
   private time = 0;
   private wait: number;
   private rest = 0;
@@ -32,6 +33,10 @@ export class EnemyBrain {
   /** A Tiyanak pretending to be a baby. It cannot be hit until it shows itself. */
   get disguised() {
     return this.config.approach === 'lure' && this.mode === 'approach';
+  }
+  /** True when the next or current attack is thrown, not a jump. */
+  get shooting() {
+    return !!this.config.shots && (!this.config.mixed || this.attacks % 2 === 0);
   }
   enrage() {
     this.attack = { ...this.config, ...this.config.enraged };
@@ -66,7 +71,8 @@ export class EnemyBrain {
         return STILL;
       case 'dash': {
         const hitWall = atWall && this.time > 80;
-        if (!hitWall && this.time < this.attack.dashMs) return velocityFor(this.aim, this.attack.dashSpeed);
+        if (!hitWall && this.time < this.attack.dashMs) return this.shooting ? STILL : velocityFor(this.aim, this.attack.dashSpeed);
+        this.attacks++;
         this.crashed = hitWall;
         this.dashesLeft--;
         this.rest = this.attack.tiredMs * (hitWall ? CRASH_REST : 1);

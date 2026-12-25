@@ -335,6 +335,49 @@ export function drawScenery(out) {
     for (const [x, y, s] of [[8, 14, -1], [13, 8, 1], [24, 6, 1], [28, 15, 1], [21, 20, -1], [11, 26, -1], [27, 29, 1], [16, 5, -1]]) for (const [dx, dy, b] of [[8, -3, 6], [7, 2, 5]]) part(c, W, H, (t) => blade(t, x, y, s * dx, dy, b, 1.6, LEAF, 0), LEAF_INK);
   });
   prop('rock', 26, 22, (c, _r, W, H) => { part(c, W, H, (t) => { t.ball(12.5, 13, 11, 7.5, [STONE[1], STONE[2], STONE[4]]); t.ball(9, 9, 6, 5, [STONE[2], STONE[3], STONE[5]]); t.line(15, 9, 18, 14, 1, STONE[1]); t.line(18, 14, 17, 17, 1, STONE[1]); }); part(c, W, H, (t) => { t.oval(19, 17, 4, 2.4, LEAF[2]); t.rect(16, 15, 4, 1, LEAF[4]); }, LEAF_INK); });
+  // ---- The sea ----
+  const branchy = (name, p, seed) => prop(name, 30, 32, (c, _r, W, H) => { // coral like small trees
+    const rand = seeded(seed), grow = (t, x, y, a, len, w) => { const [u, v] = [x + Math.cos(a) * len, y + Math.sin(a) * len]; t.limb(x, y, u, v, w, w * 0.8, p); if (len > 4) for (const s of [-0.55, 0.5]) grow(t, u, v, a + s + (rand() - 0.5) * 0.3, len * 0.72, w * 0.8); else t.oval(u, v, 1.4, 1.4, p[2]); };
+    part(c, W, H, (t) => grow(t, 15, 29, -Math.PI / 2, 8, 2.6), '2a1030'); part(c, W, H, (t) => t.ball(15, 29, 7, 2.6, [STONE[1], STONE[2], STONE[4]]));
+  });
+  branchy('coral-red', ['8a2444', 'd84a58', 'ff9a88'], 4); branchy('coral-gold', ['9a5a20', 'e8a03c', 'ffe08a'], 12); branchy('coral-violet', ['4a3488', '8a64cc', 'cdb0f8'], 20);
+  prop('tide-shell', 36, 36, (c, r, W, H) => { // a giant clam with a moon in it: the horn wakes it
+    part(c, W, H, (t) => t.ball(18, 31, 15, 4, [STONE[1], STONE[2], STONE[4]]));
+    const p = ['6a4a78', 'b088b4', 'ecd0e0'];
+    part(c, W, H, (t) => { t.ball(18, 15, 14, 12, p); for (let i = -3; i <= 3; i++) t.line(18, 26, 18 + i * 4.4, 5 + Math.abs(i) * 1.6, 1, p[0]); });
+    part(c, W, H, (t) => t.oval(18, 21, 11, 5.5, '2c1c3c'));
+    part(c, W, H, (t) => { t.oval(18, 20, 5, 5, '9cc4f4'); t.oval(17, 19, 3, 3, 'f0f8ff'); }, '4468a4');
+    part(c, W, H, (t) => { t.ball(18, 27, 14, 4.6, p); for (let i = -3; i <= 3; i++) t.line(18 + i * 2, 30, 18 + i * 4, 24, 1, p[0]); });
+    r(8, 8, 2, 1, 'ffffff');
+  });
+  prop('coral-mouth', 84, 76, (c, r, W, H) => { // the way into the Siyokoy's cave: a cliff door grown over with coral
+    const rand = seeded(17), stone = (x, y, a, b, up = 0) => part(c, W, H, (t) => t.ball(x, y, a, b, [pick(STONE, 1 + up), pick(STONE, 2 + up), pick(STONE, 3.6 + up)]), '15101f');
+    r(12, 18, 60, 58, STONE[0]);
+    for (let j = 0; j < 8; j++) for (const s of [-1, 1]) for (const k of [0, 1]) stone(42 + s * (22 + k * 11 + rand() * 2), 20 + j * 7 + k * 2, 7 + rand() * 2, 5 + rand(), k ? 0 : 0.6);
+    part(c, W, H, (t) => { t.oval(42, 40, 16, 20, '071428'); t.rect(26, 40, 33, 36, '071428'); t.oval(42, 48, 11, 15, '0e2a48'); t.rect(31, 48, 23, 28, '0e2a48'); t.oval(42, 60, 6, 9, '1c5476'); t.rect(36, 60, 13, 16, '1c5476'); });
+    for (let i = 0; i < 9; i++) stone(8 + i * 8.6, 17 - Math.sin((i / 8) * Math.PI) * 9 + rand() * 2, 7, 6, 1);
+    const p = [['8a2444', 'd84a58', 'ff9a88'], ['9a5a20', 'e8a03c', 'ffe08a'], ['4a3488', '8a64cc', 'cdb0f8']];
+    for (const [x, y, n, h] of [[8, 60, 0, 12], [18, 16, 1, 9], [30, 9, 2, 7], [55, 9, 0, 8], [67, 17, 1, 9], [76, 58, 2, 13], [14, 74, 1, 9], [70, 74, 0, 10]]) part(c, W, H, (t) => { for (const a of [-0.6, 0, 0.6]) { t.limb(x, y, x + a * h, y - h, 2.4, 1.6, p[n]); t.oval(x + a * h, y - h, 1.8, 1.8, p[n][2]); } }, '2a1030');
+    for (let i = 0; i < 6; i++) c.line(30 + i * 5, 24 + (i % 3), 30 + i * 5, 30 + (i * 5) % 9, 1, i % 2 ? LEAF[3] : LEAF[2]); // seaweed over the door
+  });
+  prop('wreck', 88, 60, (c, _r, W, H) => { // an old boat broken on the rocks
+    part(c, W, H, (t) => { t.poly([[6, 30], [20, 48], [66, 50], [82, 22], [70, 30], [18, 34]], WOOD[2]); for (const y of [36, 41, 46]) t.line(14, y, 72, y, 1, WOOD[1]); t.line(8, 31, 70, 31, 2, WOOD[4]); });
+    part(c, W, H, (t) => { t.poly([[34, 36], [46, 35], [43, 44], [37, 45]], DARK); });
+    part(c, W, H, (t) => t.limb(44, 32, 54, 4, 2.4, 1.6, [WOOD[1], WOOD[3], WOOD[4]])); part(c, W, H, (t) => { t.poly([[53, 8], [72, 14], [66, 18], [70, 24], [50, 20]], CREAM[1]); t.line(53, 11, 66, 15, 1, CREAM[3]); });
+    for (const [x, rx] of [[12, 9], [40, 12], [72, 11]]) part(c, W, H, (t) => t.ball(x, 52, rx, 6, [STONE[1], STONE[2], STONE[4]]));
+  });
+  // The hero's bangka at sea. The hull covers the legs of the person inside. Side view (going right) and front view.
+  prop('bangka-side', 68, 30, (c, _r, W, H) => {
+    const p = [RED[0], RED[1], RED[2]];
+    part(c, W, H, (t) => { t.poly([[3, 3], [9, 11], [58, 11], [65, 2], [59, 19], [50, 23], [17, 23], [8, 18]], p[1]); t.line(9, 12, 58, 12, 2, STRAW[4]); t.line(12, 16, 57, 16, 1, p[2]); t.line(15, 21, 52, 21, 1, p[0]); });
+    for (const x of [22, 46]) part(c, W, H, (_t, r) => { r(x, 10, 3, 16, STRAW[3]); r(x, 10, 1, 16, STRAW[5]); });
+    part(c, W, H, (_t, r) => { r(8, 24, 52, 4, STRAW[3]); r(8, 24, 52, 1, STRAW[5]); r(8, 27, 52, 1, STRAW[1]); for (let x = 16; x < 58; x += 9) r(x, 24, 1, 4, STRAW[1]); });
+  });
+  prop('bangka-front', 48, 30, (c, _r, W, H) => {
+    for (const x of [2, 42]) part(c, W, H, (t) => t.ball(x + 2, 22, 2.6, 4, [STRAW[1], STRAW[3], STRAW[5]]));
+    part(c, W, H, (_t, r) => { r(4, 14, 40, 3, STRAW[3]); r(4, 14, 40, 1, STRAW[5]); });
+    part(c, W, H, (t) => { t.poly([[11, 6], [36, 6], [32, 22], [24, 28], [23, 28], [15, 22]], RED[1]); t.line(12, 7, 35, 7, 2, STRAW[4]); t.poly([[13, 9], [20, 9], [22, 25], [17, 21]], RED[2]); t.line(24, 9, 24, 27, 1, RED[0]); });
+  });
   prop('mushrooms', 28, 28, (c, _r, W, H) => { for (const [x, y, s] of [[8, 16, 0.8], [20, 18, 0.7], [14, 9, 1.1]]) { part(c, W, H, (t) => t.limb(x, y + 2, x, 26, 1.6 * s, 2.2 * s, ['b99a78', 'e6cfa8', 'fff2d8'])); part(c, W, H, (t) => { t.ball(x, y, 7 * s, 4.6 * s, ['1f7f86', '3fc0b4', 'a8f4dc']); t.rect(x - 3 * s, y - 2, 2, 1, 'eafff6'); t.rect(x + 2 * s, y, 2, 1, 'eafff6'); }, '123a44'); } });
   prop('knot', 28, 24, (c, _r, W, H) => { part(c, W, H, (t) => { t.limb(5, 20, 22, 19, 4, 4, [WOOD[1], WOOD[2], WOOD[4]]); t.ball(13, 13, 9, 8, [WOOD[1], WOOD[2], WOOD[4]]); t.oval(14, 12, 5, 4, WOOD[1]); t.oval(14, 12, 3.6, 2.8, WOOD[3]); t.oval(14, 12, 2, 1.5, WOOD[0]); }); part(c, W, H, (t) => { t.oval(7, 20, 4.4, 2.2, LEAF[2]); t.rect(5, 18, 4, 1, LEAF[4]); }, LEAF_INK); });
   // The Kapre's home. The door is in the middle of the bottom edge.

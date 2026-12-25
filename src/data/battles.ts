@@ -1,6 +1,6 @@
 export interface BattleConfig {
   enemies: string[];
-  arena: 'forest' | 'cave' | 'swamp' | 'tree';
+  arena: 'forest' | 'cave' | 'swamp' | 'tree' | 'coast' | 'coral';
   music: 'battle' | 'boss';
   /** The player can run away from random fights only. */
   canEscape: boolean;
@@ -19,6 +19,8 @@ export interface BattleConfig {
 const random = (enemies: string[]): BattleConfig => ({ enemies, arena: 'forest', music: 'battle', canEscape: true });
 
 const swamp = (enemies: string[]): BattleConfig => ({ ...random(enemies), arena: 'swamp' });
+const coast = (enemies: string[]): BattleConfig => ({ ...random(enemies), arena: 'coast' });
+const coral = (enemies: string[]): BattleConfig => ({ enemies, arena: 'coral', music: 'battle', canEscape: false });
 const light = (enemies: string[]): BattleConfig => ({ ...swamp(enemies), canEscape: false, waiting: 'santelmo', needs: 'lady-met' });
 
 /** The three fights of the swamp quest. */
@@ -35,6 +37,19 @@ export const BATTLES: Record<string, BattleConfig> = {
   'mountain-sigbin': { ...random(['sigbin']), introOnce: true, intro: ['A Sigbin! It walks backwards, with its head low between its legs.', 'When its ears stand up, it turns and jumps at you. Twice!'] },
   'mountain-pair': random(['sigbin', 'sigbin']),
   'mountain-mixed': random(['sigbin', 'tiyanak']),
+  'coast-crab': { ...coast(['alimango']), introOnce: true, intro: ['A giant Alimango! Its shell is as hard as stone.', 'Your sword cannot hurt it while it walks. Dodge its jump, then strike while it rests!'] },
+  'coast-pair': coast(['alimango', 'alimango']),
+  'coast-mixed': coast(['alimango', 'santelmo']),
+  'coast-night': coast(['manananggal']),
+  'tide-fight': { ...coral(['alimango']), introOnce: true, intro: ['A giant Alimango guards the way! Strike while it rests. Its shell stops everything else.'] },
+  'nets-fight': coral(['alimango', 'santelmo']),
+  'shell-fight': coral(['alimango', 'alimango']),
+  'garden-fight': coral(['santelmo', 'santelmo']),
+  'deep-fight': coral(['alimango', 'alimango', 'santelmo']),
+  siyokoy: {
+    enemies: ['siyokoy'], arena: 'coral', music: 'boss', canEscape: false, waiting: 'siyokoy', portrait: 'siyokoy',
+    intro: ['Grrlk! A dry one, in MY hall! Who let you breathe down here?', 'You want my shiny stone? With it, the sea obeys ME. Soon all the land will be sea!', 'Come closer, little fish food!'],
+  },
   'heart-fight': { enemies: ['sigbin', 'aswang'], arena: 'tree', music: 'battle', canEscape: false },
   'hollow-fight': { enemies: ['sigbin', 'sigbin'], arena: 'tree', music: 'battle', canEscape: false },
   'store-fight': { enemies: ['santelmo', 'tiyanak'], arena: 'tree', music: 'battle', canEscape: false },

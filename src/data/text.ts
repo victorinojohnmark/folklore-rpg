@@ -118,6 +118,17 @@ export const VILLAGERS: Record<string, Speaker> = {
     talks: [
       { pages: ['Careful out there. If you hear a baby crying in the forest, do not run to it.', 'It could be a Tiyanak. It pretends to be a baby, then it jumps at you. Step aside, then strike.'] },
       { when: 'won-tikbalang', pages: ['No crying in the forest last night. I finally slept well!'] },
+      {
+        when: 'kapre-done', sets: 'boat-ready',
+        pages: [
+          'Ines sent you? Hah! I still owe her a sack of rice. So you want my bangka.',
+          'I cannot fish anyway. The tide does what it wants these days. High when it should be low, and low when it should be high!',
+          'My brother Isko lives on Shell Island, far to the west. If anyone understands the sea, he does.',
+          'Take the red bangka at the dock. Keep away from the reefs, and look for the gaps between them!',
+        ],
+      },
+      { when: 'boat-ready', pages: ['The bangka waits at the dock, west of the plaza. Sail west to Shell Island, and say hello to my brother Isko!'] },
+      { when: 'siyokoy-done', pages: ['The tide is back to normal! I caught so many fish this morning. Keep the bangka, you sail better than I do!'] },
     ],
   },
   'white-lady': {
@@ -164,10 +175,64 @@ export const VILLAGERS: Record<string, Speaker> = {
           'I can see the sun! And he was hiding the moon from the Bakunawa all this time? Oh, that old giant. He could have told us!',
           'My grandmother said there were once seven moons. The great serpent swallowed six of them. Only ours is left.',
           'If it is hungry again, one stone will not be enough. Others must be guarding the rest. The sea, perhaps...',
-          'You did well, child. We will leave rice and tobacco by his roots every harvest. THE END of this part, for now. Thank you for playing!',
+          'You did well, child. We will leave rice and tobacco by his roots every harvest.',
+          'Mang Tomas in your village has a bangka. Ask him to lend it to you. Tell him Ines sent you!',
         ],
       },
       { when: 'kapre-done', pages: ['Every night now, the fireflies come down to the rice fields. Or are they his embers?'] },
+    ],
+  },
+  'lolo-isko': {
+    name: 'Lolo Isko',
+    talks: [
+      {
+        sets: 'coast-started',
+        pages: [
+          'Tomas lent you his bangka? Then it must be serious. Welcome to Shell Island!',
+          'The moon pulls the sea. That is the tide. But now something under the island pulls it too, and our homes flood at night.',
+          'The Sirena in the lagoon used to sing for us, and the nets were full. Now she only cries.',
+          'Talk to her. She waits in the south of the island. Be polite, and do not splash!',
+        ],
+      },
+      { when: 'coast-started', pages: ['The Sirena is in the lagoon, in the south of the island. She will not hurt you. She is only sad.'] },
+      { when: 'sirena-met', pages: ['The Siyokoy has scales, claws and a bad temper. My father told me: when he roars, look where he looks. Then step aside!'] },
+      { when: 'won-siyokoy', pages: ['Did you feel that? The sea took a deep breath, and then it was calm. Go and tell the Sirena!'] },
+      { when: 'siyokoy-done', pages: ['Listen! She is singing again. Tomorrow the nets will be full.'] },
+    ],
+  },
+  maya: {
+    name: 'Maya',
+    night: ['The water comes up to our stairs at night! I put my shells on the roof.'],
+    talks: [
+      { pages: ['Watch out for the giant Alimango! Hit it when it is tired. When it walks, its shell is too hard.'] },
+      { when: 'horn', pages: ['That is a budyong! Lolo blows one when the boats come home. Blow it next to the giant shells, they will open!'] },
+      { when: 'won-siyokoy', pages: ['The water went down! I found eleven shells. Do you want the ugly one?'] },
+    ],
+  },
+  sirena: {
+    name: 'Sirena',
+    talks: [
+      {
+        sets: 'sirena-met',
+        pages: [
+          'You are not afraid of me? Then please, listen. I guarded something here, for longer than your village is old.',
+          'A piece of a broken moon. It pulls the sea, as the moon does. In my hands it was gentle.',
+          'The Siyokoy stole it! Now he plays with the tide in his Coral Cave, in the north of this island.',
+          'He threw away my shell horn, somewhere in his cave. The giant shells obey its call. Find it, and the tide will obey you too.',
+        ],
+      },
+      { when: 'sirena-met', pages: ['The Coral Cave is in the north. LOW tide opens the pools. HIGH tide lifts the rafts. You need both to reach him.'] },
+      { when: 'horn', pages: ['You found my horn! Blow it next to any giant shell. There is one on this beach too, and one near your village.'] },
+      {
+        when: 'won-siyokoy', sets: 'siyokoy-done',
+        pages: [
+          'You have it! No, do not give it back. I could not keep it safe. You did.',
+          'Two stones now. Can you feel it? They are warm when they are close together. They want to be one moon again.',
+          'The Siyokoy is only a bully. But something much bigger swims under the deep water. I hear it turning in its sleep.',
+          'Keep my horn. I will sing, so the boats can find you. THE END of this part, for now. Thank you for playing!',
+        ],
+      },
+      { when: 'siyokoy-done', pages: ['The next stone smells of mud and old roots. That is all the river told me. Rest first, brave one.'] },
     ],
   },
   dalisay: {
@@ -248,7 +313,19 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
     ],
   },
   well: { name: 'Well', talks: [{ pages: ['The water is cool and clear. You can see your face in it.'] }] },
-  boat: { name: 'Bangka', talks: [{ pages: ['A small wooden bangka. The sea is too rough for travel today.'] }] },
+  boat: { name: 'Bangka', talks: [{ pages: ['A small wooden bangka. The sea is too rough for travel today.'] }, { when: 'boat-ready', pages: ['The bangka is ready. Walk to the end of the dock to sail.'] }] },
+  wreck: { name: 'Old wreck', talks: [{ pages: ['A fishing boat, broken by the reef. In the cabin is a note:', '"The tide fell under us, like a floor. The sea is not itself. Isko, if you read this: we swam home, all of us."'] }] },
+  'coast-sign': { name: 'Sign', talks: [{ pages: ['NORTH: Coral Cave. Do not enter!  SOUTH: Lagoon. Be quiet, please.  EAST: The dock.'] }] },
+  'mural-tide': { name: 'Mural', talks: [{ pages: ['Two pictures. In one, the moon is far, and people walk on the sand.', 'In the other, the moon is close, and rafts float up to a door.'] }] },
+  'mural-crab': { name: 'Mural', talks: [{ pages: ['A crab as big as an island sits in a hole in the sea. When it goes in, the water rises. When it goes out, the water falls.', 'An old story from the south. Here, someone drew a small moon stone inside the hole instead.'] }] },
+  'nets-look': { name: 'Torn nets', talks: [{ pages: ['Nets, hooks and a slipper. The Siyokoy steals from every boat, but he does not know what to do with it all.'] }] },
+  'coral-campfire': {
+    name: 'Campfire', effect: 'rest-once',
+    talks: [
+      { pages: ['A fire on a dry rock. You rest and feel fully healed.', 'The flame is getting weak. It can only help you once each trip.'] },
+      { when: FIRE_USED, pages: ['The flame is too weak to warm you now. It will be strong again on your next trip.'] },
+    ],
+  },
   'village-sign': { name: 'Sign', talks: [{ pages: ['EAST: Whispering Forest. Travelers, please be careful.'] }] },
   'forest-sign': { name: 'Sign', talks: [{ pages: ['WEST: Baryo. The rest was painted over many times.', 'Someone made fresh marks today: "The cave is {cave}. The bakawan is {swamp}."', 'And below: "Lost? Follow the roads. They all lead somewhere."'] }] },
   'cave-sign': { name: 'Old sign', talks: [{ pages: ['The words are faded. You can only read "...paths" and "...lost".'] }] },
@@ -307,7 +384,24 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
 
 /** Flag for the fan of the Kapre. It clears smoke and carries flames. */
 export const FAN = 'fan';
+/** Flag for the shell horn. Giant shells answer it, and the tide turns. */
+export const HORN = 'horn';
+/** Set while the tide is low, everywhere. Without it, the tide is high. */
+export const LOW_TIDE = 'low-tide';
+export const TIDE_TEXT = {
+  noHorn: 'A giant shell with a small moon inside. It hums, as if it waits for a call. Your voice is too quiet.',
+  low: 'The tide goes out',
+  high: 'The tide comes in',
+};
 export const CHESTS: Record<string, { pages: string[]; gives: string; smallKey?: boolean; heart?: boolean; coins?: number }> = {
+  'horn-chest': { gives: HORN, pages: ['You found the SHELL HORN! Fishermen call it a budyong. Its sound travels far over the sea.', 'Stand next to a giant shell and press SPACE to blow it. LOW tide opens the pools. HIGH tide lifts the rafts.'] },
+  'nets-chest': { gives: 'nets-key', smallKey: true, pages: ['You found a SMALL KEY! It was tied to a fishing net.'] },
+  'wreck-chest': { gives: 'wreck-key', smallKey: true, pages: ['You found a SMALL KEY! A tiny crab lets go of it, and looks offended.'] },
+  'garden-chest': { gives: 'garden-coins', coins: 40, pages: ['Coins from many lost boats. You found 40 coins!'] },
+  'pearl-chest': { gives: 'coral-heart', heart: true, pages: ['A large pink pearl. It is warm, and beats like a heart.', 'You gained one more heart!'] },
+  'isle-chest': { gives: 'isle-coins', coins: 35, pages: ['Someone hid this on the smallest island in the sea. You found 35 coins!'] },
+  'beach-chest': { gives: 'beach-coins', coins: 30, pages: ['Wet, but all there. You found 30 coins!'] },
+  'shore-chest': { gives: 'shore-heart', heart: true, pages: ['All this time, it was here under the water, so close to home! A red stone, smooth from the sea.', 'You gained one more heart!'] },
   'fan-chest': { gives: FAN, pages: ['You found the WOVEN FAN! It is as big as a door mat, but light as a leaf.', 'Face thick smoke and press SPACE to blow it away. Next to a burning lamp, it sends the flame the way you look.'] },
   'wind-chest': { gives: 'wind-key', smallKey: true, pages: ['You found a SMALL KEY! It smells like tobacco.'] },
   'firefly-chest': { gives: 'tree-heart', heart: true, pages: ['A warm red stone, with fireflies sleeping on it.', 'You gained one more heart!'] },
@@ -333,6 +427,8 @@ interface GateText {
   roots?: boolean;
   /** Large rocks on a road. */
   rocks?: boolean;
+  /** Baskets and jars in the way. */
+  jars?: boolean;
   /** Thick smoke. The fan blows it away. */
   smoke?: boolean;
   locked: string;
@@ -340,6 +436,12 @@ interface GateText {
 }
 export const GATES: Record<string, GateText> = {
   'north-rocks': { needs: 'story-done', rocks: true, locked: 'Large rocks fell on the north road. The men of the village are clearing it. It will take some time.', opened: '' },
+  'dock-jars': { needs: 'boat-ready', jars: true, locked: 'Mang Tomas keeps his fishing jars here. The bangka behind them is his. Better not touch it without asking.', opened: '' },
+  'cracked-coral': { needs: 'coral-broken', crack: true, locked: '', opened: 'The dry coral breaks. You smell clean water behind it!' },
+  'deep-lock': { needs: 'deep-lock-open', smallKey: true, locked: 'A door with a small lock. Cold water drips behind it. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The door is open!' },
+  'throne-lock': { needs: 'throne-lock-open', smallKey: true, locked: 'A door with a small lock. Something behind it is laughing in bubbles. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The laughing stops...' },
+  'current-gate': { needs: 'lever-deep', locked: 'Water rushes behind these bars. They only open from the other side.', opened: '' },
+  'throne-gate': { needs: 'won-siyokoy', locked: 'You hear waves behind this gate, but it will not move.', opened: '' },
   'terrace-smoke': { needs: 'terrace-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke. You cannot breathe in there. If only you had a strong wind...', opened: 'You wave the fan. The smoke rolls away!' },
   'ash-smoke': { needs: 'ash-smoke-gone', key: FAN, smoke: true, locked: 'Old smoke that does not move. It smells sweet, like tobacco. Only a strong wind could clear it.', opened: 'You wave the fan. The old smoke rolls away!' },
   'heart-smoke': { needs: 'heart-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke fills the way up. You need a strong wind.', opened: 'You wave the fan. The smoke rolls away!' },
@@ -371,6 +473,7 @@ export const TORCHES: Record<string, { mark: string; order: number }> = {
 };
 /** Each lever sets one flag, which opens a gate. */
 export const LEVERS: Record<string, { sets: string; page: string }> = {
+  'lever-deep': { sets: 'lever-deep', page: 'The water behind the bars runs out. Now this way leads straight to the start of the cave!' },
   'lever-wind': { sets: 'lever-wind', page: 'Bars slide open. This way leads down to the hollow.' },
   'lever-branch': { sets: 'lever-branch', page: 'A long rope falls all the way down. Now you can climb straight up from the roots!' },
   'lever-stones': { sets: 'lever-stones', page: 'Bars slide open. This way leads back to the Room of Three Flames.' },
@@ -411,6 +514,18 @@ export const AMULET = 'anting-anting';
 
 /** Shown after winning these battles. */
 export const AFTER_BATTLE: Record<string, Speaker> = {
+  siyokoy: {
+    name: 'Siyokoy',
+    portrait: 'siyokoy',
+    talks: [{
+      pages: [
+        'Grrblk... stop, stop! My fins! You fight like a storm.',
+        'Take the stone! It is too loud anyway. All night it calls for the moon. And at night, something big answers.',
+        'You received the second MOON STONE! The water in the cave grows quiet.',
+        'Tell the Sirena I am... tell her nothing! Go! And leave my slippers here!',
+      ],
+    }],
+  },
   kapre: {
     name: 'Kapre',
     portrait: 'kapre',
@@ -455,6 +570,11 @@ export const LANDMARKS: Record<string, { title: string; label: string }> = {
   terraces: { title: 'Rice Terraces', label: 'Terraces' },
   hamlet: { title: 'House of Apo Ines', label: 'Apo Ines' },
   tree: { title: 'The Giant Balete', label: 'Tree' },
+  island: { title: 'Shell Island', label: 'Island' },
+  wreck: { title: 'Broken Reef', label: 'Wreck' },
+  fishers: { title: 'House of Lolo Isko', label: 'Lolo Isko' },
+  lagoon: { title: 'Quiet Lagoon', label: 'Lagoon' },
+  coral: { title: 'Coral Cave', label: 'Coral Cave' },
 };
 
 /** Short hint at the top of the screen. The last goal whose flag is set is shown. `at` is the place it leads to. */
@@ -481,5 +601,11 @@ export const GOALS: { when?: string; text: string; at?: string }[] = [
   { when: 'mountain-started', text: 'Enter the giant tree', at: 'tree' },
   { when: 'fan', text: 'Climb to the crown', at: 'tree' },
   { when: 'won-kapre', text: 'Return to Apo Ines', at: 'hamlet' },
-  { when: 'kapre-done', text: '' },
+  { when: 'kapre-done', text: 'Ask Mang Tomas for a boat', at: 'village' },
+  { when: 'boat-ready', text: 'Sail west to Lolo Isko', at: 'island' },
+  { when: 'coast-started', text: 'Meet the Sirena', at: 'lagoon' },
+  { when: 'sirena-met', text: 'Enter the Coral Cave', at: 'coral' },
+  { when: 'horn', text: 'Use the tide to go deeper', at: 'coral' },
+  { when: 'won-siyokoy', text: 'Return to the Sirena', at: 'lagoon' },
+  { when: 'siyokoy-done', text: '' },
 ];

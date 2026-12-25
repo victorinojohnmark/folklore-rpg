@@ -143,6 +143,7 @@ class AudioManager {
     gate: () => this.tone({ from: 70, to: 130, seconds: 0.7, wave: 'sawtooth', volume: 0.09 }),
     pick: () => this.tone({ from: 420, to: 840, seconds: 0.1, wave: 'triangle', volume: 0.14 }),
     find: () => this.melody('G4 A4 C5 E5:4', 0.11, 'square', 0.06),
+    horn: () => this.melody('D3 G3:5', 0.16, 'sawtooth', 0.09),
     rest: () => this.melody('C5 E5 G5:3', 0.12, 'sine', 0.16),
     encounter: () => this.melody('A4 A#4 A4 A#4 E5 D#5:3', 0.07, 'square', 0.07),
     win: () => this.melody('G4 A4 C5 E5:2 D5 E5 G5:4', 0.1, 'square', 0.06),

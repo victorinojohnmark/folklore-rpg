@@ -9,4 +9,6 @@ export const TILE = {
   mud: 57, mud2: 58, bog: 59, bog2: 60, bog3: 61, lily: 62, reeds: 63, mangrove: 64,
   marble: 65, marble2: 66, garden: 67, silverTree: 68, balete: 69, palace: 70, lamp: 71, feast: 72,
   woodFloor: 73, woodFloor2: 74, barkWall: 75, barkTop: 76, leafFloor: 77, sky: 78, terrace: 79, stairs: 80,
+  // `sea` looks like water, but boats and rafts can be on it.
+  sea: 81, sea2: 82, sea3: 83, wetSand: 84, coralFloor: 85, coralFloor2: 86, coralWall: 87, coralTop: 88,
 } as const;

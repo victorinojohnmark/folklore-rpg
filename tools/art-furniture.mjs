@@ -6,7 +6,7 @@ const INK = '1f1524';
 export function drawFurniture(out) {
   // Chest (closed, open) and stone torch stand, 24x24 each.
   const wood = ['5a351c', '8f5a30', 'c08548'], gold = ['a8741e', 'f2b63d', 'ffe58a'];
-  const box = canvas(24 * 13, 24);
+  const box = canvas(24 * 14, 24);
   for (let f = 0; f < 2; f++) {
     const c = box.cell(f * 24, 0, 24, 24);
     c.rect(2, 11, 20, 11, wood[1]); c.rect(2, 11, 20, 1, wood[2]); c.rect(2, 20, 20, 2, wood[0]); for (const x of [7, 12, 17]) c.rect(x, 12, 1, 8, wood[0]);
@@ -56,5 +56,10 @@ export function drawFurniture(out) {
   fan.limb(12, 14, 12, 22, 1.4, 1.6, ['5a351c', '8f5a30', 'c08548']); fan.ball(11.5, 9, 9, 7.5, ['b98d50', 'e6c37c', 'fff0b8']);
   for (let y = 4; y < 16; y += 3) for (let x = 5; x < 19; x += 3) if (((x - 11.5) / 8) ** 2 + ((y - 9) / 6.5) ** 2 < 1) fan.rect(x, y, 2, 1, (x + y) % 2 ? 'c23a44' : 'a8741e');
   fan.outline(INK);
+  // 13: the shell horn.
+  const horn = part(13), pearl = ['b0705c', 'eab08c', 'ffe8cc'];
+  horn.ball(14, 11, 7.5, 7, pearl); horn.ball(8, 14, 5, 4.6, pearl); horn.ball(4.6, 16.4, 2.8, 2.6, pearl); horn.oval(16.5, 13, 3.4, 4.6, '7a2f42'); horn.oval(17, 13, 2, 3, 'c8505a');
+  for (const [x, y] of [[13, 5], [9, 10], [6, 13]]) horn.line(x, y, x + 1, y + 5, 1, 'c88468');
+  horn.outline(INK);
   box.save(out('furniture'));
 }

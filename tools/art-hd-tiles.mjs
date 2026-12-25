@@ -50,6 +50,18 @@ export function drawHdGround(sheet) {
     for (const [x, y, w] of [[3, 6, 7], [19, 12, 6], [8, 20, 5], [22, 27, 7]]) { put(x + f * 3, y, w, p[3]); put(x + f * 3 + 1, y - 1, w - 3, p[4]); }
   });
   ['water', 'water2', 'water3'].forEach((n, f) => waves(n, ['0884dc', '0c9fec', '28b4f6', '7cdcfc', 'e6faff'], f));
+  ['sea', 'sea2', 'sea3'].forEach((n, f) => waves(n, ['0a6cbc', '0e82cc', '1c98da', '64c4ee', 'd2f2fc'], f));
+  tile('wetSand', (c) => { earth(['a8926e', 'b8a27a', 'c8b48a', '8c7a60', 'd8c8a0'], 15, 1)(c); for (const [x, y, w] of [[9, 10, 6], [22, 23, 7]]) { c.oval(x, y, w, 2.6, '4f9cb4'); c.oval(x - 1, y - 0.6, w - 2, 1.4, '9cdce4'); } });
+  // The Siyokoy's cave: pale blue stone with shells, and walls of old coral.
+  const C = ['2c5268', '386478', '467688', '1f3c54', '7fb4b4'];
+  tile('coralFloor', earth(C, 18, 1)); tile('coralFloor2', (c) => { earth(C, 47, 0)(c); c.oval(10, 12, 3.4, 2.6, 'c89a90'); c.oval(9.6, 11.4, 2.4, 1.6, 'f0cabc'); for (const x of [8, 10, 12]) c.line(10, 14, x, 10, 1, 'b07a78'); c.oval(24, 24, 2, 1.4, 'e8dcc0'); });
+  tile('coralWall', (c) => {
+    const rand = seeded(33), p = [['7a2f52', 'b04a68', 'e0808a'], ['8a4a3a', 'c87850', 'f0b07a'], ['3a4a7c', '5a74a8', '92b0d4']];
+    c.rect(0, 0, 32, 32, '16203a');
+    for (let i = 0; i < 15; i++) { const x = (i * 9 + rand() * 4) % 32, y = 4 + Math.floor(i / 4) * 7 + rand() * 2, r = 3.4 + rand() * 2.4; c.ball(x, y, r, r * 0.8, p[Math.floor(rand() * 3)]); c.dot(x - 1, y - 1, 'fff0dc'); }
+    c.rect(0, 28, 32, 4, '0c1226');
+  });
+  tile('coralTop', (c) => { const rand = seeded(9); c.rect(0, 0, 32, 32, '0e1630'); for (let i = 0; i < 10; i++) c.oval(rand() * 32, rand() * 32, 2 + rand() * 2, 1.4, i % 2 ? '17233f' : '131d38'); });
   ['bog', 'bog2', 'bog3'].forEach((n, f) => waves(n, ['123c4a', '184a57', '215c66', '3a8486', '8fdcc4'], f));
   tile('rice', (c) => {
     c.rect(0, 0, 32, 32, '7a962c'); const rand = seeded(6);

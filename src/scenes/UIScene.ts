@@ -462,6 +462,7 @@ function paintMap(c: CanvasRenderingContext2D, { tiles, world }: MapSource) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
     if (world && !hasSeen(world, x, y)) pixels[i] = (x + y) % 8 && (x - y + 800) % 8 ? UNKNOWN : UNKNOWN_LINE;
+    else if (solid[i] === T.wall && ground[i] === T.sand) pixels[i] = MAP_COLORS.get(T.sand)!;
     else pixels[i] = (!world && solid[i] === T.wall ? HOUSE : MAP_COLORS.get(solid[i])) ?? MAP_COLORS.get(ground[i]) ?? OTHER;
   }
   c.putImageData(picture, 0, 0);
@@ -477,6 +478,7 @@ const MAP_COLORS = new Map<number, number>([
   ...colors('#6fae4e', T.grass, T.grass2, T.flowers), ...colors('#4c8a49', T.forest, T.forest2, T.forestFlowers), ...colors('#5f9a3f', T.tallGrass),
   ...colors('#d8b47a', T.path, T.path2), ...colors('#a8743f', T.bridge, T.dock), ...colors('#e6d49a', T.sand), ...colors('#c9c24e', T.rice),
   ...colors('#3f86c4', T.water, T.water2, T.water3), ...colors('#2f6f70', T.bog, T.bog2, T.bog3, T.lily, T.reeds), ...colors('#6d5a44', T.mud, T.mud2),
+  ...colors('#3579b8', T.sea, T.sea2, T.sea3), ...colors('#b8a27a', T.wetSand),
   ...colors('#9a8c72', T.terrace), ...colors('#e0d3b4', T.stairs), ...colors('#5a3524', T.woodFloor),
   ...colors('#2c5c38', T.trunk, T.wall, T.bush, T.palmTrunk), ...colors('#7fa83c', T.bamboo), ...colors('#23513f', T.mangrove),
   ...colors('#5d5470', T.caveWall, T.rock), ...colors('#40394f', T.caveTop), ...colors('#17131f', T.caveDoor),

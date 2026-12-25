@@ -29,12 +29,14 @@ export interface SaveData {
   world: WorldData | null;
   /** What was seen of the mountain. It never changes, so this is kept. */
   mountain: WorldData | null;
+  sea: WorldData | null;
+  coast: WorldData | null;
 }
 
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
   bag: {}, storage: {}, picked: [], strong: false,
-  coins: 0, time: 8, weapon: 'sword', weapons: {}, world: null, mountain: null,
+  coins: 0, time: 8, weapon: 'sword', weapons: {}, world: null, mountain: null, sea: null, coast: null,
 });
 
 /** The current game: health, story flags and place. */

@@ -56,6 +56,21 @@ export const MUSIC: Record<string, Track> = {
       { wave: 'triangle', volume: 0.09, shape: 'pluck', notes: 'G2:2 D3:1 G3:1 B3:2 D3:2 E2:2 B2:1 E3:1 G3:2 B2:2 C3:2 G3:1 C4:1 E4:2 G3:2 D3:2 A3:1 D4:1 F#4:2 A3:2' },
     ],
   },
+  coast: {
+    bpm: 84,
+    voices: [
+      { wave: 'triangle', volume: 0.15, shape: 'hold', notes: 'E5:3 D5:1 C5:2 A4:2 C5:4 -:2 G4:1 A4:1 C5:3 D5:1 E5:2 G5:2 E5:6 -:2 A5:3 G5:1 E5:2 D5:2 C5:4 -:2 A4:1 C5:1 D5:2 E5:2 D5:2 A4:2 C5:6 -:2' },
+      { wave: 'triangle', volume: 0.1, shape: 'pluck', notes: 'C3:1 G3:1 E4:1 G3:1 C3:1 G3:1 E4:1 G3:1 A2:1 E3:1 C4:1 E3:1 A2:1 E3:1 C4:1 E3:1 F2:1 C3:1 A3:1 C3:1 F2:1 C3:1 A3:1 C3:1 G2:1 D3:1 B3:1 D3:1 G2:1 D3:1 B3:1 D3:1' },
+    ],
+  },
+  coral: {
+    bpm: 66,
+    voices: [
+      { wave: 'sine', volume: 0.14, shape: 'hold', notes: 'D4:4 F4:2 A4:2 G4:6 -:2 D4:4 C4:2 D4:2 A3:6 -:2 F4:4 E4:2 C4:2 D4:6 -:2' },
+      { wave: 'sine', volume: 0.12, shape: 'hold', notes: 'D2:8 A#1:8 F2:8 A1:8 A#1:8 D2:8' },
+      { wave: 'triangle', volume: 0.045, shape: 'pluck', notes: '-:3 D6:1 A5:1 -:6 F5:1 -:1 C6:1 -:9' },
+    ],
+  },
   tree: {
     bpm: 76,
     voices: [

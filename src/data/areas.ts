@@ -1,7 +1,8 @@
 export type AreaId =
   | 'village' | 'forest' | 'swamp' | 'hidden-city'
   | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss'
-  | 'mountain'
+  | 'mountain' | 'sea' | 'coast'
+  | 'coral-mouth' | 'coral-hall' | 'coral-nets' | 'coral-shell' | 'coral-cross' | 'coral-wreck' | 'coral-garden' | 'coral-pearl' | 'coral-deep' | 'coral-throne'
   | 'tree-roots' | 'tree-heart' | 'tree-hollow' | 'tree-store' | 'tree-lamps' | 'tree-wind' | 'tree-fireflies' | 'tree-branch' | 'tree-crown'
   | 'cave-cross' | 'cave-stones' | 'cave-nest' | 'cave-secret' | 'cave-lost' | 'cave-shrine';
 
@@ -16,7 +17,7 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
-  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree';
+  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree' | 'sea' | 'coast' | 'coral';
   /** From 0 to 1. */
   fog?: number;
   /** The fog is almost gone once this flag is set. */
@@ -26,6 +27,8 @@ export interface AreaConfig {
   music: string;
   /** Dogs that live here. Only for looks. */
   dogs?: { x: number; y: number }[];
+  /** The player is in a boat here. */
+  boat?: boolean;
   /** It is always the same soft evening here. */
   timeless?: boolean;
   /** Food can only be eaten in dungeons. */
@@ -59,6 +62,22 @@ export const AREAS: Record<AreaId, AreaConfig> = {
     encounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-sigbin', 'mountain-mixed'] },
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-pair', 'mountain-mixed', 'night-manananggal'] },
   },
+  sea: { title: 'Open Sea', mood: 'sea', music: 'coast', boat: true },
+  coast: {
+    title: 'Shell Island', mood: 'coast', music: 'coast',
+    encounters: { graceSteps: 80, chance: 0.01, battles: ['coast-crab', 'coast-mixed'] },
+    nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['coast-pair', 'coast-mixed', 'coast-night'] },
+  },
+  'coral-mouth': { title: 'Coral Cave', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-hall': { title: 'Hall of Two Tides', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-nets': { title: 'Tangled Nets', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-shell': { title: 'Listening Room', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-cross': { title: 'Where Waters Meet', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-wreck': { title: 'The Drowned Maze', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-garden': { title: 'Coral Garden', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-pearl': { title: 'Forgotten Pool', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-deep': { title: 'The Deep Stair', mood: 'coral', music: 'coral', dungeon: true },
+  'coral-throne': { title: "Siyokoy's Throne", mood: 'coral', music: 'coral', dungeon: true },
   'tree-roots': { title: 'The Giant Balete', mood: 'tree', music: 'tree', dungeon: true },
   'tree-heart': { title: 'Heart of the Tree', mood: 'tree', music: 'tree', dungeon: true },
   'tree-hollow': { title: 'Scratching Hollow', mood: 'tree', music: 'tree', dungeon: true },

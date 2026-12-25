@@ -25,7 +25,11 @@ export interface EnemyConfig extends AttackConfig {
   /** Shortest time between attacks. */
   approachMs: number;
   /** Throws fire instead of dashing. `spread` is the angle between shots, in degrees. */
-  shots?: { count: number; speed: number; spread: number };
+  shots?: { count: number; speed: number; spread: number; image?: 'ember' | 'drop' };
+  /** Throws shots first, then dashes, and so on. */
+  mixed?: boolean;
+  /** Its shell stops every hit, except while it rests. */
+  shell?: boolean;
   /** Her lower half stands in the arena. Hitting it makes her panic. */
   legs?: boolean;
   /** A color over the picture, for a special one of its kind. */
@@ -63,6 +67,18 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     windupMs: 800, dashSpeed: 0, dashMs: 300, dashes: 2, tiredMs: 1900,
     shots: { count: 5, speed: 115, spread: 22 },
     enraged: { speed: 42, windupMs: 650, dashes: 3, rocks: 3 },
+  },
+  alimango: {
+    name: 'Giant Alimango', sprite: 'alimango', hp: 4, damage: 1, coins: 9, radius: 15, shell: true,
+    approach: 'circle', speed: 70, approachMs: 900,
+    windupMs: 600, dashSpeed: 250, dashMs: 480, dashes: 1, tiredMs: 1900,
+  },
+  siyokoy: {
+    name: 'Siyokoy', sprite: 'siyokoy', hp: 28, damage: 2, coins: 60, radius: 22, mixed: true,
+    approach: 'stalk', speed: 38, approachMs: 1100,
+    windupMs: 750, dashSpeed: 280, dashMs: 800, dashes: 2, tiredMs: 1900,
+    shots: { count: 7, speed: 120, spread: 20, image: 'drop' },
+    enraged: { speed: 48, windupMs: 600, dashes: 3, rocks: 3 },
   },
   santelmo: {
     name: 'Santelmo', sprite: 'santelmo', hp: 4, damage: 1, coins: 8, radius: 12,

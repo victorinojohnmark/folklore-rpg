@@ -178,6 +178,82 @@ export function drawMonsters(out) {
   kapreHead(kc, 26, 25, 1.5, CALM);
   kapreFace.save(out('portraits/kapre'), 32);
 
+  // ---- Siyokoy: a big merman with green scales, webbed hands, fins, and bulging eyes ----
+  const SCALE = ['0d2c36', '16505a', '23807a', '46b092', '9be0b0'], FIN = ['5a1f3e', '943052', 'd0505e', 'f08a72', 'ffc09a'], PALE = ['6f9a8c', 'a4c8a4', 'd4e8bc', 'eef6d2', 'fffbe6'];
+  const fan = (c, at, tips, S = 100) => part(c, (t) => { // a fin: skin between thin bones
+    for (let i = 0; i < tips.length - 1; i++) { const m = [0, 1].map((k) => (tips[i][k] + tips[i + 1][k]) / 2 * 0.82 + at[k] * 0.18); t.poly([at, tips[i], m, tips[i + 1]], FIN[i % 2 ? 2 : 1]); }
+    for (const tip of tips) t.line(...at, ...tip, 1, FIN[3]);
+  }, INK, S);
+  const siyokoyHead = (c, X, Y, k, f) => {
+    const p = (x, y, r) => [X + x * k, Y + y * k, r * k], q = (x, y) => [X + x * k, Y + y * k];
+    const box = (x, y, w, h, color) => c.rect(Math.round(X + x * k), Math.round(Y + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), color);
+    const up = f === WARN ? 5 : f === TIRED ? -5 : 0;
+    fan(c, q(0, -4), [q(-12, -12 - up), q(-7, -19 - up), q(0, -22 - up), q(7, -19 - up), q(12, -12 - up)]);
+    for (const s of [-1, 1]) fan(c, q(s * 10, 1), [q(s * 18, -9 - up), q(s * 22, -1 - up * 0.5), q(s * 19, 7)]);
+    for (const [x, e, d] of [[-7, -11, 19], [-2.5, -4, 23], [2.5, 4, 22], [7, 11, 18]]) body(c, [[p(x, 9, 2.4), p(x * 1.2, 14, 2), p(e, d, 0.8)]], SCALE); // short tentacles, like a beard
+    body(c, [[p(0, -3, 11.5), p(0, 4, 12)]], SCALE);
+    part(c, (t) => { for (let j = -11; j < 1; j += 3) for (let i = -8; i < 9; i += 4) t.rect(Math.round(X + (i + (j & 1 ? 2 : 0)) * k), Math.round(Y + (j - 2) * k), Math.max(1, Math.round(k)), 1, SCALE[1]); }, null);
+    body(c, [[p(-6, 9, 4.4), p(0, 10, 4.8), p(6, 9, 4.4)]], PALE);
+    const open = f === ATTACK ? 5 : f === WARN ? 3 : 1.4;
+    part(c, (t) => { t.rect(Math.round(X - 8 * k), Math.round(Y + 5 * k), Math.round(16 * k), Math.max(2, Math.round(open * k)), '2a0f22'); for (let x = -7; x < 8; x += 3) { t.rect(Math.round(X + x * k), Math.round(Y + 5 * k), Math.max(1, Math.round(k)), Math.max(1, Math.round(2 * k)), WHITE); } });
+    for (const s of [-1, 1]) { // bulging eyes on the sides of the head
+      body(c, [[p(s * 7, -3, 5)]], f === TIRED ? SCALE : ['b87a1c', 'f0b83c', 'ffe27a', 'fff2b0', 'fffbe0']);
+      if (f === TIRED) box(s * 7 - 3, -3, 6, 1, INK); else { box(s * 7 - 1 + (f === ATTACK ? 0 : 0), -6, 2, 6, INK); box(s * 7 - 3, -6, 1.4, 1.4, WHITE); }
+    }
+    for (const s of [-1, 1]) box(s * 2 - 0.5, 1, 1, 1, SCALE[0]);
+  };
+  creature('siyokoy', 96, (c, f, step) => {
+    const X = 47, y = [2, 0, 4, 9][f] + step;
+    // Webbed feet and strong legs.
+    for (const s of [-1, 1]) {
+      fan(c, [X + s * 11, 86], [[X + s * 4, 93], [X + s * 11, 94], [X + s * 18, 93], [X + s * 23, 90]]);
+      body(c, [[[X + s * 8, 64 + y * 0.6, 8], [X + s * 13, 74 + y * 0.3, 6.4], [X + s * 11, 86, 4.4]]], SCALE);
+      fan(c, [X + s * 15, 72 + y * 0.3], [[X + s * 21, 68 + y * 0.3], [X + s * 22, 75], [X + s * 17, 81]]);
+    }
+    body(c, [[[X, 44 + y, 16], [X, 56 + y, 13.5], [X, 64 + y, 12]]], SCALE);
+    part(c, (t) => { flesh(t, [[[X, 47 + y, 8], [X, 60 + y, 7.4]]], PALE); }, null);
+    for (let i = 0; i < 5; i++) c.rect(X - 6, 46 + y + i * 4, 13, 1, PALE[1]);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) c.line(X + s * 11, 41 + y + i * 3, X + s * 14, 40 + y + i * 3, 1, FIN[1]); // gills
+    part(c, (t) => { const b = Math.round(66 + y * 0.8); for (let i = -7; i <= 7; i++) { const len = 9 + ((i * 7 + 70) % 5); t.rect(X + i * 2, b, 2, len, i % 3 ? '2f7a3a' : '58a848'); } t.rect(X - 15, b - 2, 31, 4, '7c5a2c'); t.rect(X - 15, b - 2, 31, 1, 'c49a52'); for (const x of [-11, -4, 3, 10]) { t.oval(X + x, b, 2.4, 2, 'f0cabc'); t.dot(X + x, b - 1, WHITE); } }); // seaweed and shells
+    for (const s of [-1, 1]) {
+      const [e, h] = [[[22, 54], [25, 67]], [[25, 38], [23, 22]], [[27, 45], [36, 37]], [[20, 60], [21, 76]]][f], hx = X + s * h[0], hy = h[1] + y;
+      const down = f === WARN ? -1 : 1;
+      fan(c, [X + s * e[0], e[1] + y], [[X + s * (e[0] + 9), e[1] + y - 6], [X + s * (e[0] + 11), e[1] + y + 2], [X + s * (e[0] + 5), e[1] + y + 8]]);
+      fan(c, [hx, hy + 2 * down], [[hx - 6, hy + 9 * down], [hx - 1, hy + 12 * down], [hx + 4, hy + 11 * down], [hx + 8, hy + 7 * down]]);
+      body(c, [[[X + s * 14, 41 + y, 6.4], [X + s * e[0], e[1] + y, 5], [hx, hy, 4]]], SCALE);
+    }
+    // The stolen Moon Stone hangs on his chest.
+    c.line(X - 10, 37 + y, X, 50 + y, 1, 'c49a52'); c.line(X + 10, 37 + y, X, 50 + y, 1, 'c49a52');
+    part(c, (t) => { t.oval(X, 52 + y, 4.4, 4.4, 'b8c8f4'); t.oval(X - 1, 51 + y, 2.6, 2.6, 'f4f8ff'); }, '3a4a7c');
+    siyokoyHead(c, X, 24 + y, 1, f);
+  });
+  const siyokoyFace = canvas(56, 56), sc = siyokoyFace.cell(0, 0, 56, 56);
+  sc.rect(0, 0, 56, 56, '1b2947'); sc.rect(0, 40, 56, 16, '16213c');
+  body(sc, [[[28, 66, 24]]], SCALE);
+  siyokoyHead(sc, 28, 29, 1.3, CALM);
+  siyokoyFace.save(out('portraits/siyokoy'), 32);
+
+  // ---- Alimango: a mud crab as big as a dog. Its shell stops the sword until it is tired ----
+  creature('alimango', 64, (c, f, step) => {
+    const SH = ['2c2a3c', '4a4a5c', '6e7068', 'a09a70', 'd8cc94'], CL = ['4a1c30', '8a2f38', 'c8503c', 'ec8450', 'ffc488'], LG = ['3a2a3a', '64465a', '92685e', 'c0926e', 'e8c490'];
+    const X = 31.5, y = [0, -2, 1, 5][f] + step;
+    for (const s of [-1, 1]) for (const [i, a] of [[0, 0], [1, 1], [2, 0]]) body(c, [[[X + s * 14, 40 + y + i * 3, 2.4], [X + s * (24 - i), 38 + y + i * 5 - (a ? step * 2 : 0), 2], [X + s * (27 - i * 2), 51 + i * 3, 0.8]]], LG);
+    body(c, [[[X - 9, 41 + y, 9.5], [X + 9, 41 + y, 9.5]]], SH);
+    body(c, [[[X - 9, 38 + y, 9], [X, 36.5 + y, 10], [X + 9, 38 + y, 9]]], SH, 0.12);
+    part(c, (t) => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) t.poly([[X + s * (13 + i * 1.6), 31 + y + i * 3], [X + s * (18 + i * 1.4), 29 + y + i * 3], [X + s * (14.6 + i * 1.6), 35 + y + i * 3]], SH[3]); }, INK);
+    for (const [x, v] of [[-7, 33], [7, 33], [0, 31]]) c.oval(X + x, v + y, 2.4, 1.4, SH[4]);
+    c.line(X - 8, 40 + y, X + 8, 40 + y, 1, SH[1]);
+    for (const s of [-1, 1]) { // eyes on stalks
+      const ey = f === TIRED ? 32 : 24; part(c, (t) => t.limb(X + s * 4, 32 + y, X + s * 5, ey + y + 3, 1.2, 1.2, [LG[1], LG[2], LG[3]]));
+      part(c, (t) => t.oval(X + s * 5, ey + y, 3, 3.2, f === TIRED ? LG[2] : f === CALM ? 'fff2b0' : 'ff9a4a')); if (f === TIRED) c.rect(Math.round(X + s * 5 - 2), ey + y, 4, 1, INK); else c.rect(Math.round(X + s * 5 - 0.5), ey + y - 1, 2, 3, INK);
+      const [ax, ay, turn] = [[23, 34, 0], [21, 17, -1], [17, 46, 1], [24, 50, 1]][f], hx = X + s * ax, hy = ay + y; // the big claws
+      body(c, [[[X + s * 15, 38 + y, 3], [hx + s * 2, (38 + hy + y) / 2 + 2, 3], [hx, hy + 3, 3.4]]], CL);
+      body(c, [[[hx, hy, 6], [hx - s * 1, hy + (turn > 0 ? 5 : -5), 4]]], CL);
+      const d = turn > 0 ? 1 : -1; for (const k of [-1, 1]) body(c, [[[hx + k * 3.4, hy + d * 5, 2.6], [hx + k * (f === ATTACK ? 2 : 4), hy + d * 9, 2], [hx + k * 1.4, hy + d * 13, 0.7]]], CL);
+    }
+    if (f !== TIRED) c.rect(X - 2, 43 + y, 5, 1, INK); else for (const x of [-3, 1]) c.oval(X + x, 45 + y, 1.6, 1.6, 'cfeef4');
+  });
+
   // ---- Sigbin: like a dark goat with a low head and big ears. It walks backwards. It faces right ----
   creature('sigbin', 64, (c, f, step) => {
     const COAT = ['17121c', '2a2230', '42374a', '5d5066', '80728a'], SKIN_S = ['5a3a44', '7c5260', 'a0707c', 'c0929a', 'dcb8ba'];

@@ -5,7 +5,7 @@ import { dungeonOf, keysHeld, roomFlag } from '../data/dungeon';
 import { ENEMIES } from '../data/enemies';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, LANDMARKS, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HORN, LANDMARKS, LOW_TIDE, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { PRICES, sellPrice } from '../data/shop';
@@ -15,7 +15,7 @@ import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { addToBag, BAG_SLOTS, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
 import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
-import { addAir, addDarkness, addFire, addFog, addNightLight, addSky, type Sky } from '../systems/effects';
+import { addAir, addDarkness, addFire, addFog, addGlow, addNightLight, addSky, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { EmberPuzzle } from '../systems/EmberPuzzle';
 import { equip, hitsLeft, useWorkbench } from '../systems/gear';
@@ -51,11 +51,15 @@ interface Gate {
 type MapObject = Phaser.Types.Tilemaps.TiledObject;
 
 const SAVE_EVERY_MS = 3000;
+const SAIL_SPEED = 125;
+/** Lands with a map that starts dark, but never change. What was seen of them is kept in the save. */
+const LANDS = ['mountain', 'sea', 'coast'] as const;
+const isLand = (area: AreaId): area is (typeof LANDS)[number] => (LANDS as readonly AreaId[]).includes(area);
 /** How long the player leans on a stone before it moves, and how long it slides. */
 const PUSH_MS = 180;
 const SLIDE_MS = 220;
 /** Shown on the map of the village, in pixels. */
-const VILLAGE_PLACES = ([['Mountain', 23.5, 2], ['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
+const VILLAGE_PLACES = ([['Mountain', 23.5, 2], ['Dock', 3, 21], ['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
   .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
 /** How close the player must be to find a place, in pixels. */
 const FIND_DISTANCE = 130;
@@ -95,6 +99,8 @@ export class ExplorationScene extends Phaser.Scene {
   private stones: { body: Phaser.GameObjects.Zone; image: Phaser.GameObjects.Image }[] = [];
   private lamps: EmberPuzzle | null = null;
   private lampFlames: Phaser.GameObjects.Sprite[] = [];
+  /** Pools and rafts. Each one changes with the tide. */
+  private tides: { set: (low: boolean, ms: number) => void }[] = [];
   private pushed = 0;
   private lostPath = new LostPath(LOST_ORDER);
 
@@ -129,9 +135,10 @@ export class ExplorationScene extends Phaser.Scene {
     this.stones = [];
     this.lamps = null;
     this.lampFlames = [];
+    this.tides = [];
     if (area !== 'cave-lost') this.lostPath = new LostPath(LOST_ORDER);
     if (area === 'forest') this.prepareWorld(at === 'from-village');
-    if (area === 'mountain') state.data.mountain ??= newWorld();
+    if (isLand(area)) state.data[area] ??= newWorld();
 
     const map = this.make.tilemap({ key: area });
     const tiles = map.addTilesetImage('placeholder', 'tiles');
@@ -164,6 +171,7 @@ export class ExplorationScene extends Phaser.Scene {
 
     this.controls = new InputController(this);
     this.player = new Player(this, 0, 0);
+    if (AREAS[area].boat) this.player.sail();
     this.player.placeFeet(start);
     this.lastFeet = start;
     this.prompt = addText(this, 0, 0, 'Space', '#16213a').setOrigin(0.5, 1).setDepth(30)
@@ -243,7 +251,7 @@ export class ExplorationScene extends Phaser.Scene {
 
     if (this.passTime(Math.min(delta, 100))) return;
     const direction = this.controls.direction();
-    this.player.move(direction);
+    this.player.move(direction, AREAS[session.state.data.area].boat ? SAIL_SPEED : undefined);
     if (this.pushStone(direction, delta)) return;
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
@@ -330,6 +338,10 @@ export class ExplorationScene extends Phaser.Scene {
       this.triggers.push({ area, run: () => this.takeLostWay(name as Side) });
     } else if (type === 'step') {
       this.addStepFlame(Number(name.split('-')[1]), x, y);
+    } else if (type === 'tide') {
+      this.addTide(name as 'low' | 'high', area);
+    } else if (type === 'tidestone') {
+      this.addTideShell(x, y);
     } else if (type === 'chest') {
       this.addChest(name, x, y);
     } else if (type === 'place') {
@@ -345,12 +357,16 @@ export class ExplorationScene extends Phaser.Scene {
 
   private talk(speaker: Speaker, portrait?: string, extraPages: string[] = []) {
     const usual = session.state.pick(speaker.talks);
-    const talk = speaker.night && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
+    const news = usual.sets && !session.state.has(usual.sets); // the story does not wait until morning
+    const talk = speaker.night && !news && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
     this.ui.say(speaker.name, [...talk.pages, ...extraPages].map((page) => this.fillDirections(page)), {
       portrait: portrait ?? speaker.portrait,
       onDone: () => {
         if (talk.sets === 'quest-done' || talk.sets === AMULET) audio.sfx.find();
-        if (talk.sets) session.state.set(talk.sets);
+        if (talk.sets) {
+          session.state.set(talk.sets);
+          this.openGates(); // some roads open because of a talk
+        }
         this.saveNow();
         if (speaker.shop) this.openShop();
         if (talk.choices) this.choose(speaker.name, talk.choices);
@@ -426,8 +442,8 @@ export class ExplorationScene extends Phaser.Scene {
 
   /** What the player has seen of the land they are in, or null for places without a dark map. */
   private get land() {
-    const { area, world, mountain } = session.state.data;
-    return area === 'forest' ? world : area === 'mountain' ? mountain : null;
+    const { data } = session.state, { area } = data;
+    return area === 'forest' ? data.world : isLand(area) ? data[area] : null;
   }
 
   private fogOf(area: AreaId) {
@@ -571,7 +587,7 @@ export class ExplorationScene extends Phaser.Scene {
   private warnAboutWeapon(at?: string) {
     const { data } = session.state;
     const { durability, name } = WEAPONS[data.weapon];
-    if ((at !== 'from-forest' && at !== 'from-mountain') || !AREAS[data.area].dungeon || !durability) return;
+    if ((at !== 'from-forest' && at !== 'from-mountain' && at !== 'from-sea') || !AREAS[data.area].dungeon || !durability) return;
     if (hitsLeft(data, data.weapon) > durability / 4) return;
     this.ui.say(name, ['Your weapon is almost broken. You can repair it at home before going deeper.']);
   }
@@ -800,6 +816,63 @@ export class ExplorationScene extends Phaser.Scene {
     return true;
   }
 
+  // ---- The tide: low tide empties the pools, high tide lifts the rafts ----
+
+  /** A pool that can be crossed at low tide, or a raft that can be crossed at high tide. */
+  private addTide(open: 'low' | 'high', area: Phaser.Geom.Rectangle) {
+    const { x, y, width, height, centerX, centerY } = area;
+    const wall = this.add.zone(centerX, centerY, width, height);
+    this.physics.add.existing(wall, true);
+    this.physics.add.collider(this.player, wall);
+    const body = wall.body as Phaser.Physics.Arcade.StaticBody;
+    const cover = (tile: number, depth: number) => this.add.tileSprite(x, y, width, height, 'tile', tile - 1).setOrigin(0).setDepth(depth);
+    const pool = open === 'low';
+    const water = AREAS[session.state.data.area].dungeon ? T.sea : T.water; // the same color as the sea around it
+    const top = cover(pool ? water : T.dock, 2);
+    const hole = pool ? null : this.add.rectangle(x, y, width, height, 0x06142c, 0.6).setOrigin(0).setDepth(1.9);
+    if (pool) {
+      let frame = 0;
+      this.time.addEvent({ delay: 380, loop: true, callback: () => top.setFrame((frame = (frame + 1) % 3) ? (water === T.sea ? T.sea : T.water2 - 1) + frame - 1 : water - 1) });
+    }
+    const set = (low: boolean, ms: number) => {
+      body.enable = low !== pool;
+      if (!pool) top.setTint(low ? 0x4c6480 : 0xffffff);
+      this.tweens.add({ targets: top, alpha: pool && low ? 0 : 1, y: !pool && low ? y + 6 : y, duration: ms });
+      if (hole) this.tweens.add({ targets: hole, alpha: low ? 1 : 0, duration: ms });
+    };
+    set(session.state.has(LOW_TIDE), 0);
+    this.tides.push({ set });
+  }
+
+  /** A giant shell. The horn wakes it, and the tide turns everywhere. */
+  private addTideShell(x: number, y: number) {
+    const shell = this.physics.add.staticSprite(x, y - 8, 'tide-shell').setDepth(10 + (y + 8) * 0.001);
+    (shell.body as Phaser.Physics.Arcade.StaticBody).setSize(20, 16).position.set(x - 10, y - 8);
+    this.physics.add.collider(this.player, shell);
+    addGlow(this, x, y - 6, 0.5, 0.5);
+    this.usables.push({
+      x, y,
+      use: () => {
+        const { state } = session;
+        if (!state.has(HORN)) return this.ui.say('Giant shell', [TIDE_TEXT.noHorn]);
+        const low = !state.has(LOW_TIDE);
+        if (low) state.set(LOW_TIDE);
+        else state.clear(LOW_TIDE);
+        audio.sfx.horn();
+        const horn = this.add.image(Math.round(this.player.x), Math.round(this.player.y) - 26, 'furniture', 13).setDepth(28);
+        this.tweens.add({ targets: horn, scale: 1.25, duration: 200, yoyo: true, repeat: 1, onComplete: () => horn.destroy() });
+        this.leaving = true; // stand still while the water moves
+        this.cameras.main.shake(700, 0.002);
+        for (const tide of this.tides) tide.set(low, 800);
+        this.time.delayedCall(850, () => {
+          this.leaving = false;
+          this.saveNow();
+        });
+        this.ui.showAreaName(low ? TIDE_TEXT.low : TIDE_TEXT.high);
+      },
+    });
+  }
+
   // ---- Lamps that are lit with the fan ----
 
   private addLamps(objects: MapObject[], solid: Phaser.Tilemaps.TilemapLayer) {
@@ -917,11 +990,11 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private addGate(name: string, area: Phaser.Geom.Rectangle) {
-    const { needs, key, smallKey, crack, rocks, smoke, locked, opened } = GATES[name];
+    const { needs, key, smallKey, crack, rocks, jars, smoke, locked, opened } = GATES[name];
     if (session.state.has(needs)) return;
     const bars = this.physics.add.staticGroup();
     if (crack) this.addCrackedWall(bars, area);
-    else if (rocks || smoke) this.addObstacle(bars, area, !!smoke);
+    else if (rocks || jars || smoke) this.addObstacle(bars, area, !!smoke, jars ? 'pot' : 'rock');
     else for (let x = area.left; x < area.right; x += 16) {
       for (let y = area.top; y < area.bottom; y += 16) bars.create(x + 8, y + 8, 'things', GATES[name].roots ? 11 : 5).setDepth(GATES[name].roots ? 10 + y * 0.001 + 0.016 : 5).setScale(GATES[name].roots ? 1.5 : 1);
     }
@@ -949,9 +1022,9 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   /** Rocks on a road, or smoke that moves slowly. */
-  private addObstacle(bars: Phaser.Physics.Arcade.StaticGroup, area: Phaser.Geom.Rectangle, smoke: boolean) {
+  private addObstacle(bars: Phaser.Physics.Arcade.StaticGroup, area: Phaser.Geom.Rectangle, smoke: boolean, picture: string) {
     for (let x = area.left; x < area.right; x += 16) for (let y = area.top; y < area.bottom; y += 16) {
-      const image: Phaser.GameObjects.Sprite = smoke ? bars.create(x + 8, y + 8, 'furniture', 10) : bars.create(x + 8, y + 6, 'rock');
+      const image: Phaser.GameObjects.Sprite = smoke ? bars.create(x + 8, y + 8, 'furniture', 10) : bars.create(x + 8, y + 6, picture);
       image.setDepth(10 + (y + 14) * 0.001);
       (image.body as Phaser.Physics.Arcade.StaticBody).setSize(16, 16).position.set(x, y); // the picture is wider than its tile
       if (!smoke) continue;
@@ -975,9 +1048,10 @@ export class ExplorationScene extends Phaser.Scene {
       bars.create(area.centerX, area.centerY, 'furniture', 7).setDepth(5.1).setTint(0xffc27a);
       return;
     }
+    const coral = AREAS[session.state.data.area].mood === 'coral';
     for (let x = area.left; x < area.right; x += 16) {
-      bars.create(x + 8, area.top + 8, 'tile', T.caveTop - 1).setDepth(5);
-      bars.create(x + 8, area.top + 24, 'cliff', 6 + ((x / 16) % 6)).setDepth(5);
+      bars.create(x + 8, area.top + 8, 'tile', (coral ? T.coralTop : T.caveTop) - 1).setDepth(5);
+      bars.create(x + 8, area.top + 24, coral ? 'tile' : 'cliff', coral ? T.coralWall - 1 : 6 + ((x / 16) % 6)).setDepth(5);
     }
     bars.create(area.centerX, area.top + 22, 'furniture', 7).setDepth(5.1);
   }

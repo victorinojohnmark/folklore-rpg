@@ -84,8 +84,13 @@ class MapBuilder {
   for (let i = 0; i < 48 * 36; i++) if (m.ground[i] === T.grass && (i * 31) % 7 < 2) m.ground[i] = T.grass2;
   // The shore steps east as it goes south.
   for (let y = 0; y < 36; y++) { const e = 4 + Math.max(0, Math.floor((y - 13) / 3)); m.fill('ground', 0, y, Math.min(e, 10), 1, 'water'); m.fill('ground', Math.min(e, 10), y, 2, 1, 'sand'); }
-  m.fill('ground', 2, 20, 5, 2, 'dock');
-  m.prop('boat-brown', 2.6, 19.4); m.prop('boat-red', 4.2, 27.6);
+  m.fill('ground', 1, 20, 6, 2, 'dock');
+  m.prop('boat-red', 2.6, 19.4); m.prop('boat-brown', 4.2, 27.6);
+  m.add('gate', 'dock-jars', 2, 20, { w: 1, h: 2 });
+  m.add('exit', 'to-sea', 1, 20, { w: 0.8, h: 2, to: 'sea', at: 'from-village' }); m.add('point', 'from-sea', 4.5, 21);
+  // A sand bank that only shows at low tide. The horn from the Coral Cave opens it.
+  m.fill('ground', 0, 8, 2, 2, 'sand'); m.fill('ground', 2, 8, 2, 2, 'wetSand');
+  m.add('tide', 'low', 2, 8, { w: 2, h: 2 }); m.add('chest', 'shore-chest', 0.5, 8.5); m.add('tidestone', 'shell', 5.5, 5.5);
   // Roads.
   m.fill('ground', 22, 0, 3, 34, 'path'); m.fill('ground', 7, 20, 41, 3, 'path'); m.fill('ground', 20, 18, 7, 6, 'path');
   m.fill('ground', 14, 18, 2, 3, 'path'); m.fill('ground', 40, 17, 2, 4, 'path'); m.fill('ground', 31, 18, 3, 3, 'path');
@@ -177,6 +182,7 @@ class MapBuilder {
 // ---- Dungeon rooms. Most are about one screen. Their places are in src/data/dungeon.ts ----
 const CAVE = { floor: 'caveFloor', other: 'cave2', some: 'rubble', top: 'caveTop', wall: 'caveWall', way: 'path' };
 const TREE = { floor: 'woodFloor', other: 'woodFloor2', some: 'woodFloor', top: 'barkTop', wall: 'barkWall', way: 'woodFloor2' };
+const CORAL = { floor: 'coralFloor', other: 'coralFloor2', some: 'coralFloor', top: 'coralTop', wall: 'coralWall', way: 'wetSand' };
 const BRANCH = { floor: 'leafFloor', other: 'leafFloor', some: 'leafFloor', top: 'sky', wall: 'sky', way: 'woodFloor' };
 /** `closed` are the ways out of the endless hall: they look like exits, but the game decides where they lead. */
 function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
@@ -456,4 +462,179 @@ const grow = (m, mushrooms, knots = []) => {
   m.add('fight', 'kapre', 1, 9, { w: 28, h: 1.5 });
   m.add('gate', 'crown-gate', 14, 1, { w: 2, h: 1 });
   m.save('tree-crown');
+}
+
+// ---- The open sea. The player sails here, so `sea` is open and everything else blocks ----
+/** Coral in three colors. */
+const reef = (m, spots) => { for (const [i, [x, y]] of spots.entries()) m.prop(['coral-red', 'coral-gold', 'coral-violet'][(i + x) % 3], x + 0.5, y + 1, [x, y, 1, 1]); };
+{
+  const m = new MapBuilder(64, 44, 'sea');
+  for (let i = 0; i < 64 * 44; i++) if ((i * 7919) % 5 === 0) m.ground[i] = T.sea2;
+  // Reefs from top to bottom, each with two gaps.
+  for (const [x0, gaps, k] of [[46, [[7, 12], [32, 36]], 0.4], [33, [[20, 25], [2, 5]], 0.7], [20, [[9, 13], [34, 39]], 0.5]]) {
+    const spots = [];
+    for (let y = 0; y < 44; y++) {
+      if (gaps.some(([a, b]) => y >= a && y <= b)) continue;
+      const x = x0 + Math.round(Math.sin(y * k) * 2);
+      if (y % 3 === 1) spots.push([x + 1, y]); else m.put(x + 1, y, 'rock');
+      m.put(x, y, y % 4 === 0 ? 'rock' : 'wall');
+    }
+    reef(m, spots);
+  }
+  for (const [x, y] of [[55, 8], [51, 33], [40, 7], [38, 18], [27, 30], [26, 8], [13, 32], [12, 9]]) m.put(x, y, 'rock');
+  // The village shore in the east, and Shell Island in the west.
+  for (let y = 0; y < 44; y++) {
+    const east = 60 + Math.round(Math.sin(y * 0.5)), west = 4 + Math.round(3 * Math.sin((y / 44) * Math.PI) + Math.sin(y * 0.8));
+    m.fill('ground', east, y, 64 - east, 1, 'sand'); m.fill('solid', east, y, 64 - east, 1, 'wall');
+    if (y > 4 && y < 39) { m.fill('ground', 0, y, west, 1, 'sand'); m.fill('solid', 0, y, west, 1, 'wall'); }
+  }
+  for (const [x, y] of [[62, 6], [61, 13], [62, 29], [62, 38], [2, 10], [4, 17], [3, 28], [2, 35]]) m.put(x, y, 'palmTrunk');
+  m.fill('ground', 57, 21, 7, 2, 'dock'); m.fill('solid', 57, 21, 7, 2, 'wall');
+  m.fill('ground', 0, 21, 10, 2, 'dock'); m.fill('solid', 0, 21, 10, 2, 'wall');
+  m.add('exit', 'to-village', 56, 20.5, { w: 1, h: 3, to: 'village', at: 'from-sea' }); m.add('point', 'from-village', 53.5, 22.5);
+  m.add('exit', 'to-coast', 10, 20.5, { w: 1, h: 3, to: 'coast', at: 'from-sea' }); m.add('point', 'from-coast', 13.5, 22.5);
+  m.add('point', 'spawn', 53.5, 22.5);
+  // The smallest island, with a chest on its north side.
+  m.fill('ground', 37, 36, 5, 4, 'sand'); m.fill('solid', 37, 37, 5, 3, 'wall'); m.fill('solid', 37, 36, 2, 1, 'wall'); m.fill('solid', 40, 36, 2, 1, 'wall');
+  m.put(37, 39, 'palmTrunk'); m.add('chest', 'isle-chest', 39.5, 36.5);
+  m.prop('wreck', 27.5, 15, [25, 13, 5, 2]); m.add('look', 'wreck', 27.5, 15.2);
+  m.add('place', 'village', 57, 22); m.add('place', 'island', 11, 22); m.add('place', 'wreck', 27, 15);
+  m.save('sea');
+}
+
+// ---- Shell Island ----
+{
+  const m = new MapBuilder(54, 42, 'sand');
+  for (let y = 7; y < 34; y++) for (let x = 0; x < 54; x++) { // grass in the middle of the island
+    const d = ((x - 25) / 19) ** 2 + ((y - 18) / 10) ** 2 + Math.sin(x * 0.7 + y * 0.4) * 0.06;
+    if (d < 1) m.ground[y * 54 + x] = (x * 7919 + y * 31) % 19 === 0 ? T.flowers : (x * 31 + y * 7) % 7 < 2 ? T.grass2 : T.grass;
+  }
+  for (let y = 0; y < 42; y++) { // the shore
+    const west = 3 + Math.round(Math.sin(y * 0.45)), east = 48 + Math.round(Math.sin(y * 0.4 + 1));
+    m.fill('ground', 0, y, west, 1, 'water'); m.fill('ground', east, y, 54 - east, 1, 'water');
+  }
+  for (let x = 0; x < 54; x++) { const s = 37 + Math.round(Math.sin(x * 0.35)); m.fill('ground', x, s, 1, 42 - s, 'water'); }
+  // Cliffs in the north, with the cave.
+  m.fill('ground', 0, 0, 54, 6, 'sand'); m.fill('solid', 0, 0, 54, 4, 'caveTop'); m.fill('solid', 0, 4, 54, 2, 'caveWall');
+  m.fill('ground', 15, 4, 2, 2, 'wetSand'); m.fill('solid', 15, 5, 2, 1, null);
+  m.prop('coral-mouth', 16, 6.6);
+  m.add('exit', 'to-cave', 15, 5, { w: 2, h: 0.8, to: 'coral-mouth', at: 'from-coast' }); m.add('point', 'from-coral-mouth', 16, 8.4);
+  m.add('point', 'from-coral-throne', 16, 8.4);
+  // Paths and the dock.
+  m.fill('ground', 44, 22, 9, 2, 'dock'); m.fill('ground', 8, 22, 36, 2, 'path'); m.fill('ground', 15, 6, 2, 16, 'path'); m.fill('ground', 10, 24, 2, 5, 'path');
+  m.add('exit', 'to-sea', 52, 22, { w: 1, h: 2, to: 'sea', at: 'from-coast' }); m.add('point', 'from-sea', 49.5, 23); m.add('point', 'spawn', 49.5, 23);
+  m.prop('boat-red', 50.6, 21.6); m.prop('boat-brown', 45.5, 30);
+  // Homes.
+  m.prop('kubo', 24, 20, [21, 15, 6, 4], [21, 19, 2, 1], [25, 19, 2, 1]); m.prop('long-hut', 35, 20.5, [32, 15, 6, 5]);
+  m.prop('garden-bush', 29.5, 20, [28, 17, 4, 3]); m.prop('leaf-pot', 20, 20.6, [19, 20, 1, 1]); m.prop('leaf-pot', 39, 20.4, [38, 20, 1, 1]);
+  for (const [x, y] of [[27, 27], [29, 27], [31, 27]]) m.prop('wood-fence', x, y, [Math.floor(x - 0.8), y - 1, 2, 1]);
+  m.put(33, 26, 'campfire'); m.add('look', 'campfire', 33.5, 26.5); m.put(18, 20, 'sign'); m.add('look', 'coast-sign', 18.5, 20.5);
+  // The lagoon.
+  for (let y = 26; y < 36; y++) for (let x = 3; x < 20; x++) { const d = ((x - 10.5) / 6) ** 2 + ((y - 32) / 3) ** 2; if (d < 1) m.ground[y * 54 + x] = T.water; }
+  m.add('npc', 'sirena', 11, 31); reef(m, [[6, 28], [16, 29], [17, 33], [4, 33]]);
+  // A sand bank in the south-east, open at low tide.
+  m.fill('ground', 37, 29, 11, 6, 'water'); m.fill('ground', 42, 30, 3, 3, 'sand'); m.fill('ground', 37, 31, 5, 2, 'wetSand');
+  m.add('tide', 'low', 37, 31, { w: 5, h: 2 }); m.add('chest', 'beach-chest', 43.5, 31.5); m.add('tidestone', 'shell', 34.5, 32.5);
+  for (const [x, y] of [[6, 10], [9, 14], [6, 20], [12, 10], [21, 9], [28, 9], [34, 11], [41, 9], [45, 14], [43, 18], [21, 33], [27, 34], [41, 26], [6, 25], [24, 30]]) m.put(x, y, 'palmTrunk');
+  for (const [x, y] of [[26, 12], [38, 13], [30, 31]]) m.put(x, y, 'banana');
+  for (const [x, y] of [[19, 8], [30, 7], [44, 8], [33, 7], [8, 7], [46, 26]]) m.put(x, y, 'rock');
+  reef(m, [[12, 7], [20, 7], [23, 7], [38, 7], [45, 11], [29, 35], [22, 36]]);
+  m.add('npc', 'lolo-isko', 29.5, 21.6); m.add('npc', 'maya', 36.5, 26.5);
+  for (const [item, spots] of Object.entries({ crab: [[8, 12], [44, 28], [25, 35], [40, 11]], capiz: [[6, 16], [32, 34], [46, 17], [18, 35]], coconut: [[23, 10], [42, 16], [13, 18]], herbs: [[31, 12], [20, 26]] }))
+    for (const [x, y] of spots) { m.put(x, y, null); m.fill('ground', x, y, 1, 1, 'sand'); m.add('gather', item, x + 0.5, y + 0.5); }
+  m.add('place', 'fishers', 30, 22); m.add('place', 'lagoon', 11, 29); m.add('place', 'coral', 16, 7);
+  m.save('coast');
+}
+
+// ---- The Coral Cave. `tide low` can be crossed at low tide, `tide high` is a raft for high tide ----
+/** A pool that dries at low tide. */
+const pool = (m, x, y, w, h) => { m.fill('ground', x, y, w, h, 'wetSand'); m.add('tide', 'low', x, y, { w, h }); };
+/** Deep water with a raft in one part of it. */
+const deep = (m, x, y, w, h, raft) => { m.fill('ground', x, y, w, h, 'water'); m.fill('ground', ...raft, 'sea'); m.add('tide', 'high', raft[0], raft[1], { w: raft[2], h: raft[3] }); };
+const shellAt = (m, x, y) => m.add('tidestone', 'shell', x + 0.5, y + 0.5);
+{
+  const m = room({ south: ['coast', 'from-coral-mouth'], north: ['coral-hall', 'from-coral-mouth'], east: ['coral-deep', 'from-coral-mouth'] }, { look: CORAL });
+  reef(m, [[3, 4], [26, 4], [4, 13], [25, 13], [10, 5], [20, 12]]);
+  m.put(7, 8, 'campfire'); m.add('look', 'coral-campfire', 7.5, 8.5);
+  m.put(10, 1, 'mural'); m.add('look', 'mural-tide', 10.5, 1.6); m.put(19, 1, 'mural'); m.add('look', 'mural-crab', 19.5, 1.6);
+  m.add('gate', 'current-gate', 28, 8, { w: 1, h: 2 });
+  m.save('coral-mouth');
+}
+{
+  const m = room({ south: ['coral-mouth', 'from-coral-hall'], west: ['coral-nets', 'from-coral-hall'], east: ['coral-shell', 'from-coral-hall'], north: ['coral-cross', 'from-coral-hall'] }, { w: 36, h: 24, look: CORAL });
+  pool(m, 1, 5, 34, 3);
+  reef(m, [[4, 3], [31, 3], [9, 10], [26, 10], [4, 19], [31, 19], [12, 17], [23, 17]]);
+  shellAt(m, 13, 11);
+  m.add('fight', 'tide-fight', 1, 15, { w: 34, h: 1 });
+  m.save('coral-hall');
+}
+{
+  const m = room({ west: ['coral-hall', 'from-coral-shell'] }, { look: CORAL });
+  reef(m, [[8, 4], [8, 13], [18, 3], [18, 13], [26, 4], [26, 13]]);
+  m.add('fight', 'shell-fight', 12, 2, { w: 1, h: 14 });
+  m.add('chest', 'horn-chest', 24.5, 8.5); m.add('gather', 'capiz', 21.5, 13.5);
+  m.save('coral-shell');
+}
+{
+  const m = room({ east: ['coral-hall', 'from-coral-nets'] }, { look: CORAL });
+  deep(m, 8, 2, 4, 14, [8, 8, 4, 2]);
+  reef(m, [[3, 4], [3, 13], [22, 4], [21, 13], [15, 3]]);
+  m.put(25, 4, 'pot'); m.put(26, 4, 'pot'); m.add('look', 'nets-look', 25.5, 4.7);
+  m.add('fight', 'nets-fight', 18, 2, { w: 1, h: 14 });
+  m.add('chest', 'nets-chest', 4.5, 8.5); m.add('gather', 'crab', 24.5, 12.5);
+  m.save('coral-nets');
+}
+{
+  const m = room({ south: ['coral-hall', 'from-coral-cross'], west: ['coral-wreck', 'from-coral-cross'], east: ['coral-garden', 'from-coral-cross'], north: ['coral-deep', 'from-coral-cross'] }, { look: CORAL });
+  pool(m, 5, 2, 3, 14);
+  deep(m, 21, 2, 3, 14, [21, 8, 3, 2]);
+  reef(m, [[2, 4], [2, 13], [26, 4], [26, 13], [18, 12]]);
+  shellAt(m, 11, 6);
+  m.add('gate', 'deep-lock', 14, 1, { w: 2, h: 1 });
+  m.save('coral-cross');
+}
+{
+  // Four turns of the tide lead to the chest, and back.
+  const m = room({ east: ['coral-cross', 'from-coral-wreck'] }, { look: CORAL });
+  pool(m, 19, 2, 3, 14);
+  deep(m, 9, 2, 3, 14, [9, 8, 3, 2]);
+  pool(m, 1, 6, 8, 2);
+  shellAt(m, 15, 12); shellAt(m, 5, 13);
+  reef(m, [[25, 4], [25, 13], [14, 4], [17, 3], [2, 10]]);
+  m.add('chest', 'wreck-chest', 4.5, 3.5);
+  m.save('coral-wreck');
+}
+{
+  const m = room({ west: ['coral-cross', 'from-coral-garden'], north: ['coral-pearl', 'from-coral-garden'] }, { look: CORAL });
+  reef(m, [[7, 4], [10, 4], [8, 12], [11, 13], [19, 4], [22, 5], [20, 12], [23, 13], [26, 9], [13, 10], [17, 8]]);
+  m.add('fight', 'garden-fight', 5, 2, { w: 1, h: 14 });
+  m.add('chest', 'garden-chest', 24.5, 3.5); m.add('gate', 'cracked-coral', 14, 0, { w: 2, h: 2 });
+  m.add('gather', 'capiz', 9.5, 5.5); m.add('gather', 'crab', 21.5, 13.5); m.add('gather', 'capiz', 26.5, 12.5);
+  m.save('coral-garden');
+}
+{
+  const m = room({ south: ['coral-garden', 'from-coral-pearl'] }, { look: CORAL });
+  for (const [x, y] of [[4, 4], [20, 4], [4, 11], [20, 11]]) m.fill('ground', x, y, 6, 2, 'water');
+  reef(m, [[11, 4], [18, 4], [11, 11], [18, 11], [2, 8], [27, 8]]);
+  m.add('chest', 'pearl-chest', 14.5, 7.5);
+  m.save('coral-pearl');
+}
+{
+  const m = room({ south: ['coral-cross', 'from-coral-deep'], north: ['coral-throne', 'from-coral-deep'], east: ['coral-mouth', 'from-coral-deep'] }, { look: CORAL });
+  pool(m, 1, 5, 19, 2);
+  deep(m, 20, 2, 3, 14, [20, 8, 3, 2]);
+  shellAt(m, 7, 11);
+  reef(m, [[3, 3], [17, 3], [3, 14], [25, 4], [25, 13]]);
+  m.add('fight', 'deep-fight', 1, 12.5, { w: 19, h: 0.7 });
+  m.add('gate', 'throne-lock', 14, 1, { w: 2, h: 1 });
+  m.add('gate', 'current-gate', 28, 8, { w: 1, h: 2 }); m.add('lever', 'lever-deep', 25.5, 7.5);
+  m.save('coral-deep');
+}
+{
+  const m = room({ south: ['coral-deep', 'from-coral-throne'], north: ['coast', 'from-coral-throne'] }, { look: CORAL });
+  m.fill('ground', 1, 2, 3, 13, 'water'); m.fill('ground', 26, 2, 3, 13, 'water');
+  reef(m, [[5, 3], [24, 3], [5, 12], [24, 12], [9, 3], [20, 3]]);
+  m.add('fight', 'siyokoy', 4, 9, { w: 22, h: 1.5 });
+  m.add('gate', 'throne-gate', 14, 1, { w: 2, h: 1 });
+  m.save('coral-throne');
 }
