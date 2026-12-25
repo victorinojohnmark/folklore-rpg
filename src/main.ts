@@ -24,6 +24,7 @@ function play() {
     width: 480,
     height: 270,
     pixelArt: true,
+    audio: { noAudio: true }, // all sound comes from systems/audio.ts; a second sound system would only disturb it on phones
     backgroundColor: '#14141f',
     scale: {
       mode: Phaser.Scale.NONE,
