@@ -23,7 +23,8 @@ export interface BattleResult {
 
 const ARENA = new Phaser.Geom.Rectangle(32, 48, 416, 190);
 const STRONG_COLOR = 0xf9dc5c;
-const EXIT = { left: 208, right: 272 };
+/** Running away takes a moment of holding down, so a dodge or a slip near the exit never ends the fight. */
+const EXIT = { left: 208, right: 272, holdMs: 900 };
 const RUN_SPEED = 95;
 const SWING = { ms: 150, bufferMs: 160 };
 const DODGE = { ms: 260, cooldown: 620, speed: 240 };
@@ -56,6 +57,7 @@ export class BattleScene extends Phaser.Scene {
   private dodgeAt = -Infinity;
   private dodgeDirection: Direction = { x: 0, y: 1 };
   private safeUntil = 0;
+  private leaving = 0;
   private hitThisSwing = new Set<Enemy>();
 
   constructor() {
@@ -72,7 +74,7 @@ export class BattleScene extends Phaser.Scene {
     this.over = false;
     this.now = 0;
     this.swingAt = this.wantSwingAt = this.dodgeAt = -Infinity;
-    this.safeUntil = 0;
+    this.safeUntil = this.leaving = 0;
     this.hitThisSwing.clear();
 
     this.drawArena();
@@ -121,7 +123,7 @@ export class BattleScene extends Phaser.Scene {
     this.updateEnemies(ms);
     this.updateEmbers(ms);
     this.drawMarks();
-    this.checkEscape();
+    this.checkEscape(ms);
   }
 
   // ---- Player ----
@@ -220,6 +222,7 @@ export class BattleScene extends Phaser.Scene {
   private hurtPlayer(damage: number) {
     if (this.over || this.dodging || this.now < this.safeUntil) return;
     this.safeUntil = this.now + SAFE_AFTER_HIT_MS;
+    this.leaving = 0;
     if (this.protected) {
       this.protected = false;
       audio.sfx.rest();
@@ -378,7 +381,8 @@ export class BattleScene extends Phaser.Scene {
     }
     if (this.config.canEscape) {
       this.add.tileSprite(EXIT.left, 238, EXIT.right - EXIT.left, 34, 'tile', frame(TILE.path)).setOrigin(0);
-      addText(this, 240, 256, 'RUN v', '#5a3a24').setOrigin(0.5);
+      addText(this, 240, 247, 'RUN', '#5a3a24').setOrigin(0.5);
+      addText(this, 240, 258, 'Hold v', '#5a3a24').setOrigin(0.5);
     }
     if (!cave) addSky(this).set(darknessAt(session.state.data.time), 0.6); // lighter than outside, so attacks stay clear
     if (swamp) addFog(this, 0.35);
@@ -387,10 +391,17 @@ export class BattleScene extends Phaser.Scene {
 
   // ---- Ending ----
 
-  private checkEscape() {
-    if (this.over || !this.config.canEscape || this.controls.direction().y <= 0) return;
+  private checkEscape(ms: number) {
+    if (this.over || !this.config.canEscape) return;
     const { x, y } = this.player.feet;
-    if (y >= ARENA.bottom - 6 && x > EXIT.left && x < EXIT.right) this.finish('escape');
+    const direction = this.controls.direction();
+    const atExit = y >= ARENA.bottom - 6 && x > EXIT.left && x < EXIT.right;
+    const busy = this.dodging || this.now < this.swingAt + SWING.ms;
+    this.leaving = atExit && !busy && direction.y > 0 && direction.x === 0 ? this.leaving + ms : 0;
+    if (!this.leaving) return;
+    this.marks.fillStyle(0x5a3a24).fillRect(EXIT.left + 6, 264, 52, 6);
+    this.marks.fillStyle(0xf9dc5c).fillRect(EXIT.left + 7, 265, Math.min(50, (50 * this.leaving) / EXIT.holdMs), 4);
+    if (this.leaving >= EXIT.holdMs) this.finish('escape');
   }
 
   private finish(outcome: BattleResult['outcome']) {
