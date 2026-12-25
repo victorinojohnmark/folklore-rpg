@@ -2,12 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#14141f" />
     <title>Filipino Folklore RPG (prototype)</title>
-    <style>html,body{background:#14141f;height:100%;margin:0;overflow:hidden}#game{width:100%;height:100%}</style>
-    <script type="module" crossorigin src="./assets/index-CBhvgENM.js"></script>
+    <style>html,body{overscroll-behavior:none;background:#14141f;height:100%;margin:0;overflow:hidden}body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;position:fixed;inset:0}#game{width:100%;height:100%}[hidden]{display:none!important}#touch{pointer-events:none;color:#fff;font:10px PressStart2P,monospace;position:fixed;inset:0}#touch button,#touch .stick{box-sizing:border-box;pointer-events:auto;touch-action:none;font:inherit;color:inherit;-webkit-appearance:none;background:#1b2947b0;border:2px solid #9fb2d4b0;border-radius:50%;margin:0;padding:0;position:absolute}#touch button.down{background:#4c628fe0;border-color:#ffe08a}#touch .stick{left:calc(14px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));background:#1b294780;width:124px;height:124px}#touch .knob{background:#9fb2d4c0;border-radius:50%;width:52px;height:52px;position:absolute;top:34px;left:34px}#touch .a{right:calc(12px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));width:74px;height:74px;font-size:20px}#touch .b{right:calc(84px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:16px}#touch .small{border-radius:10px;width:52px;height:36px}#touch .bag{right:calc(12px + env(safe-area-inset-right));bottom:calc(148px + env(safe-area-inset-bottom))}#touch .map{right:calc(70px + env(safe-area-inset-right));bottom:calc(148px + env(safe-area-inset-bottom))}#touch .close{right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:84px;height:44px}#touch .full,#touch .sound{width:64px;height:34px;bottom:calc(10px + env(safe-area-inset-bottom))}#touch .sound{left:calc(10px + env(safe-area-inset-left))}#touch .full{left:calc(82px + env(safe-area-inset-left))}#touch .turn{top:calc(24px + env(safe-area-inset-top));text-align:center;color:#ffe08a;line-height:1.8;display:none;position:absolute;left:0;right:0}@media (orientation:portrait){#touch .turn{display:block}}#touch>*{visibility:hidden}#touch .turn,#touch[data-mode=walk] :is(.stick,.a,.b,.bag,.map),#touch[data-mode=fight] :is(.stick,.a,.b),#touch[data-mode=menu] :is(.close,.sound,.full),#touch[data-mode=title] :is(.sound,.full){visibility:visible}</style>
+    <script type="module" crossorigin src="./assets/index-BwM7fQFL.js"></script>
   </head>
   <body>
     <div id="game"></div>
+    <div id="touch" hidden>
+      <div class="turn">Turn your phone sideways<br />for a bigger picture</div>
+      <div class="stick"><div class="knob"></div></div>
+      <button class="a" data-key="action" aria-label="Talk or attack">A</button>
+      <button class="b" data-key="dodge" aria-label="Dodge">B</button>
+      <button class="small bag" data-key="bag">BAG</button>
+      <button class="small map" data-key="map">MAP</button>
+      <button class="small close" data-key="escape">CLOSE</button>
+      <button class="small sound" aria-label="Sound on or off">SOUND</button>
+      <button class="small full" aria-label="Full screen">FULL</button>
+    </div>
   </body>
 </html>
