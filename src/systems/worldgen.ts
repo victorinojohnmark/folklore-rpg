@@ -139,6 +139,7 @@ export function makeWorld(seed: number, swamp: TiledMap): TiledMap {
   put(sx + 20, sy - 1, T.sign); // low enough to leave room for a road above it
   add('look', 'swamp-sign', sx + 20.5, sy - 0.5);
   add('place', 'swamp', sx + 24, sy + 0.5);
+  add('point', 'swamp-edge', sx + 24, sy - 1.4); // the kalesa stops here
   reserve(sx + 17, sy - 3, 15, 3);
   hubs[swampCell] = { x: sx + 23, y: sy - 2 };
 

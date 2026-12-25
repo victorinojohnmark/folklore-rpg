@@ -28,6 +28,8 @@ import { LostPath, type Side } from '../systems/LostPath';
 import type { Direction } from '../systems/movement';
 import { greeting, nowKnows, turnBack } from '../systems/memory';
 import { CHAPTERS, TURNED_BACK } from '../data/story';
+import { ALL_FIXED, REPAIRS, type RepairId } from '../data/repairs';
+import { isFixed, repair, ridesFor } from '../systems/repairs';
 import { touch } from '../systems/touch';
 import { readMoonPuzzle, type MoonPuzzle } from '../systems/MoonPuzzle';
 import { session } from '../systems/SaveManager';
@@ -66,10 +68,12 @@ const isLand = (area: AreaId): area is (typeof LANDS)[number] => (LANDS as reado
 const PUSH_MS = 180;
 const SLIDE_MS = 220;
 /** Shown on the map of the village, in pixels. */
-const VILLAGE_PLACES = ([['Mountain', 23.5, 2], ['Dock', 3, 21], ['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
+const VILLAGE_PLACES = ([['Mountain', 23.5, 2], ['Dock', 3, 21], ['Board', 26, 17], ['Kalesa', 41, 25], ['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
   .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
 /** How close the player must be to find a place, in pixels. */
 const FIND_DISTANCE = 130;
+/** Campfires under the open sky. Kidlat the horse can come here. */
+const CAMPFIRES = ['campfire', 'swamp-campfire'];
 
 /** Gives a still thing a collision box that is smaller or lower than its picture. */
 function setBody(thing: Phaser.GameObjects.Sprite, x: number, y: number, width: number, height: number) {
@@ -101,6 +105,8 @@ export class ExplorationScene extends Phaser.Scene {
   private lantern: Phaser.GameObjects.Image | null = null;
   private darkness: Phaser.GameObjects.Image | null = null;
   /** Places in the wild land, by name. */
+  /** Lights of the repaired road lamps. */
+  private roadLights: Phaser.GameObjects.Image[] = [];
   private landmarks = new Map<string, Direction>();
   /** Parts of the map with their own fights, music and fog. */
   private regions: { id: AreaId; area: Phaser.Geom.Rectangle }[] = [];
@@ -133,7 +139,7 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   /** `at` is the name of a point on the map. Without it, the saved position is used. */
-  create({ at, fainted }: { at?: string; fainted?: boolean } = {}) {
+  create({ at, fainted, fixed }: { at?: string; fainted?: boolean; fixed?: { id: RepairId; all: boolean } } = {}) {
     const state = session.state;
     const area = state.data.area;
     if (!AREAS[area].dungeon) state.clear(FIRE_USED);
@@ -146,6 +152,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.flames.clear();
     this.puzzle = new TorchPuzzle(Object.keys(TORCHES).sort((a, b) => TORCHES[a].order - TORCHES[b].order));
     this.leaving = false;
+    this.roadLights = [];
     this.landmarks.clear();
     this.regions = [];
     this.zone = area;
@@ -232,6 +239,9 @@ export class ExplorationScene extends Phaser.Scene {
     this.drawTime();
     if (fainted) {
       this.showTurnedBack();
+    } else if (fixed) {
+      audio.sfx.find();
+      this.ui.say('Village', [...REPAIRS[fixed.id].pages, ...(fixed.all ? ALL_FIXED : [])]);
     } else {
       if (!at?.startsWith('at-')) this.ui.showAreaName(AREAS[area].title);
       this.warnAboutWeapon(at);
@@ -294,7 +304,8 @@ export class ExplorationScene extends Phaser.Scene {
     if (trigger) return trigger.run();
 
     const { encounters, nightEncounters } = AREAS[this.zone];
-    const danger = isNight(session.state.data.time) ? nightEncounters ?? encounters : encounters;
+    const safe = this.zone === 'village' && isFixed(session.state, 'lamps'); // monsters stay away from the light
+    const danger = safe ? undefined : isNight(session.state.data.time) ? nightEncounters ?? encounters : encounters;
     const battle = danger && this.encounters.walk(walked, session.state.data.charm === 'tagabulag' ? { ...danger, chance: danger.chance / 2 } : danger);
     if (battle) this.startBattle(battle);
   }
@@ -313,6 +324,7 @@ export class ExplorationScene extends Phaser.Scene {
     const dark = night ? 1 : timeless ? 0.8 : darknessAt(session.state.data.time);
     this.sky?.set(dark, timeless ? (night ? 0.9 : 0.45) : undefined);
     this.scenery.setNight(dark);
+    for (const light of this.roadLights) light.setAlpha(dark);
     this.lantern?.setAlpha(dark * 0.5);
   }
 
@@ -358,6 +370,10 @@ export class ExplorationScene extends Phaser.Scene {
       this.usables.push({ x, y, use: () => this.usePlace(name) });
     } else if (type === 'gather') {
       this.addPlant(name as ItemId, x, y);
+    } else if (type === 'crop') {
+      if (isFixed(session.state, 'garden')) this.addPlant(name as ItemId, x, y);
+    } else if (type === 'repair') {
+      this.addRepair(prop<RepairId>('repair')!, name, x, y);
     } else if (type === 'fight') {
       this.addFight(name, area);
     } else if (type === 'gate') {
@@ -436,6 +452,15 @@ export class ExplorationScene extends Phaser.Scene {
   private usePlace(name: string) {
     const place = PLACES[name];
     if (place.effect === 'home') return this.openHome();
+    if (name === 'village-board') return this.openBoard();
+    if (isFixed(session.state, 'kalesa')) {
+      if (name === 'kalesa') return this.openRides();
+      if (CAMPFIRES.includes(name)) return this.openCampfire(place);
+    }
+    this.useSimplePlace(place);
+  }
+
+  private useSimplePlace(place: (typeof PLACES)[string]) {
     if (place.effect === 'rest-once' && session.state.has(FIRE_USED)) return this.talk(place);
     const blessed = session.state.has('nuno-blessing');
     this.talk(place);
@@ -1459,6 +1484,63 @@ export class ExplorationScene extends Phaser.Scene {
       if (AFTER_BATTLE[id]) this.talk(AFTER_BATTLE[id]);
     }
     this.saveNow();
+  }
+
+  // ---- The village: repairs and the kalesa ----
+
+  private addRepair(id: RepairId, picture: string, x: number, y: number) {
+    const done = isFixed(session.state, id), flat = id === 'garden';
+    this.add.image(Math.round(x), Math.round(y), done ? picture : `${picture}-old`).setOrigin(0.5, 1).setDepth(flat ? 2 : 10 + (y - 4) * 0.001);
+    if (done && id === 'lamps') this.roadLights.push(addNightLight(this, x, y - 38, 1));
+  }
+
+  private openBoard() {
+    const { state } = session;
+    this.ui.openMenu(() => `Things to fix  (${state.data.coins} coins)`, () => (Object.keys(REPAIRS) as RepairId[]).map((id): MenuItem => {
+      const { name, price, about, done } = REPAIRS[id];
+      if (isFixed(state, id)) return { label: `${name}: fixed`, about: done, run: () => audio.sfx.blip() };
+      return {
+        label: `${name}: ${price}`, about,
+        run: () => {
+          const result = repair(state, id);
+          if (result === 'no') return audio.sfx.wrong();
+          this.ui.closeMenu();
+          this.saveNow();
+          this.leaving = true;
+          audio.sfx.block(); // hammers
+          this.cameras.main.fadeOut(400);
+          this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ fixed: { id, all: result === 'all' } }));
+        },
+      };
+    }));
+  }
+
+  private openRides() {
+    const rides = ridesFor(session.state);
+    if (!rides.length) return this.ui.say('Kalesa', ['Kidlat shakes his head. He only goes to places you already reached.']);
+    this.ui.openMenu('Where to?', () => rides.map(({ label, about, to, at }): MenuItem => ({
+      label, about,
+      run: () => {
+        this.ui.closeMenu();
+        if (to === 'forest') session.state.data.world = null; // a new trip, so a new forest
+        audio.sfx.block();
+        this.goTo(to, at);
+      },
+    })));
+  }
+
+  private openCampfire(place: (typeof PLACES)[string]) {
+    this.ui.openMenu('Campfire', () => [
+      { label: 'Rest', about: 'Heal all your hearts.', run: () => { this.ui.closeMenu(); this.useSimplePlace(place); } },
+      {
+        label: 'Whistle for the kalesa', about: 'Ride home to the village.',
+        run: () => {
+          this.ui.closeMenu();
+          audio.sfx.dodge();
+          this.goTo('village', session.state.data.area === 'coast' ? 'from-sea' : 'kalesa');
+        },
+      },
+    ]);
   }
 
   private goTo(area: AreaId, at: string) {

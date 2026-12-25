@@ -449,6 +449,8 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
       { when: FIRE_USED, pages: ['The flame is too weak to warm you now. It will be strong again on your next trip.'] },
     ],
   },
+  'village-board': { name: 'Village Board', talks: [{ pages: ['"HELP WANTED: many things in our village are broken."'] }] },
+  kalesa: { name: 'Old Kalesa', talks: [{ pages: ['An old horse carriage. One wheel is gone. The village board may know who can fix it.'] }] },
   'village-sign': { name: 'Sign', talks: [{ pages: ['EAST: Whispering Forest. Travelers, please be careful.'] }] },
   'forest-sign': { name: 'Sign', talks: [{ pages: ['WEST: Baryo. The rest was painted over many times.', 'Someone made fresh marks today: "The cave is {cave}. The bakawan is {swamp}."', 'And below: "Lost? Follow the roads. They all lead somewhere."'] }] },
   'cave-sign': { name: 'Old sign', talks: [{ pages: ['The words are faded. You can only read "...paths" and "...lost".'] }] },

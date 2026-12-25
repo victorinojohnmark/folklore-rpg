@@ -205,3 +205,11 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 ## Updates (2026-12-26)
 
 - The service worker downloads a new version while the old one runs. The title screen then shows "New version ready!", and a tap starts it. It only shows on the title, so it never interrupts someone who is playing. The game looks for updates when the title opens and when the player comes back to the app.
+
+## Village repairs and the kalesa (2026-12-26)
+
+- The board next to the store lists four things to fix, for coins only: road lamps (40), garden (90), kalesa (150) and fiesta flags (300). Each one changes how the village looks. Prices and texts are in `src/data/repairs.ts`.
+- Repairs stay when the moon turns back, like all progress. Fixing everything gives one more heart.
+- Lamps keep night monsters out of the village. The garden gives enough for one sinigang after each trip.
+- The kalesa is the fast travel. It only goes to places the story already took the player to, so exploring still comes first. The way home is a whistle at a campfire outside, never from inside a dungeon. A ride to the forest starts a new trip, so the forest changes as usual.
+- On the map, objects of type `repair` have two pictures: `name-old` before and `name` after.

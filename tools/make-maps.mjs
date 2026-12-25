@@ -108,12 +108,20 @@ class MapBuilder {
   m.prop('leaf-pot', 11, 18.6, [10, 18, 1, 1]); m.prop('leaf-pot', 19, 18.6, [18, 18, 1, 1]); m.prop('leaf-pot', 36, 18.4, [35, 18, 1, 1]);
   m.prop('leaf-pot', 44.8, 17.4, [44, 17, 1, 1]);
   m.fill('ground', 18, 29, 4, 2, 'path'); m.prop('forge', 19, 29, [17, 27, 5, 2]); m.add('npc', 'mang-berting', 18.4, 30.2);
+  // Things to fix. src/data/repairs.ts has their prices. Each has two pictures: before and after.
+  const fix = (repair, picture, x, y, ...solid) => { m.add('repair', picture, x, y, { repair }); for (const area of solid) m.fill('solid', ...area, 'wall'); };
+  for (const [x, y] of [[9, 23], [17, 23], [30, 23], [36, 23], [21, 14], [25, 6], [25, 27]]) fix('lamps', 'road-lamp', x + 0.5, y + 1, [x, y, 1, 1]);
+  fix('garden', 'garden-bed', 34.5, 5.6);
+  for (const [item, x] of [['herbs', 32.8], ['tamarind', 34.5], ['herbs', 36.2]]) m.add('crop', item, x, 4.6);
+  fix('kalesa', 'kalesa', 40.9, 25.1, [39, 24, 4, 1]); m.add('look', 'kalesa', 41, 24.5); m.add('point', 'kalesa', 41, 23.4);
+  fix('fiesta', 'banderitas', 23.5, 25, [20, 24, 1, 1], [26, 24, 1, 1]);
+  m.add('look', 'village-board', 26, 17.5);
   // Fences, in pieces about two tiles wide.
   for (const [x, y] of [[9, 19], [28, 24.6], [30, 24.6], [33, 24.6], [35, 24.6], [12, 25], [14, 25], [18, 25], [26, 11], [26, 8], [37, 18.6], [19, 12], [10, 14]]) m.prop('wood-fence', x, y, [Math.floor(x - 0.8), Math.ceil(y) - 1, 2, 1]);
   // Rice field.
   m.fill('ground', 28, 28, 9, 5, 'rice'); m.fill('solid', 28, 33, 9, 1, 'fence');
   for (const [x, y] of [[27, 14], [36, 9], [45, 25], [10, 6], [45, 11]]) m.prop('big-palm', x + 0.5, y + 1, [x, y, 1, 1]);
-  for (const [x, y] of [[8, 16], [21, 8], [26, 31], [37, 26], [38, 33], [12, 33]]) m.prop('small-palm', x + 0.5, y + 1, [x, y, 1, 1]);
+  for (const [x, y] of [[8, 16], [21, 8], [26, 31], [37, 30], [38, 33], [12, 33]]) m.prop('small-palm', x + 0.5, y + 1, [x, y, 1, 1]);
   for (const [x, y] of [[13, 23], [32, 26]]) m.put(x, y, 'banana');
   for (let x = 6; x < 48; x++) { if (x < 22 || x > 24) m.tree(x, 1); if (x > 11) m.tree(x, 35); }
   for (let y = 2; y < 35; y++) if (y < 19 || y > 23) m.tree(47, y);
@@ -124,7 +132,7 @@ class MapBuilder {
   m.add('point', 'from-forest', 45.5, 21.5);
   m.add('exit', 'to-forest', 47, 20, { w: 1, h: 3, to: 'forest', at: 'from-village' });
   m.add('npc', 'aling-rosa', 38.5, 18.8); m.add('npc', 'aling-nena', 31.5, 16.95);
-  m.add('npc', 'mang-tomas', 31.5, 27.5); m.add('npc', 'totoy', 25.5, 23.5);
+  m.add('npc', 'mang-tomas', 31.5, 27.5); m.add('npc', 'totoy', 28.4, 22.8);
   m.add('look', 'home', 15, 17.4); m.add('look', 'well', 28.5, 25.6); m.add('look', 'village-sign', 45.5, 19.5); m.add('look', 'boat', 2.8, 19.5);
   m.save('village');
 }
@@ -395,7 +403,7 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   m.add('exit', 'to-village', 23, 63.2, { w: 2, h: 0.8, to: 'village', at: 'from-mountain' });
   m.add('exit', 'to-tree', 23, 6, { w: 2, h: 1.3, to: 'tree-roots', at: 'from-mountain' });
   m.add('npc', 'apo-ines', 16.5, 23.8); m.add('npc', 'dalisay', 28.5, 27.5);
-  m.add('look', 'mountain-sign', 26.5, 60.5); m.add('look', 'campfire', 20.5, 27.5);
+  m.add('look', 'mountain-sign', 26.5, 60.5); m.add('look', 'campfire', 20.5, 27.5); m.add('point', 'kalesa-stop', 22.5, 28.5);
   for (const [item, spots] of Object.entries({ rice: [[6, 57], [16, 59], [32, 57], [41, 59], [31, 47], [40, 49], [4, 47], [20, 41], [33, 41], [26, 37]], herbs: [[13, 14], [38, 14], [43, 31]], tamarind: [[36, 5], [10, 30]], bamboo: [[31, 11], [44, 14]] }))
     for (const [x, y] of spots) { m.put(x, y, null); m.add('gather', item, x + 0.5, y + 0.5); }
   m.add('place', 'terraces', 24, 48); m.add('place', 'hamlet', 20, 24); m.add('place', 'tree', 24, 9);

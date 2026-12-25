@@ -351,6 +351,57 @@ export function drawScenery(out) {
     for (const [x, y, w, a, b] of [[22, 33, 12, STRAW[3], STRAW[1]], [38, 32, 14, 'b43240', 'f8e2a8']]) { part(c, W, H, (t) => { t.oval(x + w / 2, y, w / 2 - 1, 4, WOOD[3]); t.oval(x + w / 2, y + 0.6, w / 2 - 2.4, 2.8, '1c1838'); }, null); part(c, W, H, (_t, r) => { for (let j = 0; j < 12; j++) for (let i = 0; i < w; i++) r(x + i, y + j, 1, 1, ((i >> 1) + (j >> 1)) % 2 ? a : b); }); }
     for (const x of [55, 59]) part(c, W, H, (_t, r) => { r(x, 36, 3, 9, CREAM[2]); r(x, 36, 1, 9, CREAM[3]); r(x, 40, 3, 1, RED[1]); });
   });
+  // ---- Things to fix in the village: a picture before, and one after ----
+  const lampPost = (name, whole) => prop(name, 28, 56, (c, _r, W, H) => {
+    if (whole) post(c, W, H, 12, 14, 4, 41); else part(c, W, H, (t) => t.limb(14, 54, 9, 20, 2.4, 2, [WOOD[1], WOOD[2], WOOD[4]]));
+    for (const [x, y] of [[9, 53], [18, 54], [14, 55]]) part(c, W, H, (t) => t.ball(x, y - 1, 3.4, 2.4, [STONE[1], STONE[3], STONE[4]]), STONE[0]);
+    if (!whole) { part(c, W, H, (_t, r) => { r(17, 45, 8, 7, WOOD[1]); r(18, 46, 6, 5, DARK); r(17, 44, 8, 1, WOOD[3]); r(20, 47, 1, 3, STONE[4]); }); return; }
+    part(c, W, H, (_t, r) => { r(8, 12, 12, 13, WOOD[2]); r(10, 14, 8, 9, 'e88a2c'); r(11, 15, 6, 7, 'ffd45e'); r(12, 17, 4, 4, 'fffbe0'); r(8, 24, 12, 1, WOOD[1]); r(13, 14, 1, 9, WOOD[3]); });
+    part(c, W, H, (_t, r) => { for (let j = 0; j < 7; j++) { r(13 - j, 5 + j, 2 + j * 2, 1, STRAW[j % 3 === 2 ? 2 : 4]); r(13 - j, 5 + j, 2, 1, STRAW[5]); r(13 + j, 5 + j, 2, 1, STRAW[1]); } });
+  });
+  lampPost('road-lamp', true); lampPost('road-lamp-old', false);
+  const bed = (name, green) => prop(name, 100, 36, (c, _r, W, H) => {
+    const rand = seeded(61), soil = green ? ['3a2222', '5a3428', '74462f'] : ['5e4a38', '806850', '9c8464'];
+    part(c, W, H, (_t, r) => { r(3, 6, 94, 27, soil[1]); for (let y = 9; y < 32; y += 6) { r(4, y, 92, 1, soil[2]); r(4, y + 3, 92, 2, soil[0]); } });
+    for (let i = 0; i < 40; i++) c.dot(5 + rand() * 90, 8 + rand() * 23, soil[Math.floor(rand() * 3)]);
+    for (let i = 0; i < 13; i++) for (const y of [6, 33]) part(c, W, H, (t) => t.ball(5 + i * 7.5, y, 3.6 + rand() * 0.6, 2.4, [STONE[1], STONE[3], pick(STONE, 4 + rand())]), STONE[0]);
+    if (green) for (let j = 0; j < 2; j++) for (let i = 0; i < 9; i++) { const x = 9 + i * 10.2 + rand() * 2, y = 14 + j * 11 + rand() * 2; part(c, W, H, (t) => clump(t, x, y, 3.6 + rand(), 3.2, LEAF, rand, 3), LEAF_INK); if (rand() < 0.35) c.dot(x, y - 2, RED[2]); }
+    else for (const [x, y] of [[14, 14], [33, 24], [55, 15], [71, 26], [86, 17]]) part(c, W, H, (t) => { t.line(x, y + 4, x - 2, y - 3, 1, STRAW[2]); t.line(x, y + 4, x + 3, y - 1, 1, STRAW[1]); });
+  });
+  bed('garden-bed', true); bed('garden-bed-old', false);
+  const wheel = (c, W, H, x, y, s) => { part(c, W, H, (t) => { t.oval(x, y, s, s, WOOD[1]); t.oval(x, y, s - 1, s - 1, WOOD[4]); }); c.oval(x, y, s - 2.6, s - 2.6, DARK); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4 + 0.2; c.line(x - Math.cos(a) * (s - 2), y - Math.sin(a) * (s - 2), x + Math.cos(a) * (s - 2), y + Math.sin(a) * (s - 2), 1, WOOD[4]); } part(c, W, H, (t) => t.oval(x, y, 2.4, 2.4, CREAM[1])); };
+  const kalesa = (name, whole) => prop(name, 96, 62, (c, _r, W, H) => {
+    const low = whole ? 0 : 5, paint = whole ? RED : ['4a3434', '6a4a44', '86645a', 'a08474'];
+    if (whole) { // Kidlat, a small brown horse
+      const coat = ['5a3020', '8a4c2c', 'b06a3c', 'd08c54'];
+      for (const x of [13, 18, 31, 36]) part(c, W, H, (_t, r) => { r(x, 42, 3, 16, coat[x % 2 ? 1 : 0]); r(x, 56, 3, 3, DARK); });
+      part(c, W, H, (t) => { t.ball(26, 38, 15, 8.5, coat.slice(0, 3)); });
+      part(c, W, H, (t) => { t.limb(16, 36, 10, 22, 5.4, 4, coat.slice(0, 3)); t.limb(10, 21, 4, 27, 4, 2.8, coat.slice(1, 4)); });
+      part(c, W, H, (t) => { t.limb(12, 15, 20, 32, 2.6, 2, ['24161c', '38222a', '4e3238']); t.poly([[9, 18], [10, 12], [13, 17]], coat[2]); }, null);
+      c.dot(7, 21, DARK); c.dot(7, 22, DARK); part(c, W, H, (t) => t.limb(40, 35, 44, 48, 2, 1.4, ['24161c', '38222a', '4e3238']));
+      part(c, W, H, (_t, r) => { r(23, 30, 7, 14, RED[1]); r(23, 30, 7, 2, CREAM[2]); r(23, 42, 7, 2, CREAM[2]); }); c.line(5, 26, 48, 33, 1, CREAM[0]);
+      c.line(14, 42, 56, 45, 2, WOOD[4]); c.line(14, 43, 56, 46, 1, WOOD[1]);
+    } else part(c, W, H, (t) => t.line(26, 58, 54, 50, 2, WOOD[3]));
+    for (const x of [51, 86]) part(c, W, H, (_t, r) => { r(x, 12 + low, 2, 30, WOOD[3]); r(x, 12 + low, 1, 30, WOOD[5]); });
+    part(c, W, H, (_t, r) => { r(50, 32 + low, 40, 14, paint[1]); r(50, 32 + low, 40, 2, paint[3]); r(50, 44 + low, 40, 2, paint[0]); for (let x = 54; x < 88; x += 8) { r(x, 37 + low, 4, 4, whole ? CREAM[2] : paint[2]); r(x + 1, 38 + low, 2, 2, paint[0]); } });
+    part(c, W, H, (_t, r) => { r(57, 26 + low, 28, 7, whole ? BLUE[1] : paint[2]); r(57, 26 + low, 28, 1, whole ? BLUE[3] : paint[3]); });
+    part(c, W, H, (t) => { for (let x = 46; x < 94; x++) { const s = (x - 46) / 47, top = 11 + low - Math.sin(s * Math.PI) * 7; for (let y = Math.round(top); y < 15 + low; y++) { if (!whole && x > 68 && x < 76 && y > top + 1) continue; t.dot(x, y, y < top + 1.5 ? paint[3] : y > 12 + low ? (whole ? CREAM[(x >> 1) % 2 + 1] : paint[0]) : paint[s > 0.7 ? 0 : 1]); } } });
+    if (whole) { wheel(c, W, H, 70, 47, 12); part(c, W, H, (t) => { t.oval(48, 24, 2.6, 3.4, 'e88a2c'); t.oval(48, 24, 1.4, 2, 'fffbe0'); }); }
+    else { wheel(c, W, H, 32, 48, 10); part(c, W, H, (_t, r) => { r(60, 51, 5, 9, STONE[2]); r(80, 51, 5, 9, STONE[2]); r(60, 51, 5, 1, STONE[4]); r(80, 51, 5, 1, STONE[4]); }); }
+  });
+  kalesa('kalesa', true); kalesa('kalesa-old', false);
+  const banderitas = (name, whole) => prop(name, 124, 70, (c, _r, W, H) => {
+    for (const x of [12, 108]) { post(c, W, H, x, whole ? 6 : 14, 4, whole ? 62 : 54); part(c, W, H, (t) => t.ball(x + 2, 67, 5, 2.4, [STONE[1], STONE[3], STONE[4]]), STONE[0]); }
+    if (!whole) { c.line(110, 18, 114, 40, 1, CREAM[0]); c.line(14, 18, 10, 30, 1, CREAM[0]); return; }
+    [[10, 11, 0], [22, 9, 2]].forEach(([y, sag, shift]) => {
+      const at = (x) => y + Math.sin(((x - 14) / 96) * Math.PI) * sag;
+      for (let x = 14; x < 110; x++) c.dot(x, at(x), CREAM[1]);
+      const colors = [RED, BLUE, [CREAM[0], CREAM[1], CREAM[2], CREAM[3]], [LEAF[1], LEAF[3], LEAF[4], LEAF[5]]];
+      for (let i = 0; i < 10; i++) { const x = 18 + i * 9.2, p = colors[(i + shift) % 4], top = Math.round(at(x + 3)) + 1; part(c, W, H, (_t, r) => { for (let j = 0; j < 8; j++) { const w = 7 - Math.max(0, j - 1); if (w > 0) { r(x + (7 - w) / 2, top + j, w, 1, p[j < 2 ? 3 : 2]); r(x + (7 - w) / 2 + w - 1, top + j, 1, 1, p[1]); } } }); }
+    });
+    for (const x of [14, 110]) part(c, W, H, (t) => { t.oval(x, 5, 3.4, 3.4, RED[2]); t.dot(x - 1, 4, CREAM[3]); });
+  });
+  banderitas('banderitas', true); banderitas('banderitas-old', false);
   prop('cave-hill', 264, 144, (c, _r, W, H) => { // two steps of rock with grass on top. The cave mouth is another picture
     const rand = seeded(33), mid = 132;
     /** A step: `top(x)` is where its grass starts, `rim(x)` where the grass ends and the rock begins, `foot(x)` where the rock ends. */
