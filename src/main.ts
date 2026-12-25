@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { ExplorationScene } from './scenes/ExplorationScene';
+import { MainMenuScene } from './scenes/MainMenuScene';
 import { PreloadScene } from './scenes/PreloadScene';
+import { UIScene } from './scenes/UIScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -16,7 +18,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [PreloadScene, ExplorationScene],
+  scene: [PreloadScene, MainMenuScene, ExplorationScene, UIScene],
 });
 
 window.addEventListener('resize', () => game.scale.setMaxZoom());

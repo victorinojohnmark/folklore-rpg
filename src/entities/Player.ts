@@ -4,11 +4,12 @@ import { facingFor, velocityFor, type Direction, type Facing } from '../systems/
 export const PLAYER_FRAME = { frameWidth: 24, frameHeight: 32 };
 
 const WALK_SPEED = 80; // pixels per second = 5 tiles per second
-const ROWS: Facing[] = ['down', 'left', 'right', 'up']; // sprite sheet row order
+export const PERSON_ROWS: Facing[] = ['down', 'left', 'right', 'up']; // sprite sheet row order
+const FEET = 11; // from the middle of the sprite down to the feet
 const FRAMES_PER_ROW = 3; // stand, step, step
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
-  private facing: Facing = 'down';
+  facing: Facing = 'down';
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player', 0);
@@ -19,7 +20,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(7, 23);
     this.setCollideWorldBounds(true);
 
-    ROWS.forEach((facing, row) => {
+    PERSON_ROWS.forEach((facing, row) => {
       const key = `player-walk-${facing}`;
       if (scene.anims.exists(key)) return;
       const first = row * FRAMES_PER_ROW;
@@ -34,14 +35,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
-  move(dir: Direction) {
-    const velocity = velocityFor(dir, WALK_SPEED);
+  /** Where the feet touch the ground. The sprite itself is drawn above this point. */
+  get feet(): Direction {
+    return { x: this.x, y: this.y + FEET };
+  }
+  placeFeet({ x, y }: Direction) {
+    this.setPosition(x, y - FEET);
+  }
+
+  move(dir: Direction, speed = WALK_SPEED) {
+    const velocity = velocityFor(dir, speed);
     this.setVelocity(velocity.x, velocity.y);
     this.facing = facingFor(dir, this.facing);
+    this.setDepth(10 + this.feet.y * 0.001); // people lower on the screen are in front
 
     if (velocity.x === 0 && velocity.y === 0) {
       this.anims.stop();
-      this.setFrame(ROWS.indexOf(this.facing) * FRAMES_PER_ROW);
+      this.setFrame(PERSON_ROWS.indexOf(this.facing) * FRAMES_PER_ROW);
     } else {
       this.anims.play(`player-walk-${this.facing}`, true);
     }

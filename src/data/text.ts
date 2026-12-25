@@ -1,0 +1,145 @@
+/** One thing someone says. The last entry whose `when` flag is set is used. */
+export interface Talk {
+  when?: string;
+  pages: string[];
+  /** Flag to set when the talk ends. */
+  sets?: string;
+}
+export interface Speaker {
+  name: string;
+  talks: Talk[];
+}
+
+/** Keep each page under 150 characters, so it fits the dialogue box. */
+export const VILLAGERS: Record<string, Speaker> = {
+  'aling-rosa': {
+    name: 'Aling Rosa',
+    talks: [
+      {
+        sets: 'quest-started',
+        pages: [
+          'There you are, anak. Travelers keep getting lost in the forest. They walk and walk, and end up where they began.',
+          'That is the work of a Tikbalang. It guards the wild paths, but something has made it angry.',
+          'Follow the road east, cross the river, and look for the cave. Find out what is wrong.',
+          'And always say "tabi-tabi po" near a mound or an old tree. It means "excuse me" to those we cannot see.',
+        ],
+      },
+      {
+        when: 'quest-started',
+        pages: [
+          'The cave is past the river, to the northeast. Rest at the campfires when you are hurt.',
+          'If you see a small mound in the south of the forest, greet it. The Nuno remembers good manners.',
+        ],
+      },
+      {
+        when: 'won-tikbalang',
+        sets: 'quest-done',
+        pages: [
+          'You are back! And that golden hair... The Tikbalang gave you its trust.',
+          'In the old stories, whoever holds its golden hair earns its respect. The paths will be safe again.',
+          'You did well, anak. Come, there is hot sinigang waiting.',
+          'THE END of this first adventure. Thank you for playing! You can keep exploring.',
+        ],
+      },
+      { when: 'quest-done', pages: ['The forest feels calm again. Rest, anak. There will be other adventures.'] },
+    ],
+  },
+  'aling-nena': {
+    name: 'Aling Nena',
+    talks: [
+      { pages: ['Welcome, suki! My shelves are almost empty. The carts cannot get through the forest.', 'Come back when the roads are safe. I will cook something good.'] },
+      { when: 'won-tikbalang', pages: ['The first cart arrived this morning! Soon I will have rice, coconuts and fresh pandesal.'] },
+    ],
+  },
+  'mang-tomas': {
+    name: 'Mang Tomas',
+    talks: [
+      { pages: ['Careful out there. If you hear a baby crying in the forest, do not run to it.', 'It could be a Tiyanak. It pretends to be a baby, then it jumps at you. Step aside, then strike.'] },
+      { when: 'won-tikbalang', pages: ['No crying in the forest last night. I finally slept well!'] },
+    ],
+  },
+  totoy: {
+    name: 'Totoy',
+    talks: [
+      { pages: ['My lola says when you are lost, wear your shirt inside out. Then the Tikbalang cannot trick you!'] },
+      { when: 'won-tikbalang', pages: ['You met a real Tikbalang? Was it as tall as a coconut tree?'] },
+    ],
+  },
+};
+
+/** What a place does besides showing text. */
+export type PlaceEffect = 'rest' | 'bless';
+
+export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
+  home: { name: 'Home', effect: 'rest', talks: [{ pages: ['You take a short rest at home. You feel fully healed.'] }] },
+  campfire: { name: 'Campfire', effect: 'rest', talks: [{ pages: ['You warm your hands and rest. You feel fully healed.'] }] },
+  'cave-campfire': { name: 'Campfire', effect: 'rest', talks: [{ pages: ['Someone left this fire burning. You rest and feel fully healed.'] }] },
+  well: { name: 'Well', talks: [{ pages: ['The water is cool and clear. You can see your face in it.'] }] },
+  boat: { name: 'Bangka', talks: [{ pages: ['A small wooden bangka. The sea is too rough for travel today.'] }] },
+  'village-sign': { name: 'Sign', talks: [{ pages: ['EAST: Whispering Forest. Travelers, please be careful.'] }] },
+  'forest-sign': { name: 'Sign', talks: [{ pages: ['WEST: Baryo.  EAST: bridge and cave.', 'Someone wrote below: "Be polite to the mound in the south."'] }] },
+  'cave-sign': { name: 'Old sign', talks: [{ pages: ['The words are faded. You can only read "...paths" and "...lost".'] }] },
+  nuno: {
+    name: 'Nuno sa Punso',
+    effect: 'bless',
+    talks: [
+      { sets: 'nuno-blessing', pages: ['You bow your head and say, "Tabi-tabi po."', 'Two small eyes blink inside the mound. "Hm! A polite one. Take my blessing."', 'You gained one more heart, and you are fully healed.'] },
+      { when: 'nuno-blessing', pages: ['"Tabi-tabi po." The mound hums softly. You are fully healed.'] },
+    ],
+  },
+  'mural-story': { name: 'Mural', talks: [{ pages: ['A tall figure with a horse head leads travelers home by moonlight. It looks kind, not cruel.'] }] },
+  'mural-order': { name: 'Mural', talks: [{ pages: ['Three pictures in a row: BAMBOO, then the MOON, then a MOUNTAIN.', 'Below, old words: "Wake the flames in this order, and the stone will open."'] }] },
+};
+
+export const CHESTS: Record<string, { pages: string[]; gives: string }> = {
+  'moon-chest': { gives: 'moon-key', pages: ['You found the MOON KEY! It is cold, and glows a little.'] },
+};
+
+/** `needs` is the flag that opens the gate. With `key`, having that flag lets you open it by hand. */
+export const GATES: Record<string, { needs: string; key?: string; locked: string; opened: string }> = {
+  'stone-gate': { needs: 'torches-lit', locked: 'Heavy stone bars. There is no keyhole. Something else must open them.', opened: '' },
+  'moon-gate': { needs: 'moon-gate-open', key: 'moon-key', locked: 'A locked gate with a moon-shaped keyhole.', opened: 'The Moon Key turns. The gate slides open.' },
+  'forest-gate': { needs: 'won-tikbalang', locked: 'You feel fresh air behind this gate, but it will not move.', opened: '' },
+};
+
+/** `mark` is the small symbol written above the torch. */
+export const TORCHES: Record<string, { mark: string; order: number }> = {
+  bamboo: { mark: 'BAMBOO', order: 0 },
+  moon: { mark: 'MOON', order: 1 },
+  mountain: { mark: 'MOUNTAIN', order: 2 },
+};
+export const TORCH_TEXT = {
+  wrong: 'A cold wind blows. All the flames go out.',
+  solved: 'The flames burn bright. Somewhere close, stone bars slide open!',
+};
+
+export const EVENTS: Record<string, { name: string; sprite: string; pages: string[] }> = {
+  'tikbalang-sighting': { name: 'Tikbalang', sprite: 'tikbalang', pages: ['...watches you from the rice field.', 'Then it turns, and is gone.'] },
+};
+
+/** Shown after winning these battles. */
+export const AFTER_BATTLE: Record<string, Speaker> = {
+  tikbalang: {
+    name: 'Tikbalang',
+    talks: [{
+      pages: [
+        'Enough... You are strong, and you did not run.',
+        'Greedy men broke my shrine and cut my trees. In my anger, I made everyone lose their way.',
+        'You I will trust. Take this golden hair from my mane. The paths are open again.',
+        'You received a GOLDEN HAIR. The gate to the forest is open. Go tell Aling Rosa!',
+      ],
+    }],
+  },
+};
+
+/** Short hint at the top of the screen. The last goal whose flag is set is shown. */
+export const GOALS: { when?: string; text: string }[] = [
+  { text: 'Talk to Aling Rosa' },
+  { when: 'quest-started', text: 'Find the cave' },
+  { when: 'found-cave', text: 'Explore the cave' },
+  { when: 'torches-lit', text: 'Pass the open stone gate' },
+  { when: 'moon-key', text: 'Use the Moon Key' },
+  { when: 'moon-gate-open', text: 'Face the Tikbalang' },
+  { when: 'won-tikbalang', text: 'Return to Aling Rosa' },
+  { when: 'quest-done', text: '' },
+];

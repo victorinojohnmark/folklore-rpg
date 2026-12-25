@@ -1,29 +1,43 @@
 import * as Phaser from 'phaser';
 import type { Direction } from './movement';
 
-type MoveKeys = Record<
-  'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd',
-  Phaser.Input.Keyboard.Key
->;
+type Key = Phaser.Input.Keyboard.Key;
 
-/** The one place that reads the keyboard: arrow keys and WASD. */
+/** The one place that reads the keyboard. */
 export class InputController {
-  private keys: MoveKeys;
+  private readonly held: Record<'up' | 'down' | 'left' | 'right', Key[]>;
+  private readonly action: Key[];
+  private readonly dodge: Key[];
 
   constructor(scene: Phaser.Scene) {
-    if (!scene.input.keyboard) throw new Error('Keyboard input is not available');
-    this.keys = scene.input.keyboard.addKeys({
-      up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
-      w: 'W', a: 'A', s: 'S', d: 'D',
-    }) as MoveKeys;
+    const keyboard = scene.input.keyboard;
+    if (!keyboard) throw new Error('Keyboard input is not available');
+    const keys = (...names: string[]) => names.map((name) => keyboard.addKey(name));
+    this.held = {
+      up: keys('UP', 'W'), down: keys('DOWN', 'S'), left: keys('LEFT', 'A'), right: keys('RIGHT', 'D'),
+    };
+    this.action = keys('SPACE', 'E', 'J', 'ENTER');
+    this.dodge = keys('SHIFT', 'K');
   }
 
   direction(): Direction {
-    const k = this.keys;
-    const held = (...keys: Phaser.Input.Keyboard.Key[]) => Number(keys.some((key) => key.isDown));
+    const on = (keys: Key[]) => Number(keys.some((key) => key.isDown));
     return {
-      x: held(k.right, k.d) - held(k.left, k.a),
-      y: held(k.down, k.s) - held(k.up, k.w),
+      x: on(this.held.right) - on(this.held.left),
+      y: on(this.held.down) - on(this.held.up),
     };
   }
+  /** Talk, open, attack. True once per press. */
+  actionPressed() {
+    return pressed(this.action);
+  }
+  dodgePressed() {
+    return pressed(this.dodge);
+  }
+  verticalPressed() {
+    return Number(pressed(this.held.down)) - Number(pressed(this.held.up));
+  }
 }
+
+// Checks every key, so no old press is left waiting.
+const pressed = (keys: Key[]) => keys.filter((key) => Phaser.Input.Keyboard.JustDown(key)).length > 0;

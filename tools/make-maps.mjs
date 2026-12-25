@@ -1,0 +1,241 @@
+// Writes the first version of each Tiled map. Run with: npm run maps
+// Existing maps are kept, so work done in Tiled is safe. Use --force to overwrite them.
+import { existsSync, writeFileSync } from 'node:fs';
+import { COLS, ROWS, SOLID, T } from './tiles.mjs';
+
+const force = process.argv.includes('--force');
+
+class MapBuilder {
+  objects = [];
+  constructor(w, h, base) {
+    Object.assign(this, { w, h });
+    const blank = (id = 0) => Array(w * h).fill(id);
+    this.ground = blank(T[base]);
+    this.solid = blank();
+    this.above = blank();
+  }
+  fill(layer, x, y, w, h, name) {
+    for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++)
+      for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) this[layer][j * this.w + i] = name ? T[name] : 0;
+  }
+  put(x, y, name) { this.fill('solid', x, y, 1, 1, name); }
+  isFree(x, y) { return !this.solid[y * this.w + x]; }
+  tree(x, y) { this.put(x, y, 'trunk'); if (y > 0) this.fill('above', x, y - 1, 1, 1, 'leaves'); }
+  bamboo(x, y) { this.put(x, y, 'bamboo'); if (y > 0) this.fill('above', x, y - 1, 1, 1, 'bambooTop'); }
+  palm(x, y) {
+    this.put(x, y, 'palmTrunk');
+    [1, 2, 3].forEach((n, i) => {
+      this.fill('above', x - 1 + i, y - 2, 1, 1, `palm${n}`);
+      this.fill('above', x - 1 + i, y - 1, 1, 1, `palm${n + 3}`);
+    });
+  }
+  /** A bahay kubo. The top roof row is drawn over the player, so you can walk behind it. */
+  hut(x, y, w, doorX) {
+    for (let j = 0; j < 3; j++) {
+      const layer = j ? 'solid' : 'above';
+      this.fill(layer, x, y + j, w, 1, 'roof');
+      this.fill(layer, x, y + j, 1, 1, 'roofL');
+      this.fill(layer, x + w - 1, y + j, 1, 1, 'roofR');
+    }
+    this.fill('solid', x, y + 3, w, 1, 'wall');
+    this.put(x + 1, y + 3, 'window');
+    this.put(x + w - 2, y + 3, 'window');
+    this.put(doorX, y + 3, 'door');
+  }
+  /** Adds an object. x, y, w and h are in tiles; with no size it is a point. */
+  add(type, name, x, y, { w = 0, h = 0, ...props } = {}) {
+    this.objects.push({
+      id: this.objects.length + 1, name, type, ...(w ? {} : { point: true }),
+      x: x * 16, y: y * 16, width: w * 16, height: h * 16, rotation: 0, visible: true,
+      properties: Object.entries(props).map(([key, value]) => ({ name: key, type: typeof value === 'string' ? 'string' : typeof value, value })),
+    });
+  }
+  save(name) {
+    const path = new URL(`../public/assets/maps/${name}.tmj`, import.meta.url);
+    if (existsSync(path) && !force) return console.log(`Kept ${name}`);
+    const { w, h } = this;
+    const layer = (id, key) => ({ id, name: key, type: 'tilelayer', x: 0, y: 0, width: w, height: h, opacity: 1, visible: true, data: this[key] });
+    writeFileSync(path, JSON.stringify({
+      type: 'map', version: '1.10', tiledversion: '1.11.0', orientation: 'orthogonal', renderorder: 'right-down',
+      infinite: false, compressionlevel: -1, width: w, height: h, tilewidth: 16, tileheight: 16,
+      nextlayerid: 5, nextobjectid: this.objects.length + 1,
+      layers: [layer(1, 'ground'), layer(2, 'solid'), layer(3, 'above'),
+        { id: 4, name: 'things', type: 'objectgroup', draworder: 'topdown', x: 0, y: 0, opacity: 1, visible: true, objects: this.objects }],
+      tilesets: [{
+        firstgid: 1, name: 'placeholder', image: '../tiles/placeholder.png', imagewidth: COLS * 16, imageheight: ROWS * 16,
+        tilewidth: 16, tileheight: 16, columns: COLS, tilecount: COLS * ROWS, margin: 0, spacing: 0,
+        tiles: [...SOLID].sort((a, b) => a - b).map((id) => ({ id: id - 1, properties: [{ name: 'collides', type: 'bool', value: true }] })),
+      }],
+    }));
+    console.log(`Wrote ${name}`);
+  }
+}
+
+// ---- Village ----
+{
+  const m = new MapBuilder(48, 36, 'grass');
+  for (let i = 0; i < 48 * 36; i++) if ((i * 7919) % 19 === 0) m.ground[i] = T.flowers;
+  // Sea and dock on the west side.
+  m.fill('ground', 0, 0, 5, 36, 'water');
+  m.fill('ground', 5, 0, 2, 36, 'sand');
+  m.fill('ground', 1, 20, 4, 2, 'dock');
+  m.put(2, 19, 'boatL'); m.put(3, 19, 'boatR'); m.put(1, 23, 'boatL'); m.put(2, 23, 'boatR');
+  // Roads and plaza.
+  m.fill('ground', 5, 20, 43, 2, 'path');
+  m.fill('ground', 20, 17, 8, 8, 'path');
+  m.fill('ground', 13, 14, 2, 6, 'path');
+  m.fill('ground', 38, 16, 2, 4, 'path');
+  m.fill('ground', 23, 25, 2, 6, 'path');
+  // Homes.
+  m.hut(10, 10, 8, 13);
+  m.hut(35, 12, 8, 38);
+  m.hut(20, 7, 7, 23);
+  m.fill('ground', 23, 11, 1, 6, 'path');
+  // Market stall: the seller stands behind the counter.
+  m.fill('solid', 29, 12, 5, 2, 'roof');
+  m.fill('solid', 29, 14, 5, 1, 'awning');
+  m.fill('solid', 29, 15, 5, 1, 'wall');
+  m.fill('ground', 29, 16, 5, 1, 'path');
+  m.put(29, 16, 'pot'); m.put(33, 16, 'pot');
+  m.fill('solid', 29, 17, 5, 1, 'counter');
+  m.put(30, 17, 'goods'); m.put(32, 17, 'goods');
+  // Fields and fences.
+  m.fill('ground', 31, 26, 11, 6, 'rice');
+  m.fill('solid', 31, 32, 11, 1, 'fence');
+  m.fill('solid', 9, 17, 4, 1, 'fence'); m.fill('solid', 15, 17, 4, 1, 'fence');
+  m.put(21, 18, 'well'); m.put(18, 13, 'pot'); m.put(9, 13, 'pot');
+  for (const [x, y] of [[10, 15], [17, 15], [35, 17], [42, 17], [18, 23], [29, 23]]) m.put(x, y, 'bush');
+  for (const [x, y] of [[8, 25], [11, 26], [44, 14], [27, 32]]) m.put(x, y, 'banana');
+  for (const [x, y] of [[8, 8], [7, 16], [8, 30], [15, 28], [29, 9], [45, 24], [18, 33]]) m.palm(x, y);
+  for (let x = 7; x < 48; x++) { m.tree(x, 1); m.tree(x, 35); }
+  for (let y = 2; y < 35; y++) if (y < 19 || y > 22) m.tree(47, y);
+  m.put(45, 19, 'sign');
+  m.add('point', 'spawn', 14, 15.5);
+  m.add('point', 'home', 13.5, 15);
+  m.add('point', 'from-forest', 45.5, 21);
+  m.add('exit', 'to-forest', 47, 20, { w: 1, h: 2, to: 'forest', at: 'from-village' });
+  m.add('npc', 'aling-rosa', 40.8, 16.8);
+  m.add('npc', 'aling-nena', 31.5, 16.95);
+  m.add('npc', 'mang-tomas', 30.5, 27.5);
+  m.add('npc', 'totoy', 25.5, 23.5);
+  m.add('look', 'home', 13.5, 13.7);
+  m.add('look', 'well', 21.5, 18.5);
+  m.add('look', 'village-sign', 45.5, 19.5);
+  m.add('look', 'boat', 3, 19.6);
+  m.save('village');
+}
+
+// ---- Forest ----
+{
+  const m = new MapBuilder(56, 40, 'forest');
+  const roads = [[0, 20, 19, 2], [17, 8, 2, 13], [17, 8, 20, 2], [35, 8, 2, 19], [35, 25, 14, 2], [47, 6, 2, 20]];
+  for (let i = 0; i < 56 * 40; i++) if ((i * 7919) % 11 === 0) m.ground[i] = T.tallGrass;
+  for (const [x, y, w, h] of [[4, 25, 8, 4], [21, 14, 4, 8], [39, 29, 9, 5], [5, 7, 7, 5]]) m.fill('ground', x, y, w, h, 'tallGrass');
+  m.fill('ground', 26, 0, 3, 40, 'water');
+  for (const [x, y, w, h] of roads) m.fill('ground', x, y, w, h, 'path');
+  m.fill('ground', 26, 8, 3, 2, 'bridge');
+  m.fill('ground', 38, 12, 7, 7, 'rice');
+  // Rock face with the cave mouth.
+  m.fill('solid', 41, 0, 15, 3, 'caveTop');
+  m.fill('solid', 41, 3, 15, 3, 'caveWall');
+  m.fill('solid', 47, 4, 2, 2, null);
+  m.fill('ground', 47, 4, 2, 2, 'caveDoor');
+  // Things to keep clear of trees: [x, y, w, h].
+  const clear = [...roads, [25, 0, 5, 40], [37, 11, 9, 9], [41, 0, 15, 9], [9, 31, 7, 6], [43, 9, 5, 4]];
+  const isClear = (x, y) => clear.some(([a, b, w, h]) => x >= a - 1 && x <= a + w && y >= b - 1 && y <= b + h);
+  for (let y = 3; y < 38; y += 3) for (let x = 2; x < 54; x += 3) {
+    const tx = x + ((x * 7 + y * 5) % 2), ty = y + ((x * 3 + y * 11) % 2);
+    if ((x * 13 + y * 7) % 5 === 0 || isClear(tx, ty)) continue;
+    if ((x + y) % 4 === 0) m.bamboo(tx, ty); else m.tree(tx, ty);
+  }
+  for (let x = 0; x < 56; x++) { if (x < 26 || x > 28) { if (x < 41) m.tree(x, 1); m.tree(x, 39); } }
+  for (let y = 2; y < 39; y++) { if (y < 19 || y > 22) m.tree(0, y); if (y > 5) m.tree(55, y); }
+  // Nuno's clearing in the south.
+  m.put(12, 33, 'mound');
+  for (const [x, y] of [[10, 32], [14, 32], [10, 35], [14, 35]]) m.put(x, y, 'bush');
+  m.fill('ground', 11, 34, 3, 2, 'flowers');
+  m.put(45, 9, 'campfire'); m.put(50, 8, 'sign'); m.put(3, 19, 'sign');
+  m.add('point', 'spawn', 2.5, 21);
+  m.add('point', 'from-village', 2.5, 21);
+  m.add('point', 'from-cave', 48, 8);
+  m.add('exit', 'to-village', 0, 20, { w: 1, h: 2, to: 'village', at: 'from-forest' });
+  m.add('exit', 'to-cave', 47, 4, { w: 2, h: 1.5, to: 'cave-entrance', at: 'from-forest' });
+  m.add('look', 'forest-sign', 3.5, 19.5);
+  m.add('look', 'cave-sign', 50.5, 8.5);
+  m.add('look', 'nuno', 12.5, 33.5);
+  m.add('look', 'campfire', 45.5, 9.5);
+  m.add('fight', 'first-fight', 25, 7, { w: 1, h: 4 });
+  m.add('event', 'tikbalang-sighting', 32, 15, { w: 9, h: 1, showX: 41 * 16, showY: 15 * 16 });
+  m.save('forest');
+}
+
+// ---- Dungeon: five rooms, each about one screen ----
+function room(openings) {
+  const m = new MapBuilder(30, 17, 'caveFloor');
+  for (let i = 0; i < 30 * 17; i++) if ((i * 7919) % 17 === 0) m.ground[i] = T.rubble;
+  m.fill('solid', 0, 0, 30, 1, 'caveTop'); m.fill('solid', 0, 1, 30, 1, 'caveWall');
+  m.fill('solid', 0, 16, 30, 1, 'caveTop');
+  m.fill('solid', 0, 0, 1, 17, 'caveTop'); m.fill('solid', 29, 0, 1, 17, 'caveTop');
+  const sides = {
+    north: { hole: [14, 0, 2, 2], exit: [14, 0, 2, 1], point: [15, 3.2] },
+    south: { hole: [14, 16, 2, 1], exit: [14, 16.4, 2, 0.6], point: [15, 14.8] },
+    west: { hole: [0, 8, 1, 2], exit: [0, 8, 0.7, 2], point: [2.2, 9] },
+    east: { hole: [29, 8, 1, 2], exit: [29.3, 8, 0.7, 2], point: [27, 9] },
+  };
+  for (const [side, [to, at]] of Object.entries(openings)) {
+    const { hole, exit, point } = sides[side];
+    m.fill('solid', ...hole, null);
+    m.fill('ground', ...hole, 'path');
+    m.add('exit', side, exit[0], exit[1], { w: exit[2], h: exit[3], to, at });
+    m.add('point', `from-${to}`, ...point);
+  }
+  return m;
+}
+{
+  const m = room({ south: ['forest', 'from-cave'], north: ['cave-hall', 'from-cave-entrance'] });
+  m.put(10, 1, 'mural'); m.put(19, 1, 'mural');
+  m.put(6, 8, 'campfire');
+  for (const [x, y] of [[3, 3], [25, 4], [26, 13], [4, 13]]) m.put(x, y, 'crystal');
+  for (const [x, y] of [[9, 12], [21, 6], [22, 12], [23, 6]]) m.put(x, y, 'rock');
+  m.add('look', 'mural-story', 10.5, 1.6);
+  m.add('look', 'mural-order', 19.5, 1.6);
+  m.add('look', 'cave-campfire', 6.5, 8.5);
+  m.save('cave-entrance');
+}
+{
+  const m = room({
+    south: ['cave-entrance', 'from-cave-hall'], west: ['cave-puzzle', 'from-cave-hall'],
+    east: ['cave-treasure', 'from-cave-hall'], north: ['cave-boss', 'from-cave-hall'],
+  });
+  for (const [x, y] of [[8, 5], [21, 5], [8, 12], [21, 12]]) m.put(x, y, 'rock');
+  for (const [x, y] of [[2, 3], [27, 14]]) m.put(x, y, 'crystal');
+  m.add('fight', 'hall-fight', 8, 7.5, { w: 14, h: 4 });
+  m.add('gate', 'stone-gate', 28, 8, { w: 1, h: 2 });
+  m.add('gate', 'moon-gate', 14, 1, { w: 2, h: 1 });
+  m.save('cave-hall');
+}
+{
+  const m = room({ east: ['cave-hall', 'from-cave-puzzle'] });
+  for (const [x, y] of [[3, 3], [3, 13], [15, 13]]) m.put(x, y, 'crystal');
+  for (const [x, y] of [[11, 8], [18, 5], [18, 12]]) m.put(x, y, 'rock');
+  m.put(7, 1, 'mural'); m.put(14, 1, 'mural'); m.put(21, 1, 'mural');
+  m.add('torch', 'mountain', 7.5, 4.5);
+  m.add('torch', 'bamboo', 14.5, 4.5);
+  m.add('torch', 'moon', 21.5, 4.5);
+  m.save('cave-puzzle');
+}
+{
+  const m = room({ west: ['cave-hall', 'from-cave-treasure'] });
+  for (const [x, y] of [[26, 3], [26, 13], [5, 3], [5, 13], [22, 4], [22, 12]]) m.put(x, y, 'crystal');
+  for (const [x, y] of [[10, 4], [10, 13], [16, 4], [16, 13]]) m.put(x, y, 'rock');
+  m.add('fight', 'treasure-fight', 11, 2, { w: 1, h: 14 });
+  m.add('chest', 'moon-chest', 23.5, 8.5);
+  m.save('cave-treasure');
+}
+{
+  const m = room({ south: ['cave-hall', 'from-cave-boss'], north: ['forest', 'from-cave'] });
+  for (const [x, y] of [[4, 4], [25, 4], [4, 12], [25, 12]]) m.put(x, y, 'crystal');
+  m.add('fight', 'tikbalang', 1, 8, { w: 28, h: 1.5 });
+  m.add('gate', 'forest-gate', 14, 1, { w: 2, h: 1 });
+  m.save('cave-boss');
+}

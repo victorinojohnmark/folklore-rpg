@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "placeholders": "node tools/make-placeholders.mjs"
+    "placeholders": "node tools/make-placeholders.mjs",
+    "maps": "node tools/make-maps.mjs"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "^5.3.1",

@@ -1,0 +1,42 @@
+import type { AreaId } from '../data/areas';
+
+/** Everything that is saved. Health is counted in half hearts. */
+export interface SaveData {
+  version: 1;
+  area: AreaId;
+  /** Where the player's feet are, or null for the area's spawn point. */
+  position: { x: number; y: number } | null;
+  hp: number;
+  maxHp: number;
+  flags: string[];
+}
+
+export const newGame = (): SaveData => ({
+  version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
+});
+
+/** The current game: health, story flags and place. */
+export class GameState {
+  constructor(readonly data: SaveData = newGame()) {}
+
+  has(flag: string) {
+    return this.data.flags.includes(flag);
+  }
+  set(flag: string) {
+    if (!this.has(flag)) this.data.flags.push(flag);
+  }
+  /** Picks the last entry whose flag is set. Entries with no flag always count. */
+  pick<T extends { when?: string }>(entries: T[]): T {
+    return entries.filter((e) => !e.when || this.has(e.when)).at(-1) ?? entries[0];
+  }
+  heal(amount = this.data.maxHp) {
+    this.data.hp = Math.min(this.data.maxHp, this.data.hp + amount);
+  }
+  hurt(amount: number) {
+    this.data.hp = Math.max(0, this.data.hp - amount);
+  }
+  addHeart() {
+    this.data.maxHp += 2;
+    this.heal();
+  }
+}

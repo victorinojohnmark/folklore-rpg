@@ -1,0 +1,64 @@
+import * as Phaser from 'phaser';
+import { GameState } from '../systems/GameState';
+import { InputController } from '../systems/InputController';
+import { load, session } from '../systems/SaveManager';
+import { addPanel, addText } from '../ui/text';
+
+export class MainMenuScene extends Phaser.Scene {
+  private controls!: InputController;
+  private options: { label: string; run: () => void }[] = [];
+  private rows: Phaser.GameObjects.Text[] = [];
+  private selected = 0;
+
+  constructor() {
+    super('MainMenu');
+  }
+
+  create() {
+    this.controls = new InputController(this);
+    const saved = load(localStorage);
+    const start = (state: GameState) => {
+      session.state = state;
+      this.scene.launch('UI');
+      this.scene.start('Exploration');
+    };
+    this.selected = 0;
+    this.options = [{ label: 'New Game', run: () => start(new GameState()) }];
+    if (saved) {
+      this.options.unshift({ label: 'Continue', run: () => start(new GameState(saved)) });
+      // Never erase a save on a single press.
+      this.options[1].run = () => {
+        this.options[1] = { label: 'Erase save and start over?', run: () => start(new GameState()) };
+      };
+    }
+
+    this.drawBackground();
+    this.add.rectangle(0, 0, 480, 270, 0x14141f, 0.45).setOrigin(0);
+    addText(this, 240, 58, 'Filipino Folklore', '#f9dc5c', 24).setOrigin(0.5).setStroke('#2a1d2b', 6);
+    addText(this, 240, 88, 'SURVIVAL RPG', '#ffffff', 16).setOrigin(0.5).setStroke('#2a1d2b', 6);
+    addText(this, 240, 110, '(working title)', '#c9d3ea').setOrigin(0.5);
+
+    addPanel(this, 120, 136, 240, 24 + this.options.length * 18);
+    this.rows = this.options.map((_, i) => addText(this, 136, 150 + i * 18, ''));
+    addText(this, 240, 228, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setOrigin(0.5);
+    addText(this, 240, 246, 'Dodge: Shift    Sound on/off: M', '#c9d3ea').setOrigin(0.5);
+  }
+
+  update() {
+    const count = this.options.length;
+    this.selected = (this.selected + this.controls.verticalPressed() + count) % count;
+    this.rows.forEach((row, i) => {
+      const on = i === this.selected;
+      row.setText(`${on ? '>' : ' '} ${this.options[i].label}`).setColor(on ? '#f9dc5c' : '#ffffff');
+    });
+    if (this.controls.actionPressed()) this.options[this.selected].run();
+  }
+
+  private drawBackground() {
+    const map = this.make.tilemap({ key: 'village' });
+    const tiles = map.addTilesetImage('placeholder', 'tiles')!;
+    for (const name of ['ground', 'solid', 'above']) map.createLayer(name, tiles);
+    // Show the huts and the sea behind the title.
+    for (const layer of this.children.list as Phaser.Tilemaps.TilemapLayer[]) layer.setPosition(-40, -120);
+  }
+}
