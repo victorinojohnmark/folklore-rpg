@@ -16,7 +16,7 @@ import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { addToBag, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
 import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
-import { addAir, addDarkness, addFire, addFog, addGlow, addNightLight, addSky, type Sky } from '../systems/effects';
+import { addAir, addDarkness, addFire, addFog, addGlow, addNightLight, addSky, addSmoke, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { EmberPuzzle } from '../systems/EmberPuzzle';
 import { bagSlots, buyBag, buyCharm, equip, forge, hitsLeft, ownedWeapons, repairAll, repairPrice, useWorkbench, weaponOf, wearCharm } from '../systems/gear';
@@ -214,7 +214,7 @@ export class ExplorationScene extends Phaser.Scene {
     const hasMap = area === 'village' || this.land;
     this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: this.land } : null);
     if (this.regions.length) this.setFog = addFog(this, 0);
-    else if (AREAS[area].fog) addFog(this, this.fogOf(area));
+    else if (AREAS[area].fog) addFog(this, this.fogOf(area), 0xd6cfe2); // gray smoke
     const { haze, fogClears } = AREAS[area];
     if (haze && !(fogClears && state.has(fogClears))) this.add.rectangle(-4, -4, 490, 282, 0x857d92, haze).setOrigin(0).setScrollFactor(0).setDepth(21);
 
@@ -1358,15 +1358,8 @@ export class ExplorationScene extends Phaser.Scene {
       image.setDepth(10 + (y + 14) * 0.001);
       setBody(image, x, y, 16, 16); // the picture is wider than its tile
       if (!smoke) continue;
-      for (const [dx, dy, frame] of [[-5, -7, 11], [6, 5, 10], [4, -12, 11]]) {
-        const puff = this.add.image(x + 8 + dx, y + 8 + dy, 'furniture', frame).setDepth(image.depth + 0.002).setAlpha(0.85);
-        this.tweens.add({ targets: puff, y: puff.y - 4, alpha: 0.55, duration: 1100 + dx * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        image.once('destroy', () => {
-          if (!puff.scene) return;
-          this.tweens.killTweensOf(puff);
-          this.tweens.add({ targets: puff, y: puff.y - 30, alpha: 0, duration: 700, onComplete: () => puff.destroy() });
-        });
-      }
+      const blowAway = addSmoke(this, x + 8, y + 8, image.depth + 0.002);
+      image.setVisible(false).once('destroy', blowAway); // only its body is needed
     }
   }
 

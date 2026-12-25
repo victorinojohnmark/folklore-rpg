@@ -42,33 +42,102 @@ export function addLightTextures(scene: Phaser.Scene) {
   });
 }
 
-/** Slow drifting fog. `amount` goes from 0 to 1. Gives back a function that changes it slowly. */
-export function addFog(scene: Phaser.Scene, amount: number) {
-  const layers: Phaser.GameObjects.TileSprite[] = [];
-  const set = (next: number) => void scene.tweens.add({ targets: layers, alpha: next, duration: 1200 });
-  if (!scene.textures.exists('fog')) {
-    const size = 256;
-    const texture = scene.textures.createCanvas('fog', size, size);
-    if (!texture) return set;
-    const c = texture.getContext();
-    c.fillStyle = 'rgba(170,225,215,0.13)';
-    for (let i = 0; i < 26; i++) {
-      const [x, y, rx, ry] = [(i * 97) % size, (i * 61) % size, 34 + ((i * 13) % 34), 8 + ((i * 7) % 12)];
-      // Draw past each edge too, so the picture repeats without a line.
-      for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
-        c.beginPath();
-        c.ellipse(x + ox, y + oy, rx, ry, 0, 0, Math.PI * 2);
-        c.fill();
-      }
+const FOG = { w: 512, h: 256 };
+/** From thin to thick. Few steps, so the mist looks drawn and not blurred. */
+const FOG_STEPS = [0, 0.07, 0.14, 0.21, 0.28, 0.34];
+/** A small pattern of dots that mixes two steps at their edge, as in old games. */
+const DOTS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** Mist with curls and holes. It repeats on every side without a line. */
+function drawFog(scene: Phaser.Scene, key: string, seed: number) {
+  if (scene.textures.exists(key)) return;
+  const { w, h } = FOG, texture = scene.textures.createCanvas(key, w, h)!;
+  const spot = (x: number, y: number, n: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7 + seed * 19.19) * 43758.5453; return v - Math.floor(v); };
+  /** Soft noise, `across` x `down` spots over the picture. */
+  const noise = (x: number, y: number, across: number, down: number) => {
+    const u = (x / w) * across, v = (y / h) * down, [a, b] = [Math.floor(u), Math.floor(v)];
+    const ease = (t: number) => t * t * (3 - 2 * t), [s, t] = [ease(u - a), ease(v - b)];
+    const at = (i: number, j: number) => spot((((a + i) % across) + across) % across, (((b + j) % down) + down) % down, across);
+    return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t;
+  };
+  const c = texture.getContext(), image = c.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    // Bending the noise with other noise makes curls.
+    const bx = x + (noise(x, y, 6, 5) - 0.5) * 70, by = y + (noise(x + 200, y + 90, 6, 5) - 0.5) * 50;
+    const thick = noise(bx, by, 4, 4) * 0.5 + noise(bx, by, 9, 8) * 0.27 + noise(bx, by, 20, 16) * 0.15 + noise(bx, by, 42, 32) * 0.08;
+    const level = Math.max(0, Math.min(FOG_STEPS.length - 1.001, (thick - 0.36) * 15));
+    const step = Math.floor(level) + (level % 1 > 0.62 + (DOTS[(y % 4) * 4 + (x % 4)] / 16) * 0.38 ? 1 : 0);
+    const k = (y * w + x) * 4;
+    image.data[k] = image.data[k + 1] = image.data[k + 2] = 205 + step * 10; // thick parts catch more light
+    image.data[k + 3] = Math.round(FOG_STEPS[step] * 255);
+  }
+  c.putImageData(image, 0, 0);
+  texture.refresh();
+}
+
+/** Slow drifting mist. `amount` goes from 0 to 1. Gives back a function that changes it slowly. */
+export function addFog(scene: Phaser.Scene, amount: number, color = 0xb4ece0) {
+  const layers = [[0, 22, 9, 1], [1, 23, -6, 1.25]].map(([seed, depth, speed, near]) => {
+    drawFog(scene, `fog${seed}`, seed + 1);
+    const fog = scene.add.tileSprite(-4, -4, 490, 282, `fog${seed}`).setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(amount).setTint(color);
+    return { fog, speed, near };
+  });
+  // It hangs in the world and does not follow the player. The upper layer passes a little faster, as if closer.
+  const move = () => {
+    const { scrollX, scrollY } = scene.cameras.main, time = scene.time.now / 1000;
+    for (const { fog, speed, near } of layers) fog.setTilePosition(Math.round(scrollX * near + time * speed), Math.round(scrollY * near + Math.sin(time * 0.2) * 5));
+  };
+  move();
+  scene.events.on('prerender', move);
+  scene.events.once('shutdown', () => scene.events.off('prerender', move));
+  return (next: number) => void scene.tweens.add({ targets: layers.map(({ fog }) => fog), alpha: next, duration: 1200 });
+}
+
+const SMOKE = { size: 44, shapes: 4 };
+/** From the dark underside to the light top. */
+const SMOKE_COLORS = [[96, 88, 116], [130, 122, 150], [168, 160, 184], [204, 198, 214], [232, 228, 236]];
+
+/** Torn, curling puffs of smoke, each one different. */
+function drawSmoke(scene: Phaser.Scene) {
+  if (scene.textures.exists('smoke')) return;
+  const { size, shapes } = SMOKE, texture = scene.textures.createCanvas('smoke', size * shapes, size)!, c = texture.getContext(), image = c.createImageData(size * shapes, size);
+  const spot = (x: number, y: number, n: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const noise = (x: number, y: number, n: number) => {
+    const [a, b] = [Math.floor(x), Math.floor(y)], ease = (t: number) => t * t * (3 - 2 * t), [s, t] = [ease(x - a), ease(y - b)];
+    return (spot(a, b, n) * (1 - s) + spot(a + 1, b, n) * s) * (1 - t) + (spot(a, b + 1, n) * (1 - s) + spot(a + 1, b + 1, n) * s) * t;
+  };
+  for (let n = 0; n < shapes; n++) {
+    const thick = (x: number, y: number) => {
+      const bx = x + (noise(x / 9, y / 9, n + 9) - 0.5) * 13, by = y + (noise(x / 9 + 40, y / 9, n + 9) - 0.5) * 13;
+      const far = Math.hypot((bx - size / 2) / (size * 0.44), (by - size / 2) / (size * 0.4));
+      return 1 - far + (noise(bx / 8, by / 8, n) - 0.5) * 0.75 + (noise(bx / 3.5, by / 3.5, n + 5) - 0.5) * 0.3;
+    };
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const here = thick(x, y) + (DOTS[(y % 4) * 4 + (x % 4)] / 16 - 0.5) * 0.06;
+      if (here < 0.08) continue;
+      const lit = (thick(x + 2, y + 3) - thick(x - 2, y - 3)) * 2.6 + 2.3 - (y / size - 0.5) * 1.4;
+      const [r, g, b] = SMOKE_COLORS[Math.max(0, Math.min(4, Math.round(lit)))];
+      image.data.set([r, g, b, here < 0.18 ? 70 : here < 0.3 ? 140 : 215], (y * size * shapes + n * size + x) * 4);
     }
-    texture.refresh();
   }
-  for (const [speed, depth] of [[9000, 22], [14000, 23]]) {
-    const fog = scene.add.tileSprite(-4, -4, 490, 282, 'fog').setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(amount);
-    layers.push(fog);
-    scene.tweens.add({ targets: fog, tilePositionX: depth === 22 ? 256 : -256, duration: speed * 2, repeat: -1 });
-  }
-  return set;
+  c.putImageData(image, 0, 0);
+  texture.refresh();
+  for (let n = 0; n < shapes; n++) texture.add(n, 0, n * size, 0, size, size);
+}
+
+/** Thick smoke over one tile, always moving. Call the result to blow it away. */
+export function addSmoke(scene: Phaser.Scene, x: number, y: number, depth: number) {
+  drawSmoke(scene);
+  const puffs = [[-4, 3, 0], [5, 1, 1], [-3, -8, 2], [4, -13, 3]].map(([dx, dy, shape], i) => {
+    const puff = scene.add.image(x + dx, y + dy, 'smoke', (shape + ((x + y) >> 4)) % SMOKE.shapes).setDepth(depth + i * 0.0001).setAlpha(0.95).setFlipX((x >> 4) % 2 === 0);
+    scene.tweens.add({ targets: puff, x: puff.x + (i % 2 ? 4 : -4), y: puff.y - 5, alpha: 0.7, duration: 1700 + i * 320, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    return puff;
+  });
+  return () => puffs.forEach((puff, i) => {
+    if (!puff.scene) return;
+    scene.tweens.killTweensOf(puff);
+    scene.tweens.add({ targets: puff, x: puff.x + (i % 2 ? 22 : -22), y: puff.y - 34, scale: 1.5, alpha: 0, duration: 700 + i * 90, onComplete: () => puff.destroy() });
+  });
 }
 
 export function addGlow(scene: Phaser.Scene, x: number, y: number, strength = 1, scale = 1) {
