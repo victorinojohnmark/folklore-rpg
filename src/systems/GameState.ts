@@ -1,5 +1,7 @@
 import type { AreaId } from '../data/areas';
+import type { WeaponId } from '../data/weapons';
 import type { Items } from './bag';
+import type { OwnedWeapons } from './gear';
 
 /** Everything that is saved. Health is counted in half hearts. */
 export interface SaveData {
@@ -17,11 +19,15 @@ export interface SaveData {
   picked: string[];
   /** Double sword power in the next fight. */
   strong: boolean;
+  coins: number;
+  weapon: WeaponId;
+  weapons: OwnedWeapons;
 }
 
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
   bag: {}, storage: {}, picked: [], strong: false,
+  coins: 0, weapon: 'sword', weapons: {},
 });
 
 /** The current game: health, story flags and place. */

@@ -188,7 +188,7 @@ thing(11, (r, c) => { for (let i = 0; i < 4; i++) c.line(3 + i * 2, 13 - i, 6 + 
 things.save(out('sprites/things.png'));
 
 // ---- Items (16x16 frames in one row, same order as src/data/items.ts) ----
-const items = canvas(16 * 8, 16);
+const items = canvas(16 * 13, 16);
 const item = (i, draw) => { const c = items.cell(i * 16, 0, 16, 16); draw(c.rect, c); c.outline('2a1d2b'); };
 const bowl = (r, c, soup) => { c.oval(7.5, 9, 6.5, 5, 'a8502f'); c.oval(7.5, 7, 6.5, 3, 'cf7245'); c.oval(7.5, 7, 5, 2, soup); r(5, 13, 6, 1, '7d3820'); };
 item(0, (r, c) => { c.line(3, 11, 10, 3, 3, '7fae3f'); c.line(3, 11, 10, 3, 1, 'b4d466'); r(6, 8, 3, 1, '4f7a2c'); });
@@ -199,6 +199,11 @@ item(4, (r, c) => { for (const x of [4, 7, 10]) { r(x, 5, 1, 9, '8fbf3f'); c.ova
 item(5, (r, c) => { c.oval(7.5, 9, 6.5, 4.5, 'c98a45'); c.oval(7, 7.5, 5, 2.5, 'e8bd6d'); r(4, 8, 8, 1, 'a87332'); });
 item(6, (r, c) => { bowl(r, c, 'e0b45a'); r(4, 6, 2, 2, '3f9a48'); r(9, 6, 2, 1, 'e8505b'); r(7, 7, 2, 1, '6fc05a'); });
 item(7, (r, c) => { c.line(2, 11, 8, 4, 3, '7a4aa0'); c.line(6, 12, 12, 5, 3, '9a62c4'); r(6, 6, 2, 2, 'fff6e0'); r(10, 7, 2, 2, 'fff6e0'); });
+item(8, (r, c) => { c.oval(7.5, 9, 6.5, 5, '6d7480'); c.oval(6, 7, 4, 3, '9aa2b1'); r(9, 9, 3, 2, 'cf7245'); r(5, 10, 2, 2, 'cf7245'); });
+item(9, (r, c) => { c.line(5, 10, 12, 3, 2, 'd5dce8'); c.line(3, 8, 7, 12, 2, 'f2b63d'); c.line(2, 13, 4, 11, 2, '6b4426'); });
+item(10, (r, c) => { c.line(2, 13, 10, 5, 2, 'b4d466'); c.line(10, 5, 13, 2, 3, 'f3ead6'); r(8, 6, 3, 2, 'd8393f'); });
+item(11, (r, c) => { c.line(6, 9, 11, 3, 4, 'aeb8c8'); c.line(8, 9, 13, 4, 2, 'eef3fa'); c.line(2, 13, 5, 10, 3, '6b4426'); });
+item(12, (r, c) => { c.oval(7.5, 8, 5, 5.5, 'f2b63d'); c.oval(7, 7.5, 3, 3.5, 'f9dc5c'); r(7, 6, 1, 4, 'b9743a'); });
 items.save(out('sprites/items.png'));
 
 // ---- Sword slash (32x32, pointing right) ----

@@ -5,11 +5,14 @@ import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
   AFTER_BATTLE, CHESTS, EVENTS, FIRE_USED, GATES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
 } from '../data/text';
+import { PRICES, sellPrice } from '../data/shop';
+import { WEAPONS, type WeaponId } from '../data/weapons';
 import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
-import { addToBag, BAG_SLOTS, cook, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
+import { addToBag, BAG_SLOTS, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
 import { EncounterTracker } from '../systems/EncounterTracker';
+import { equip, hitsLeft, useWorkbench } from '../systems/gear';
 import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import type { Direction } from '../systems/movement';
@@ -129,6 +132,7 @@ export class ExplorationScene extends Phaser.Scene {
       this.ui.say('Home', ['You wake up at home. Someone carried you back.', 'You feel rested, and you still have everything you found.']);
     } else {
       this.ui.showAreaName(AREAS[area].title);
+      this.warnAboutWeapon(at);
     }
     if (area === 'cave-entrance') state.set('found-cave');
     this.saveNow();
@@ -209,6 +213,7 @@ export class ExplorationScene extends Phaser.Scene {
         if (talk.sets === 'quest-done') audio.sfx.find();
         if (talk.sets) session.state.set(talk.sets);
         this.saveNow();
+        if (speaker.shop) this.openShop();
       },
     });
   }
@@ -290,11 +295,91 @@ export class ExplorationScene extends Phaser.Scene {
 
   private openBag() {
     const { data } = session.state;
-    const title = () => `Bag  ${slotsUsed(data.bag)}/${BAG_SLOTS} slots`;
-    this.ui.openMenu(title(), () => entries(data.bag).map(([id, count]): MenuItem => ({
-      label: `${ITEMS[id].name} x${count}`, icon: ITEMS[id].icon, about: ITEMS[id].about,
-      run: () => this.eat(id),
-    })));
+    this.ui.openMenu(() => `Bag  ${slotsUsed(data.bag)}/${BAG_SLOTS} slots`, () => [
+      ...(['sword', ...Object.keys(data.weapons)] as WeaponId[]).map((id): MenuItem => {
+        const { name, icon, about, durability } = WEAPONS[id];
+        const left = hitsLeft(data, id);
+        const condition = !durability ? '' : left ? ` ${Math.ceil((left / durability) * 100)}%` : ' (broken)';
+        return {
+          label: `${name}${condition}${data.weapon === id ? ' - in use' : ''}`, icon,
+          about: left ? about : 'Broken. Repair it at the workbench in your home.',
+          run: () => {
+            if (equip(data, id)) audio.sfx.swing();
+            else audio.sfx.wrong();
+          },
+        };
+      }),
+      ...entries(data.bag).map(([id, count]): MenuItem => ({
+        label: `${ITEMS[id].name} x${count}`, icon: ITEMS[id].icon, about: ITEMS[id].about,
+        run: () => this.eat(id),
+      })),
+    ]);
+  }
+
+  /** Reminds the player before a dungeon trip. */
+  private warnAboutWeapon(at?: string) {
+    const { data } = session.state;
+    const { durability, name } = WEAPONS[data.weapon];
+    if (at !== 'from-forest' || !AREAS[data.area].dungeon || !durability) return;
+    if (hitsLeft(data, data.weapon) > durability / 4) return;
+    this.ui.say(name, ['Your weapon is almost broken. You can repair it at home before going deeper.']);
+  }
+
+  private needsText(needs: Partial<Record<ItemId, number>>) {
+    const { bag, storage } = session.state.data;
+    return entries(needs).map(([id, need]) => `${ITEMS[id].name} ${countOf(id, bag, storage)}/${need}`).join(', ');
+  }
+
+  private openWorkbench() {
+    const { data } = session.state;
+    const ids = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => WEAPONS[id].craft);
+    this.ui.openMenu('Workbench', () => ids.map((id): MenuItem => {
+      const { name, icon, about, durability, craft, repair } = WEAPONS[id];
+      const owned = data.weapons[id] !== undefined;
+      const perfect = data.weapons[id] === durability;
+      return {
+        label: `${perfect ? 'Ready:' : owned ? 'Repair' : 'Make'} ${name}`, icon,
+        about: `${perfect ? 'In perfect condition.' : this.needsText((owned ? repair : craft)!)}\n${about}`,
+        run: () => {
+          const result = useWorkbench(data, id);
+          if (result === 'made' || result === 'repaired') {
+            audio.sfx.find();
+            this.saveNow();
+          } else if (result === 'missing') {
+            audio.sfx.wrong();
+          }
+        },
+      };
+    }));
+  }
+
+  private openShop() {
+    const { data } = session.state;
+    const trade = (ok: boolean) => {
+      if (!ok) return audio.sfx.wrong();
+      audio.sfx.pick();
+      this.saveNow();
+    };
+    const sell = () => this.ui.openMenu(() => `Sell  (${data.coins} coins)`, () =>
+      entries(data.bag).filter(([id]) => PRICES[id]).map(([id, count]) => ({
+        label: `${ITEMS[id].name} x${count}: +${sellPrice(id)}`, icon: ITEMS[id].icon, about: 'Sell one.',
+        run: () => {
+          takeOne(data.bag, id);
+          data.coins += sellPrice(id);
+          trade(true);
+        },
+      })));
+    this.ui.openMenu(() => `Aling Nena's store  (${data.coins} coins)`, () => [
+      { label: 'Sell materials', about: 'Aling Nena pays half the normal price.', run: sell },
+      ...entries(PRICES).map(([id, price]): MenuItem => ({
+        label: `${ITEMS[id].name}: ${price}`, icon: ITEMS[id].icon, about: `${ITEMS[id].about}\nYou have ${countOf(id, data.bag, data.storage)}.`,
+        run: () => {
+          const ok = data.coins >= price && addToBag(data.bag, id);
+          if (ok) data.coins -= price;
+          trade(ok);
+        },
+      })),
+    ]);
   }
 
   private eat(id: ItemId) {
@@ -325,6 +410,7 @@ export class ExplorationScene extends Phaser.Scene {
           this.talk(PLACES.home);
         },
       },
+      { label: 'Workbench', about: 'Make and repair weapons.', run: () => this.openWorkbench() },
       { label: 'Cook', about: 'Make food for the cave.', run: () => this.openCooking() },
       {
         label: 'Store materials', about: 'Frees your bag. You can still cook with stored materials.',
@@ -342,10 +428,8 @@ export class ExplorationScene extends Phaser.Scene {
     const { bag, storage } = session.state.data;
     this.ui.openMenu('Cook', () => RECIPES.map((recipe): MenuItem => {
       const food = ITEMS[recipe.makes];
-      const needs = entries(recipe.needs)
-        .map(([id, need]) => `${ITEMS[id].name} ${(bag[id] ?? 0) + (storage[id] ?? 0)}/${need}`).join(', ');
       return {
-        label: `${food.name} (have ${bag[recipe.makes] ?? 0})`, icon: food.icon, about: `${needs}\n${food.about}`,
+        label: `${food.name} (have ${bag[recipe.makes] ?? 0})`, icon: food.icon, about: `${this.needsText(recipe.needs)}\n${food.about}`,
         run: () => {
           const result = cook(recipe, bag, storage);
           if (result === 'cooked') {

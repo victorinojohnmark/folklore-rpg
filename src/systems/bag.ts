@@ -42,13 +42,22 @@ export function storeMaterials(bag: Items, storage: Items): number {
   return moved;
 }
 
-/** Uses materials from storage first, then the bag. Changes nothing unless it works. */
+export const countOf = (id: ItemId, bag: Items, storage: Items) => (bag[id] ?? 0) + (storage[id] ?? 0);
+
+/** Takes materials from storage first, then the bag. Changes nothing if any are missing. */
+export function pay(needs: Items, bag: Items, storage: Items): boolean {
+  if (entries(needs).some(([id, need]) => countOf(id, bag, storage) < need)) return false;
+  for (const [id, need] of entries(needs)) {
+    for (let i = 0; i < need; i++) if (!takeOne(storage, id)) takeOne(bag, id);
+  }
+  return true;
+}
+
+/** Changes nothing unless it works. */
 export function cook(recipe: Recipe, bag: Items, storage: Items): 'cooked' | 'missing' | 'full' {
   const newBag = { ...bag };
   const newStorage = { ...storage };
-  for (const [id, need] of entries(recipe.needs)) {
-    for (let i = 0; i < need; i++) if (!takeOne(newStorage, id) && !takeOne(newBag, id)) return 'missing';
-  }
+  if (!pay(recipe.needs, newBag, newStorage)) return 'missing';
   if (!addToBag(newBag, recipe.makes)) return 'full';
   replace(bag, newBag);
   replace(storage, newStorage);

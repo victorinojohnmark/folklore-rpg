@@ -1,5 +1,5 @@
 export type ItemId =
-  | 'bamboo' | 'coconut' | 'herbs' | 'tamarind' | 'rice'
+  | 'bamboo' | 'coconut' | 'herbs' | 'tamarind' | 'rice' | 'iron'
   | 'pandesal' | 'sinigang' | 'puto-bumbong';
 
 export interface ItemConfig {
@@ -22,6 +22,7 @@ export const ITEMS: Record<ItemId, ItemConfig> = {
   herbs: { name: 'Herbs', icon: 2, about: 'Green leaves for soup.' },
   tamarind: { name: 'Tamarind', icon: 3, about: 'Sampalok. Very sour!' },
   rice: { name: 'Rice', icon: 4, about: 'A handful of fresh grains.' },
+  iron: { name: 'Iron Ore', icon: 8, about: 'Heavy stone from the cave. Good for blades.' },
   pandesal: { name: 'Pandesal', icon: 5, about: 'Soft bread. Heals 1 heart.', food: { heal: 2 } },
   sinigang: { name: 'Sinigang', icon: 6, about: 'Warm sour soup. Heals 3 hearts.', food: { heal: 6 } },
   'puto-bumbong': {

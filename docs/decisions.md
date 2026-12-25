@@ -19,3 +19,13 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Cave puzzle: light three torches in the order shown on a mural. A mistake only puts them out.
 - No stamina yet: the dodge has a short wait instead.
 - Music and sounds are placeholders made by code (`src/data/music.ts`), not audio files.
+
+## Food, gear and money
+
+- Food is only eaten in the cave. There is no hunger damage. Aling Nena gives free pandesal to a player who has none.
+- The campfire inside the cave heals once per trip, so food matters. Other campfires always heal.
+- Plants and ore grow back when the player returns to the village.
+- Bag: 6 slots, 5 of an item per slot. Home storage has no limit, and cooking and crafting can use it.
+- Weapons lose durability only when they hit. Broken ones are kept and can be repaired. The Old Sword never breaks.
+- Shop: selling pays half the buying price.
+- Saves are in the browser (localStorage). No database.

@@ -12,6 +12,8 @@ export interface Speaker {
   talks: Talk[];
   /** Given for free whenever the player has none in the bag, so there is always some food. */
   gift?: { item: ItemId; page: string };
+  /** Opens the shop after talking. */
+  shop?: boolean;
 }
 
 /** Keep each page under 150 characters, so it fits the dialogue box. */
@@ -51,10 +53,11 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   'aling-nena': {
     name: 'Aling Nena',
+    shop: true,
     gift: { item: 'pandesal', page: 'Here, take this pandesal for the road. Come back if you run out!' },
     talks: [
-      { pages: ['Welcome, suki! My shelves are almost empty. The carts cannot get through the forest.', 'Come back when the roads are safe. I will cook something good.'] },
-      { when: 'won-tikbalang', pages: ['The first cart arrived this morning! Soon I will have rice, coconuts and fresh pandesal.'] },
+      { pages: ['Welcome, suki! The carts cannot get through the forest, so I only have a few things. I buy materials too.'] },
+      { when: 'won-tikbalang', pages: ['The first cart arrived this morning! What do you need today, suki?'] },
     ],
   },
   'mang-tomas': {

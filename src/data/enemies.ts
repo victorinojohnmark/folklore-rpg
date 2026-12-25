@@ -16,6 +16,8 @@ export interface EnemyConfig extends AttackConfig {
   hp: number;
   /** In half hearts. */
   damage: number;
+  /** Dropped when it is driven away. */
+  coins: number;
   /** Size of its body, in pixels from the middle. */
   radius: number;
   /** circle: flies around you. lure: sits and waits. stalk: walks toward you. */
@@ -28,17 +30,17 @@ export interface EnemyConfig extends AttackConfig {
 
 export const ENEMIES: Record<string, EnemyConfig> = {
   aswang: {
-    name: 'Aswang', sprite: 'aswang', hp: 3, damage: 1, radius: 10,
+    name: 'Aswang', sprite: 'aswang', hp: 3, damage: 1, coins: 4, radius: 10,
     approach: 'circle', speed: 65, approachMs: 1300,
     windupMs: 600, dashSpeed: 230, dashMs: 650, dashes: 1, tiredMs: 1000,
   },
   tiyanak: {
-    name: 'Tiyanak', sprite: 'tiyanak', hp: 4, damage: 2, radius: 10,
+    name: 'Tiyanak', sprite: 'tiyanak', hp: 4, damage: 2, coins: 6, radius: 10,
     approach: 'lure', speed: 0, approachMs: 500,
     windupMs: 450, dashSpeed: 260, dashMs: 330, dashes: 2, tiredMs: 1300,
   },
   tikbalang: {
-    name: 'Tikbalang', sprite: 'tikbalang', hp: 16, damage: 2, radius: 18,
+    name: 'Tikbalang', sprite: 'tikbalang', hp: 16, damage: 2, coins: 30, radius: 18,
     approach: 'stalk', speed: 35, approachMs: 1300,
     windupMs: 800, dashSpeed: 290, dashMs: 1500, dashes: 1, tiredMs: 1700,
     enraged: { speed: 50, windupMs: 600, dashes: 2, rocks: 4 },

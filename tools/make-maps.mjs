@@ -213,6 +213,7 @@ function room(openings) {
   m.add('look', 'mural-story', 10.5, 1.6);
   m.add('look', 'mural-order', 19.5, 1.6);
   m.add('look', 'cave-campfire', 6.5, 8.5);
+  m.add('gather', 'iron', 24.5, 11.5); m.add('gather', 'iron', 3.5, 5.5);
   m.save('cave-entrance');
 }
 {
@@ -235,6 +236,7 @@ function room(openings) {
   m.add('torch', 'mountain', 7.5, 4.5);
   m.add('torch', 'bamboo', 14.5, 4.5);
   m.add('torch', 'moon', 21.5, 4.5);
+  m.add('gather', 'iron', 6.5, 12.5); m.add('gather', 'iron', 21.5, 13.5);
   m.save('cave-puzzle');
 }
 {
@@ -243,6 +245,7 @@ function room(openings) {
   for (const [x, y] of [[10, 4], [10, 13], [16, 4], [16, 13]]) m.put(x, y, 'rock');
   m.add('fight', 'treasure-fight', 11, 2, { w: 1, h: 14 });
   m.add('chest', 'moon-chest', 23.5, 8.5);
+  m.add('gather', 'iron', 24.5, 13.5); m.add('gather', 'iron', 24.5, 3.5);
   m.save('cave-treasure');
 }
 {

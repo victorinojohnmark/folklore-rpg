@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { GOALS } from '../data/text';
+import { WEAPONS } from '../data/weapons';
 import { audio } from '../systems/audio';
 import { DialogueSession } from '../systems/DialogueSession';
+import { hitsLeft } from '../systems/gear';
 import { session } from '../systems/SaveManager';
 import { addPanel, addText } from '../ui/text';
 
@@ -12,12 +14,15 @@ export interface MenuItem {
   icon?: number;
   run: () => void;
 }
-const MENU = { x: 100, y: 34, w: 280, row: 18 };
+const MENU = { x: 70, y: 34, w: 340, row: 18 };
 const BOX = { x: 8, y: 190, w: 464, h: 72 };
 
 /** Drawn on top of the other scenes: hearts, goal, area name and dialogue. */
 export class UIScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
+  private coins!: Phaser.GameObjects.Text;
+  private weapon!: Phaser.GameObjects.Image;
+  private wearBar!: Phaser.GameObjects.Graphics;
   private goal!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
   private box!: Phaser.GameObjects.Container;
@@ -27,7 +32,7 @@ export class UIScene extends Phaser.Scene {
   private portrait!: Phaser.GameObjects.Sprite;
   private dialogue: DialogueSession | null = null;
   private onDone?: () => void;
-  private menu: { title: string; items: () => MenuItem[]; selected: number } | null = null;
+  private menu: { title: string | (() => string); items: () => MenuItem[]; selected: number } | null = null;
   private menuParts!: Phaser.GameObjects.Container;
 
   constructor() {
@@ -39,6 +44,10 @@ export class UIScene extends Phaser.Scene {
     this.dialogue = null;
     this.menu = null;
     this.menuParts = this.add.container(0, 0);
+    this.add.image(14, 30, 'items', 12);
+    this.coins = addText(this, 25, 26, '').setStroke('#14141f', 4);
+    this.weapon = this.add.image(72, 30, 'items', 9);
+    this.wearBar = this.add.graphics();
     this.goal = addText(this, 472, 8, '', '#f9dc5c').setOrigin(1, 0).setStroke('#14141f', 4);
     this.banner = addText(this, 240, 48, '', '#ffffff', 16).setOrigin(0.5).setStroke('#14141f', 6).setAlpha(0);
 
@@ -54,6 +63,7 @@ export class UIScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     this.drawHearts();
+    this.drawGear();
     this.goal.setText(session.state.pick(GOALS).text);
     if (!this.dialogue) return;
     this.dialogue.update(delta);
@@ -95,7 +105,9 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** Opens a list. `items` is asked again after every choice, so the numbers stay correct. */
-  openMenu(title: string, items: () => MenuItem[]) {
+  openMenu(title: string | (() => string), items: () => MenuItem[]) {
+    this.tweens.killTweensOf(this.banner);
+    this.banner.setAlpha(0);
     this.menu = { title, items, selected: 0 };
     this.drawMenu();
   }
@@ -125,9 +137,10 @@ export class UIScene extends Phaser.Scene {
     const items = this.menu.items();
     this.menu.selected = Math.max(0, Math.min(this.menu.selected, items.length - 1));
     const { x, y, w, row } = MENU;
-    const h = 72 + Math.max(1, items.length) * row;
+    const h = 88 + Math.max(1, items.length) * row;
     const left = x + 12;
-    this.menuParts.add([addPanel(this, x, y, w, h), addText(this, left, y + 10, this.menu.title, '#f9dc5c')]);
+    const title = typeof this.menu.title === 'string' ? this.menu.title : this.menu.title();
+    this.menuParts.add([addPanel(this, x, y, w, h), addText(this, left, y + 10, title, '#f9dc5c')]);
     items.forEach((item, i) => {
       const on = i === this.menu!.selected;
       const top = y + 28 + i * row;
@@ -136,13 +149,25 @@ export class UIScene extends Phaser.Scene {
       this.menuParts.add(addText(this, left + (item.icon === undefined ? 14 : 36), top + 4, item.label, on ? '#f9dc5c' : '#ffffff'));
     });
     const about = items[this.menu.selected]?.about ?? 'Nothing here yet.';
-    this.menuParts.add(addText(this, left, y + h - 38, about, '#c9d3ea').setWordWrapWidth(w - 24));
+    this.menuParts.add(addText(this, left, y + h - 52, about, '#c9d3ea').setWordWrapWidth(w - 24));
   }
 
   showAreaName(title: string) {
     this.tweens.killTweensOf(this.banner);
     this.banner.setText(title).setAlpha(0);
     this.tweens.add({ targets: this.banner, alpha: 1, duration: 300, hold: 1500, yoyo: true });
+  }
+
+  private drawGear() {
+    const { data } = session.state;
+    const { icon, durability } = WEAPONS[data.weapon];
+    this.coins.setText(String(data.coins));
+    this.weapon.setFrame(icon);
+    this.wearBar.clear();
+    if (!durability) return;
+    const part = hitsLeft(data, data.weapon) / durability;
+    this.wearBar.fillStyle(0x14141f).fillRect(83, 28, 26, 5);
+    this.wearBar.fillStyle(part > 0.25 ? 0x7dbb58 : 0xe8505b).fillRect(84, 29, Math.ceil(24 * part), 3);
   }
 
   private drawHearts() {

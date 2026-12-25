@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
+import { WEAPONS } from '../data/weapons';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
+import { wear } from '../systems/gear';
 import { InputController } from '../systems/InputController';
 import { velocityFor, type Direction, type Facing } from '../systems/movement';
 import { session } from '../systems/SaveManager';
@@ -19,7 +21,7 @@ const ARENA = new Phaser.Geom.Rectangle(32, 48, 416, 190);
 const STRONG_COLOR = 0xf9dc5c;
 const EXIT = { left: 208, right: 272 };
 const RUN_SPEED = 95;
-const SWING = { ms: 150, cooldown: 340, reach: 20, radius: 19, bufferMs: 160 };
+const SWING = { ms: 150, bufferMs: 160 };
 const DODGE = { ms: 260, cooldown: 620, speed: 240 };
 const SAFE_AFTER_HIT_MS = 1000;
 const ROCK_FALL_MS = 850;
@@ -106,6 +108,10 @@ export class BattleScene extends Phaser.Scene {
     return this.now < this.dodgeAt + DODGE.ms;
   }
 
+  private get weapon() {
+    return WEAPONS[session.state.data.weapon];
+  }
+
   private updatePlayer(action: boolean, dodge: boolean) {
     const direction = this.controls.direction();
     if (dodge && this.now >= this.dodgeAt + DODGE.cooldown) {
@@ -123,7 +129,7 @@ export class BattleScene extends Phaser.Scene {
       this.player.setVelocity(v.x, v.y);
     } else {
       // A press slightly too early still counts.
-      if (this.now - this.wantSwingAt < SWING.bufferMs && this.now >= this.swingAt + SWING.cooldown) this.startSwing();
+      if (this.now - this.wantSwingAt < SWING.bufferMs && this.now >= this.swingAt + this.weapon.cooldownMs) this.startSwing();
       const facing = this.player.facing;
       this.player.move(direction, swinging ? RUN_SPEED * 0.4 : RUN_SPEED);
       if (swinging) this.player.facing = facing;
@@ -142,19 +148,24 @@ export class BattleScene extends Phaser.Scene {
   private updateSwing(active: boolean) {
     this.slash.setVisible(active);
     if (!active) return;
+    const { reach, radius, damage } = this.weapon;
     const rad = Phaser.Math.DegToRad(ANGLE[this.player.facing]);
-    const x = this.player.x + Math.cos(rad) * SWING.reach;
-    const y = this.player.y + 4 + Math.sin(rad) * SWING.reach;
-    this.slash.setPosition(x, y).setAngle(ANGLE[this.player.facing]);
+    const x = this.player.x + Math.cos(rad) * reach;
+    const y = this.player.y + 4 + Math.sin(rad) * reach;
+    this.slash.setPosition(x, y).setAngle(ANGLE[this.player.facing]).setScale(reach / 20, radius / 19);
     for (const enemy of this.enemies) {
       if (this.hitThisSwing.has(enemy)) continue;
-      if (Math.hypot(enemy.x - x, enemy.y - y) > SWING.radius + enemy.config.radius) continue;
+      if (Math.hypot(enemy.x - x, enemy.y - y) > radius + enemy.config.radius) continue;
       this.hitThisSwing.add(enemy);
-      if (!enemy.takeHit(this.player, session.state.data.strong ? 2 : 1)) {
+      if (!enemy.takeHit(this.player, session.state.data.strong ? damage * 2 : damage)) {
         audio.sfx.block();
         continue;
       }
       audio.sfx.hit();
+      if (wear(session.state.data)) {
+        audio.sfx.wrong();
+        this.ui.showAreaName('Your weapon broke!');
+      }
       if (enemy.hp <= 0) this.driveAway(enemy);
     }
   }
@@ -284,10 +295,12 @@ export class BattleScene extends Phaser.Scene {
     this.marks.clear();
     for (const enemy of this.enemies) enemy.setVelocity(0, 0);
     if (outcome === 'win') {
+      const coins = this.config.enemies.reduce((sum, id) => sum + ENEMIES[id].coins, 0);
+      session.state.data.coins += coins;
       session.state.heal(2);
       audio.music('');
       audio.sfx.win();
-      this.ui.showAreaName('Victory!');
+      this.ui.showAreaName(`Victory! +${coins} coins`);
     } else if (outcome === 'faint') {
       audio.music('');
       audio.sfx.faint();
