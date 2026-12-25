@@ -1,11 +1,10 @@
-// Trees, plants and the engkanto's world, in the style of docs/concept.png.
+// Small ground plants and the engkanto's world.
 // Sizes are twice the size used in the game.
 import { canvas, seeded } from './canvas.mjs';
 
 const INK = '1a1420';
 const LEAF = ['123421', '1d5130', '2f7434', '4c9a3a', '78bf45', 'b4e063'];
 const DEEP = ['0e2a26', '15423a', '1f5e42', '34804a', '56a251', '8fca62'];
-const SWAMP = ['0b2429', '123a3d', '1b554a', '2e7657', '51996a', '8acb88'];
 const BARK = ['2c1a14', '4f321f', '7a5030', 'a4733f', 'c99a5c'];
 
 /** A round mass of small leaves, light at the top left and dark below. */
@@ -42,52 +41,6 @@ export function drawHdProps(out) {
     c.outline(INK);
     img.save(out(name));
   };
-
-  const tree = (p, seed) => (c) => {
-    const rand = seeded(seed);
-    trunk(c, 48, 66, 111, 15, rand);
-    foliage(c, 25, 54, 22, 18, p, rand); foliage(c, 71, 54, 22, 18, p, rand); foliage(c, 48, 60, 27, 17, p, rand); foliage(c, 48, 30, 34, 27, p, rand);
-  };
-  prop('tree1', 96, 112, tree(LEAF, 11));
-  prop('tree2', 96, 112, tree(DEEP, 77));
-  prop('tree3', 96, 120, (c) => { // a balete, with hanging roots
-    const rand = seeded(31);
-    trunk(c, 48, 60, 119, 28, rand);
-    for (const [x, len] of [[20, 34], [27, 44], [33, 50], [64, 48], [70, 38], [77, 28]]) { c.line(x, 62, x + 2, 62 + len, 2, BARK[1]); c.line(x, 62, x + 2, 62 + len, 1, BARK[3]); }
-    foliage(c, 24, 48, 22, 20, DEEP, rand); foliage(c, 72, 48, 22, 20, DEEP, rand); foliage(c, 48, 55, 29, 16, DEEP, rand); foliage(c, 48, 27, 36, 25, DEEP, rand);
-  });
-
-  const mangrove = (seed, flip) => (c) => {
-    const rand = seeded(seed), X = (x) => (flip ? 111 - x : x), wood = ['2b2220', '56433a', '8b7360'];
-    for (const [x, back] of [[14, 1], [30, 1], [80, 1], [98, 1], [22, 0], [42, 0], [70, 0], [90, 0]]) {
-      for (let t = 0; t <= 1; t += 0.008) { const px = 56 + (x - 56) * Math.sin((t * Math.PI) / 2), py = 66 + 56 * t * t; c.oval(X(px), py, back ? 1.6 : 2.4, 2, back ? '2b2220' : wood[1]); if (!back) c.dot(X(px) - 1, py - 1, wood[2]); }
-    }
-    c.limb(X(56), 80, X(52), 46, 8, 6, wood);
-    foliage(c, X(28), 46, 24, 17, SWAMP, rand); foliage(c, X(83), 44, 24, 18, SWAMP, rand); foliage(c, X(56), 27, 35, 24, SWAMP, rand);
-    for (const [x, len] of [[14, 20], [24, 13], [42, 16], [74, 18], [88, 13], [98, 22]]) { c.line(X(x), 56, X(x), 56 + len, 1, SWAMP[3]); for (let y = 58; y < 56 + len; y += 4) c.rect(X(x) - 1, y, 3, 1, SWAMP[4]); }
-  };
-  prop('mangrove1', 112, 124, mangrove(12, false));
-  prop('mangrove2', 112, 124, mangrove(58, true));
-  prop('banana', 80, 80, (c) => {
-    c.limb(41, 44, 41, 76, 5, 6, ['5c6e2f', '93ad4c', 'cbdc80']); for (let y = 50; y < 76; y += 6) c.line(37, y, 44, y + 2, 1, '6f8238');
-    const leaf = (x, y, p) => {
-      const at = (t) => [40 + (x - 40) * t, 40 + (y - 40) * t + 20 * t * t - 14 * t];
-      for (let t = 0.05; t <= 1; t += 0.012) {
-        const [px, py] = at(t), wide = 9 * Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.08)), notch = Math.floor(t * 40) % 7 === 0 ? 0.6 : 1;
-        c.rect(px, py - wide * 0.55 * notch, 2, wide * 0.55 * notch, p[2]); c.rect(px, py, 2, wide * notch, p[1]);
-        if (Math.floor(t * 80) % 5 === 0) c.line(px, py - wide * 0.4, px + 1, py + wide * 0.7, 1, p[0]);
-      }
-      for (let t = 0; t <= 1; t += 0.01) { const [px, py] = at(t); c.dot(px, py, p[3]); }
-    };
-    const back = [LEAF[1], LEAF[2], LEAF[3], LEAF[4]], front = [LEAF[2], LEAF[3], LEAF[4], LEAF[5]];
-    leaf(14, 8, back); leaf(66, 8, back); leaf(30, 0, back); leaf(52, 0, back); leaf(4, 34, front); leaf(76, 34, front); leaf(22, 50, front);
-    for (let y = 48; y < 64; y += 5) for (const x of [47, 51, 55]) { c.rect(x, y, 3, 5, 'c79a2a'); c.rect(x, y, 2, 4, 'f7da4e'); }
-  });
-
-  prop('bush', 48, 40, (c) => {
-    foliage(c, 23, 23, 20, 14, LEAF, seeded(14), 4);
-    for (const [x, y, col] of [[11, 17, 'f2606a'], [27, 12, 'fff6e0'], [35, 24, 'f2606a'], [18, 27, 'ffd36a'], [29, 29, 'ff9fb0']]) { for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) c.oval(x + dx, y + dy, 1.5, 1.5, col); c.rect(x - 1, y - 1, 2, 2, 'f2b63d'); }
-  });
 
   // Small plants scattered on the grass. 6 pictures: ferns, flowers, pebbles.
   const decor = canvas(48 * 6, 40, { hd: true });

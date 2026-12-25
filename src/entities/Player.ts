@@ -18,6 +18,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     this.shadow = scene.add.image(x, y, 'shadow').setDepth(9);
+    scene.events.on('postupdate', this.moveShadow, this);
+    this.once('destroy', () => scene.events.off('postupdate', this.moveShadow, this));
 
     // Only the feet collide, so the head can overlap walls behind the player.
     (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(11, 37);
@@ -38,9 +40,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
-  preUpdate(time: number, delta: number) {
-    super.preUpdate(time, delta);
-    this.shadow.setPosition(this.x, this.y + FEET + 1);
+  /** Runs after movement, so the shadow is never one frame late. */
+  private moveShadow() {
+    this.shadow.setPosition(Math.round(this.x), Math.round(this.y) + FEET + 1);
   }
 
   /** Where the feet touch the ground. The sprite itself is drawn above this point. */

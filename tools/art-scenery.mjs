@@ -1,0 +1,342 @@
+// Buildings, trees and village things. All original drawings; docs/concept.png is only the inspiration.
+// The look: streaky straw, dark wood, layered leaves, light from the top left, and a dark outline around every part.
+import { canvas, seeded } from './canvas.mjs';
+
+const INK = '1e131f', LEAF_INK = '0d2a2c';
+const STRAW = ['5a3220', '8f552b', 'bd7d38', 'd89b4a', 'ebb865', 'f9d98f'];
+const WOOD = ['2e1a20', '4c2c2a', '6e4030', '91583a', 'b67c4c', 'd9a468'];
+const LEAF = ['113b3a', '185643', '27764a', '469a45', '7cc04b', 'b9e069'];
+const DEEP = ['0d2f38', '124642', '1c6350', '2f8354', '55a456', '8ecb66'];
+const PALM = ['0f4038', '176046', '248148', '4aa644', '86cc4e', 'c6ea78'];
+const STONE = ['2a2438', '443c56', '625a78', '877f9c', 'aca6bd', 'd2cedb'];
+const RED = ['7c1f30', 'b43240', 'e0524c', 'f58a72'], CREAM = ['b98d50', 'e6c37c', 'f8e2a8', 'fff6d6'], BLUE = ['1f3a68', '2f6aa8', '57a6dc', 'a8dcf6'];
+const CLAY = ['5e2a22', '8f4630', 'c06c42', 'e39a68'], DARK = '1c1220';
+
+/** Draws one part on its own sheet, outlines it, then lays it over the picture. */
+function part(c, w, h, draw, ink = INK) {
+  const sheet = canvas(w, h), t = sheet.cell(0, 0, w, h);
+  draw(t, t.rect);
+  if (ink) t.outline(ink);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = (y * w + x) * 4;
+    if (sheet.px[k + 3]) c.dot(x, y, sheet.px.subarray(k, k + 3).toString('hex'));
+  }
+}
+const pick = (ramp, v) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v)))];
+
+/** Straw in rows. `edge(y)` gives the left and right side. Every column is a streak with its own tone. */
+function straw(c, y0, y1, rowH, edge, seed, { fringe = 4, skip = () => false } = {}) {
+  const rand = seeded(seed), W = 200;
+  const rows = Math.ceil((y1 - y0) / rowH);
+  for (let j = rows - 1; j >= 0; j--) {
+    const top = y0 + j * rowH, end = Math.min(y1, top + rowH), last = j === rows - 1;
+    let tone = 3, run = 0;
+    for (let x = 0; x < W; x++) {
+      if (run-- <= 0) { tone = [2, 3, 3, 4, 3, 4, 2][Math.floor(rand() * 7)]; run = Math.floor(rand() * 2); }
+      const drop = Math.floor(rand() * (last ? fringe + 1 : 3)), nick = rand();
+      for (let y = top; y < end + drop; y++) {
+        const [l, r] = edge(Math.min(y, y1 - 1));
+        if (x < l || x > r || skip(x, y)) continue;
+        const across = (x - l) / (r - l), left = end + drop - y;
+        let v = tone + (across < 0.12 ? 0.6 : across > 0.8 ? -1 : 0);
+        if (y - top < 2 && j > 0) v -= 1.2; // shadow of the row above
+        else if (y - top < 5 && y - top > 2) v += nick > 0.6 ? 1 : 0;
+        if (left === 1) v = last ? 0 : 1; else if (left === 2) v -= 1;
+        if (nick > 0.93 && left > 2) v -= 1;
+        c.dot(x, y, pick(STRAW, v));
+      }
+    }
+  }
+}
+/** Upright boards, darker near the top where the roof throws a shadow. */
+function boards(r, x, y, w, h, seed, wide = 5) {
+  const rand = seeded(seed);
+  for (let i = 0; i < w; i += wide) {
+    const base = 2 + Math.floor(rand() * 2), ww = Math.min(wide, w - i);
+    for (let j = 0; j < h; j++) { const v = base - (j < 3 ? 2 : j < 6 ? 1 : 0); r(x + i, y + j, ww, 1, pick(WOOD, v)); r(x + i, y + j, 1, 1, pick(WOOD, v - 2)); if (ww > 2) r(x + i + 1, y + j, 1, 1, pick(WOOD, v + 1)); }
+    for (let k = 0; k < h / 9; k++) r(x + i + 2 + Math.floor(rand() * 2), y + 5 + Math.floor(rand() * (h - 8)), 1, 2 + Math.floor(rand() * 3), pick(WOOD, base - 1));
+  }
+}
+const post = (c, W, H, x, y, w, h) => part(c, W, H, (_t, r) => {
+  r(x, y, w, h, WOOD[3]); r(x, y, 1, h, WOOD[5]); r(x + 1, y, 1, h, WOOD[4]); r(x + w - 1, y, 1, h, WOOD[1]);
+  for (let j = y + 7; j < y + h - 3; j += 11) { r(x, j, w, 1, WOOD[1]); r(x, j + 1, w, 1, WOOD[4]); }
+});
+const beam = (c, W, H, x, y, w, h = 4) => part(c, W, H, (_t, r) => {
+  r(x, y, w, h, WOOD[3]); r(x, y, w, 1, WOOD[5]); r(x, y + h - 1, w, 1, WOOD[1]);
+  for (let i = x + 9; i < x + w - 3; i += 13) { r(i, y, 1, h, WOOD[1]); r(i + 1, y, 1, h - 1, WOOD[4]); }
+});
+const jar = (c, W, H, x, y, p, tall = 6) => part(c, W, H, (_t, r) => { r(x, y - tall, 5, tall, p[1]); r(x, y - tall, 1, tall, p[2]); r(x + 4, y - tall, 1, tall, p[0]); r(x + 1, y - tall - 2, 3, 2, CREAM[1]); }, DARK);
+
+// ---- Leaves ----
+/** A mass of leaves in overlapping rows, like roof tiles: light on top, dark below. */
+function clump(c, x, y, rx, ry, p, rand, size = 4) {
+  c.oval(x, y, rx, ry, p[0]);
+  for (let row = ry; row >= -ry; row -= size * 0.72) {
+    const half = rx * Math.sqrt(Math.max(0, 1 - (row / ry) ** 2)), n = Math.max(1, Math.round((half * 2) / (size * 1.25)));
+    for (let i = 0; i <= n; i++) {
+      const lx = x - half + (half * 2 * i) / n + (rand() - 0.5) * size * 0.9, ly = y + row + (rand() - 0.5) * 1.6;
+      const v = 2.6 - (row / ry) * 1.9 - ((lx - x) / rx) * 0.8 + (rand() - 0.5) * 1.1, s = size * (0.8 + rand() * 0.35);
+      for (let d = 0; d <= s; d++) { // one pointed leaf hanging down
+        const w = Math.round((s * 0.72) * Math.sqrt(1 - d / (s + 0.6)));
+        for (let k = -w; k <= w; k++) c.dot(lx + k, ly + d, pick(p, d > s - 1.4 || k === w ? v - 1.3 : d < 1.2 && k < w * 0.4 ? v + 1 : v));
+      }
+    }
+  }
+}
+function trunk(t, x, top, bottom, w, seed) {
+  const rand = seeded(seed);
+  for (const [dx, len] of [[-1, 1], [1, 1], [-0.5, 0.7], [0.5, 0.7]]) t.limb(x + dx * w * 0.25, bottom - 8, x + dx * (w * 0.6 + 4 * len), bottom - 1, w * 0.26, 1.2, [WOOD[1], WOOD[3], WOOD[4]]);
+  for (let y = top; y < bottom - 2; y++) {
+    const half = w / 2 + Math.max(0, y - bottom + 12) * 0.16;
+    for (let i = -half; i <= half; i++) { const a = (i + half) / (half * 2), g = Math.sin(i * 2.1 + Math.sin(y / 5) * 0.9); t.dot(x + i, y, pick(WOOD, (a < 0.2 ? 4.6 : a > 0.72 ? 1.6 : 3.2) + (g > 0.75 ? -1.4 : g < -0.8 ? 0.8 : 0))); }
+  }
+  for (let i = 0; i < 2; i++) t.oval(x - w * 0.2 + rand() * w * 0.4, top + (bottom - top) * (0.45 + rand() * 0.3), 1.2, 1.7, WOOD[0]);
+}
+/** A long leaf on a curve: light upper side, dark lower side, pale rib, notched edge. */
+function blade(t, x0, y0, dx, dy, bend, wide, p, notch = 5) {
+  const n = Math.ceil(Math.hypot(dx, dy) * 2);
+  for (let i = 0; i <= n; i++) {
+    const s = i / n, x = x0 + dx * s, y = y0 + dy * s + bend * s * s, w = wide * Math.sin(Math.PI * Math.min(1, s * 0.86 + 0.12)) * (notch && Math.floor(i / 2) % notch === 0 ? 0.62 : 1);
+    const steep = Math.abs(dy + 2 * bend * s) > Math.abs(dx), stripe = Math.floor(i / 2) % notch === 1 ? 0.7 : 0;
+    for (let k = 0; k <= w; k++) { const up = 3.6 + stripe - (k / (w + 1)) * 0.8, low = 2 - stripe * 0.5 - (k / (w + 1)) * 0.9; if (steep) { t.dot(x - k, y, pick(p, up)); t.dot(x + k, y, pick(p, low)); } else { t.dot(x, y + k, pick(p, low)); t.dot(x, y - k, pick(p, up)); } }
+  }
+  for (let i = 0; i <= n * 0.9; i++) { const s = i / n; t.dot(x0 + dx * s, y0 + dy * s + bend * s * s, p[5]); }
+}
+
+export function drawScenery(out) {
+  const prop = (name, w, h, draw) => { const img = canvas(w, h), c = img.cell(0, 0, w, h); draw(c, c.rect, w, h); img.save(out(`props/${name}`), 48); };
+
+  // ---- Buildings ----
+  const windowPair = (c, W, H, x, y, w = 26, h = 16) => part(c, W, H, (_t, r) => {
+    r(x, y, w, h, WOOD[3]); r(x, y, w, 1, WOOD[5]); r(x - 2, y + h, w + 4, 2, WOOD[4]); r(x - 2, y + h + 1, w + 4, 1, WOOD[1]);
+    for (const wx of [x + 2, x + w / 2 + 1]) { const ww = w / 2 - 3; r(wx, y + 2, ww, h - 3, DARK); r(wx, y + 2, 3, h - 5, BLUE[1]); r(wx, y + 2, 1, h - 6, BLUE[2]); r(wx + ww - 3, y + 2, 3, h - 5, BLUE[1]); r(wx + ww - 2, y + 2, 1, h - 6, BLUE[2]); r(wx, y + 2, ww, 2, BLUE[2]); r(wx + 1, y + 2, ww - 2, 1, BLUE[3]); }
+  });
+  const doorway = (c, W, H, x, y, w, h) => part(c, W, H, (_t, r) => {
+    r(x, y, w, h, WOOD[3]); r(x, y, w, 1, WOOD[5]); r(x, y, 1, h, WOOD[5]); r(x + 2, y + 2, w - 4, h - 2, DARK); r(x + 3, y + h - 5, w - 6, 5, '3a2430');
+    for (const [cx, cw] of [[x + 2, 5], [x + w - 6, 4]]) { r(cx, y + 2, cw, h * 0.6, RED[1]); r(cx, y + 2, 1, h * 0.6, RED[3]); r(cx + cw - 1, y + 2, 1, h * 0.6, RED[0]); r(cx, y + Math.floor(h * 0.6), cw, 1, CREAM[2]); }
+    r(x + 2, y + 2, w - 4, 2, RED[2]); r(x + 2, y + 4, w - 4, 1, RED[0]);
+  });
+  const steps = (c, W, H, x, y, w, n = 3) => { for (let i = 0; i < n; i++) part(c, W, H, (_t, r) => { r(x - i, y + i * 5, w + i * 2, 4, WOOD[4]); r(x - i, y + i * 5, w + i * 2, 1, WOOD[5]); r(x - i, y + i * 5 + 3, w + i * 2, 1, WOOD[1]); r(x + 5 + i * 4, y + i * 5 + 1, 3, 1, WOOD[3]); }); };
+
+  prop('kubo', 108, 114, (c, r, W, H) => {
+    const mid = 54, floor = 92, eaves = 58;
+    r(22, floor, 64, 13, DARK); // the dark space under the house
+    for (const x of [20, 40, 64, 84]) post(c, W, H, x, floor - 2, 5, 17);
+    part(c, W, H, () => boards(r, 20, eaves - 4, 69, 38, 5));
+    part(c, W, H, (_t, rr) => { boards(rr, 20, eaves - 4, 69, 38, 5); for (const y of [eaves + 20]) for (let x = 20; x < 89; x += 4) { rr(x, y, 2, 13, STRAW[2]); rr(x, y, 1, 13, STRAW[4]); rr(x + 2, y, 2, 13, STRAW[1]); } }); // woven bamboo below the windows
+    for (const x of [18, 86]) post(c, W, H, x, eaves - 4, 5, 38);
+    windowPair(c, W, H, 25, eaves + 5, 16, 13); windowPair(c, W, H, 68, eaves + 5, 16, 13);
+    beam(c, W, H, 13, floor - 2, 83, 5);
+    doorway(c, W, H, 44, eaves + 3, 21, 31);
+    steps(c, W, H, 43, floor - 1, 23, 4);
+    for (const x of [14, 26, 77, 90]) post(c, W, H, x, floor - 12, 3, 12); beam(c, W, H, 13, floor - 13, 19, 3); beam(c, W, H, 77, floor - 13, 19, 3); // porch rails
+    // Wide lower roof, then the tall one on top.
+    part(c, W, H, (t) => straw(t, 34, eaves + 2, 13, (y) => { const k = (y - 34) / (eaves - 32); return [26 - k * 23, 82 + k * 23]; }, 7, { fringe: 5 }));
+    part(c, W, H, (t) => straw(t, 9, 40, 11, (y) => { const k = ((y - 9) / 31) ** 1.2; return [40 - k * 23, 68 + k * 23]; }, 3, { fringe: 4 }));
+    part(c, W, H, (_t, rr) => { for (let i = 0; i < 11; i++) { rr(mid - i, 17 + i, i * 2 + 1, 1, WOOD[1]); if (i % 3 === 1) rr(mid - i, 17 + i, i * 2 + 1, 1, WOOD[3]); } rr(mid - 2, 22, 5, 6, DARK); }); // small vent under the ridge
+    for (const s of [-1, 1]) part(c, W, H, (t) => { for (let i = 0; i < 15; i++) { t.rect(mid + s * i - 1, 14 + i, 3, 3, STRAW[i % 4 === 0 ? 3 : 4]); t.dot(mid + s * i - 1, 14 + i, STRAW[5]); } });
+    beam(c, W, H, 37, 6, 34, 5);
+    for (const x of [42, 53, 64]) part(c, W, H, (_t, rr) => { rr(x, 4, 3, 10, STRAW[4]); rr(x, 4, 1, 10, STRAW[5]); rr(x + 2, 5, 1, 9, STRAW[1]); });
+    for (const [x, s] of [[38, -1], [69, 1]]) part(c, W, H, (t) => { t.line(x, 8, x + s * 5, 1, 2, WOOD[4]); });
+    potted(c, W, H, 33, floor - 2, RED);
+  });
+
+  function potted(c, W, H, x, y, flower) {
+    const rand = seeded(x);
+    part(c, W, H, (t) => clump(t, x, y - 10, 5.5, 4.5, LEAF, rand, 3), LEAF_INK);
+    for (const [dx, dy] of [[-3, -13], [2, -11], [-1, -9]]) { c.rect(x + dx, y + dy, 2, 2, flower[2]); c.dot(x + dx, y + dy, flower[3]); }
+    part(c, W, H, (_t, r) => { r(x - 4, y - 6, 9, 2, CLAY[3]); r(x - 3, y - 4, 7, 4, CLAY[2]); r(x + 2, y - 4, 2, 4, CLAY[0]); r(x - 3, y - 4, 1, 4, CLAY[3]); });
+  }
+
+  prop('long-hut', 124, 122, (c, r, W, H) => {
+    const eaves = 62, floor = 104;
+    part(c, W, H, (_t, rr) => boards(rr, 14, eaves - 4, 96, 46, 11));
+    r(14, floor - 2, 96, 4, WOOD[0]);
+    for (const x of [12, 107]) post(c, W, H, x, eaves - 4, 5, 50);
+    windowPair(c, W, H, 26, eaves + 5, 34, 17);
+    doorway(c, W, H, 77, eaves + 5, 22, 37);
+    steps(c, W, H, 75, floor - 2, 26, 2);
+    // Work table with tools, a bowl and two stools.
+    part(c, W, H, (_t, rr) => { for (const x of [22, 60]) { rr(x, 96, 4, 17, WOOD[2]); rr(x, 96, 1, 17, WOOD[4]); } });
+    part(c, W, H, (_t, rr) => { rr(18, 88, 50, 9, WOOD[4]); rr(18, 88, 50, 1, WOOD[5]); rr(18, 95, 50, 2, WOOD[2]); for (const x of [27, 41, 55]) rr(x, 90, 6, 1, WOOD[3]); });
+    jar(c, W, H, 23, 91, BLUE); jar(c, W, H, 31, 92, CLAY, 5);
+    part(c, W, H, (t, rr) => { t.oval(48, 89, 6, 2.6, CREAM[1]); rr(44, 86, 9, 2, LEAF[4]); rr(46, 85, 3, 2, RED[2]); });
+    for (const x of [30, 48]) { part(c, W, H, (_t, rr) => { rr(x + 1, 111, 2, 6, WOOD[2]); rr(x + 8, 111, 2, 6, WOOD[2]); }); part(c, W, H, (_t, rr) => { rr(x, 107, 11, 4, WOOD[4]); rr(x, 107, 11, 1, WOOD[5]); rr(x, 110, 11, 1, WOOD[1]); }); }
+    potted(c, W, H, 107, 116, CREAM);
+    part(c, W, H, (t) => straw(t, 9, eaves + 1, 13, (y) => { const k = (y - 9) / 53; return [15 - k * 11, 108 + k * 11]; }, 21, { fringe: 5 }));
+    beam(c, W, H, 10, 5, 104, 6);
+    for (let x = 18; x < 108; x += 14) part(c, W, H, (_t, rr) => { rr(x, 3, 3, 11, STRAW[4]); rr(x, 3, 1, 11, STRAW[5]); rr(x + 2, 4, 1, 10, STRAW[1]); });
+    for (const x of [64, 69]) { r(x, eaves + 4, 1, 4, CREAM[2]); part(c, W, H, (_t, rr) => { rr(x - 1, eaves + 8, 3, 6, CREAM[1]); rr(x - 1, eaves + 8, 1, 6, CREAM[3]); }); } // corn hung to dry
+  });
+
+  prop('store', 142, 142, (c, r, W, H) => {
+    const mid = 71, eaves = 76, bottom = 139;
+    part(c, W, H, (_t, rr) => { rr(18, eaves, 106, 62, WOOD[1]); for (let x = 18; x < 124; x += 6) { rr(x, eaves, 1, 62, WOOD[0]); rr(x + 1, eaves, 1, 62, '5a3530'); } rr(18, eaves, 106, 5, WOOD[0]); });
+    const goods = [CLAY.slice(1), [LEAF[1], LEAF[3], LEAF[4]], [CREAM[0], CREAM[1], CREAM[2]], RED.slice(0, 3), ['3f2f70', '6f57b0', 'a996e0'], BLUE.slice(0, 3)];
+    for (const y of [111, 127]) { beam(c, W, H, 22, y, 98, 3); [25, 33, 41, 93, 101, 109].forEach((x, i) => jar(c, W, H, x, y - 1, goods[(i + y) % 6], 6 + (i % 2))); }
+    for (const x of [13, 122]) post(c, W, H, x, eaves - 4, 7, bottom - eaves + 4);
+    // Gable wall with a window.
+    part(c, W, H, (t) => { t.poly([[mid, 26], [120, eaves], [22, eaves]], WOOD[2]); for (let x = 22; x < 120; x += 5) { const y = Math.round(27 + Math.abs(x - mid)); t.rect(x, y, 1, eaves - y, WOOD[0]); t.rect(x + 1, y + 1, 1, eaves - y - 1, WOOD[4]); t.rect(x + 2, y + 2, 2, eaves - y - 2, WOOD[x % 2 ? 2 : 3]); } });
+    windowPair(c, W, H, mid - 11, 50, 22, 14);
+    beam(c, W, H, 12, eaves - 5, 118, 6);
+    // Red cloth that sags in the middle, and a woven one with a flower pattern.
+    part(c, W, H, (_t, rr) => {
+      for (let x = 26; x < 80; x++) {
+        const s = (x - 26) / 54, sag = Math.round(Math.sin(s * Math.PI) * 2), fold = Math.sin(x * 0.55 + 1);
+        for (let y = eaves + 2; y < eaves + 25 + sag; y++) { const d = y - eaves - 2; rr(x, y, 1, 1, d < 2 ? RED[0] : fold > 0.7 && d < 12 ? RED[1] : fold < -0.75 ? RED[3] : RED[2]); }
+        rr(x, eaves + 20 + sag, 1, 1, CREAM[2]); rr(x, eaves + 22 + sag, 1, 1, CREAM[1]);
+      }
+      for (const x of [29, 75]) { rr(x, eaves + 3, 1, 18, CREAM[2]); rr(x + 1, eaves + 3, 1, 18, RED[1]); }
+    });
+    part(c, W, H, (t, rr) => {
+      rr(83, eaves + 2, 32, 30, CREAM[2]); rr(83, eaves + 2, 32, 2, CREAM[1]); rr(83, eaves + 2, 1, 30, CREAM[3]); rr(113, eaves + 4, 2, 28, CREAM[1]); rr(83, eaves + 29, 32, 1, RED[2]); rr(83, eaves + 31, 32, 1, BLUE[1]);
+      const X = 98, Y = eaves + 16;
+      for (const [a, b] of [[0, -8], [8, 0], [0, 8], [-8, 0]]) { t.line(X, Y, X + a, Y + b, 1, BLUE[1]); rr(X + a - 1, Y + b - 1, 3, 3, BLUE[2]); }
+      for (const [a, b] of [[-6, -6], [6, -6], [6, 6], [-6, 6]]) { t.line(X, Y, X + a, Y + b, 1, LEAF[3]); rr(X + a - 1, Y + b - 1, 3, 3, RED[2]); t.dot(X + a, Y + b, CREAM[3]); }
+      t.oval(X, Y, 3, 3, RED[1]); t.oval(X, Y, 1.4, 1.4, CREAM[1]);
+    });
+    // One great roof with an opening for the gable.
+    const gable = (x, y) => y > 33 + Math.abs(x - mid) * 0.86 + ((x * 7) % 5) * 0.7;
+    part(c, W, H, (t) => {
+      straw(t, 9, eaves + 7, 15, (y) => { const k = ((y - 9) / 74) ** 0.9; return [47 - k * 45, 95 + k * 45]; }, 31, { fringe: 4, skip: gable });
+      for (const [x0, x1] of [[56, 34], [86, 108], [71, 71]]) for (let y = 11; y < (x0 === 71 ? 33 : 62); y++) { const x = Math.round(x0 + ((x1 - x0) * (y - 11)) / 52); if (!gable(x, y)) { t.dot(x, y, STRAW[1]); t.dot(x + 1, y, STRAW[5]); } }
+    });
+    beam(c, W, H, 42, 5, 58, 6);
+    for (const x of [50, 69, 88]) part(c, W, H, (_t, rr) => { rr(x, 3, 4, 12, STRAW[4]); rr(x, 3, 1, 12, STRAW[5]); rr(x + 3, 4, 1, 11, STRAW[1]); });
+    for (const [x, s] of [[43, -1], [97, 1]]) part(c, W, H, (t) => t.line(x, 7, x + s * 6, 0, 2, WOOD[4]));
+    // Two lamps.
+    for (const x of [21, 118]) part(c, W, H, (_t, rr) => { rr(x, eaves + 3, 1, 4, WOOD[4]); rr(x - 2, eaves + 7, 5, 6, CREAM[1]); rr(x - 1, eaves + 8, 3, 4, CREAM[3]); rr(x - 2, eaves + 7, 5, 1, WOOD[4]); });
+  });
+
+  prop('store-counter', 92, 40, (c, _r, W, H) => {
+    part(c, W, H, (_t, r) => { r(5, 17, 82, 19, WOOD[2]); for (const x of [6, 27, 47, 67]) { r(x, 19, 18, 14, WOOD[1]); r(x + 1, 20, 16, 12, WOOD[3]); r(x + 1, 20, 16, 1, WOOD[4]); r(x + 1, 31, 16, 1, WOOD[1]); r(x + 7, 24, 4, 2, CREAM[1]); } for (const x of [5, 83]) r(x, 34, 4, 4, WOOD[2]); });
+    part(c, W, H, (_t, r) => { r(29, 21, 14, 11, DARK); r(31, 26, 5, 6, BLUE[2]); r(37, 27, 5, 5, CLAY[2]); });
+    part(c, W, H, (_t, r) => { r(47, 18, 19, 14, RED[1]); for (let x = 48; x < 66; x += 4) r(x, 18, 1, 14, RED[3]); r(47, 30, 19, 1, CREAM[1]); });
+    part(c, W, H, (_t, r) => { r(2, 12, 88, 6, WOOD[4]); r(2, 12, 88, 1, WOOD[5]); r(2, 17, 88, 1, WOOD[1]); for (const x of [18, 44, 70]) r(x, 14, 8, 1, WOOD[3]); });
+    part(c, W, H, (t) => { for (const [x, y, p] of [[12, 6, RED], [18, 5, [CREAM[0], CREAM[1], CREAM[3]]], [23, 7, [LEAF[1], LEAF[3], LEAF[5]]]]) t.ball(x, y, 3.2, 3.2, p); });
+    part(c, W, H, (_t, r) => { for (let j = 0; j < 6; j++) r(7 + (j > 3 ? j - 3 : 0), 8 + j, 21 - (j > 3 ? (j - 3) * 2 : 0), 1, j === 0 ? 'ffd6cc' : j < 4 ? RED[3] : RED[1]); });
+    part(c, W, H, (_t, r) => { r(66, 4, 19, 10, WOOD[3]); r(66, 4, 19, 1, WOOD[5]); for (const y of [7, 10]) r(66, y, 19, 1, WOOD[1]); for (const x of [68, 73, 78]) { r(x, 2, 4, 3, CREAM[1]); r(x, 2, 2, 1, CREAM[3]); } });
+  });
+
+  // ---- Trees ----
+  const tree = (name, w, h, thick, p, seed, clumps, more) => prop(name, w, h, (c, _r, W, H) => {
+    const rand = seeded(seed), mid = w / 2;
+    part(c, W, H, (t) => { trunk(t, mid, h * 0.45, h - 1, thick, seed); for (const s of [-1, 1]) t.limb(mid, h * 0.62, mid + s * w * 0.2, h * 0.42, thick * 0.26, 1.4, [WOOD[1], WOOD[3], WOOD[4]]); });
+    more?.(c, W, H, rand);
+    for (const [x, y, rx, ry, dark] of clumps) part(c, W, H, (t) => clump(t, mid + x, y, rx, ry, dark ? [p[0], p[0], p[1], p[2], p[3], p[4]] : p, rand), LEAF_INK);
+  });
+  tree('tree1', 80, 80, 10, LEAF, 4, [[-20, 42, 12, 9, 1], [20, 43, 12, 9, 1], [0, 45, 15, 9, 1], [-14, 29, 15, 12], [15, 30, 15, 12], [0, 18, 18, 14]]);
+  tree('tree2', 78, 84, 10, DEEP, 9, [[19, 47, 12, 9, 1], [-19, 45, 12, 9, 1], [1, 49, 14, 8, 1], [15, 33, 14, 12], [-13, 31, 16, 13], [3, 18, 17, 14]]);
+  tree('tree3', 94, 88, 17, ['12383a', '1d5340', '33723f', '5c963e', '92bd4a', 'cbe070'], 21, [[-26, 44, 12, 10, 1], [26, 45, 12, 10, 1], [0, 48, 18, 9, 1], [-18, 30, 18, 13], [19, 31, 18, 13], [0, 18, 23, 14]],
+    (c, W, H, rand) => { for (const x of [22, 29, 36, 59, 66, 73]) { const len = 14 + rand() * 18; part(c, W, H, (t) => { t.line(x, 46, x + 1, 46 + len, 1, WOOD[4]); t.dot(x + 1, 47 + len, LEAF[4]); }); } });
+  tree('tree-small', 48, 50, 6, LEAF, 13, [[-9, 27, 9, 7, 1], [9, 28, 9, 7, 1], [0, 16, 14, 12]]);
+
+  // ---- Palms and small plants ----
+  const palm = (name, w, h, reach, seed, fruit) => prop(name, w, h, (c, _r, W, H) => {
+    const mid = w / 2, top = Math.round(reach * 0.62) + 3;
+    part(c, W, H, (_t, r) => { for (let y = top; y < h - 1; y++) { const s = (y - top) / (h - top), x = Math.round(mid - 3 + Math.sin(s * 2.6) * 4 * (h > 60 ? 1 : 0.4)), ring = (y - top) % 5, wide = 5 + (s > 0.9 ? 3 : s > 0.75 ? 1 : 0); r(x, y, wide, 1, ring === 4 ? WOOD[1] : ring === 0 ? WOOD[4] : WOOD[3]); r(x, y, 1, 1, ring === 4 ? WOOD[2] : WOOD[5]); r(x + wide - 1, y, 1, 1, WOOD[1]); } });
+    const dim = [PALM[0], PALM[0], PALM[1], PALM[2], PALM[3], PALM[4]], lit = PALM, u = reach;
+    for (const [x, y, b, p] of [[-0.35, -0.6, 0.12, dim], [0.38, -0.6, 0.14, dim], [-0.8, 0.12, 0.62, dim], [0.8, 0.14, 0.62, dim], [-0.18, 0.3, 0.55, dim], [0.95, -0.42, 0.5, lit], [-0.95, -0.4, 0.5, lit], [0.6, 0.1, 0.62, lit], [-0.62, 0.08, 0.64, lit], [0.12, 0.28, 0.5, lit]]) part(c, W, H, (t) => blade(t, mid, top, x * u, y * u, b * u, u * 0.15, p), LEAF_INK);
+    if (fruit === 'coconut') for (const [x, y] of [[-4, 3], [3, 4], [0, 1]]) part(c, W, H, (t) => t.ball(mid + x, top + y, 2.8, 2.8, [WOOD[1], WOOD[3], WOOD[5]]));
+    if (fruit === 'banana') for (let i = 0; i < 4; i++) part(c, W, H, (_t, r) => { const y = top + 5 + i * 3; r(mid + 3, y, 7 - (i > 2 ? 2 : 0), 3, 'e8b42e'); r(mid + 3, y, 7 - (i > 2 ? 2 : 0), 1, 'ffe678'); r(mid + 6, y, 1, 3, 'a8741e'); });
+  });
+  palm('big-palm', 96, 92, 44, 1, 'coconut'); palm('small-palm', 70, 78, 31, 2, 'coconut'); palm('banana', 58, 54, 25, 3, 'banana');
+  const tuft = (c, W, H, x, y, size, p, list = [[-0.9, -0.5], [0.9, -0.5], [-0.55, -0.95], [0.55, -0.95], [0, -1.15], [-0.75, -0.1], [0.75, -0.1]]) => { for (const [a, b] of list) part(c, W, H, (t) => blade(t, x, y, a * size, b * size, size * 0.45, size * 0.17, p, 0), LEAF_INK); };
+  prop('fern', 34, 28, (c, _r, W, H) => tuft(c, W, H, 17, 22, 14, PALM));
+  prop('fern2', 28, 26, (c, _r, W, H) => tuft(c, W, H, 14, 21, 12, LEAF, [[-0.5, -0.8], [0.5, -0.8], [-0.25, -1.25], [0.28, -1.2], [-0.85, -0.3], [0.85, -0.3]]));
+  prop('spiky', 26, 28, (c, _r, W, H) => { tuft(c, W, H, 13, 24, 12, DEEP, [[-0.7, -0.7], [0.7, -0.7], [-0.3, -1.5], [0.35, -1.4]]); part(c, W, H, (_t, r) => { r(12, 10, 3, 9, RED[2]); r(12, 10, 1, 9, RED[3]); r(14, 12, 1, 7, RED[0]); }); });
+  prop('leafy', 48, 38, (c, _r, W, H) => { const rand = seeded(5); for (const [x, y, rx, ry] of [[14, 23, 8, 7], [34, 23, 8, 7], [24, 17, 11, 10]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, PALM, rand, 5), LEAF_INK); });
+  prop('bush', 42, 30, (c, _r, W, H) => { const rand = seeded(8); for (const [x, y, rx, ry] of [[13, 18, 8, 6], [29, 18, 8, 6], [21, 13, 10, 8]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, LEAF, rand), LEAF_INK); });
+  const flowers = (name, list) => prop(name, 32, 28, (c, _r, W, H) => {
+    tuft(c, W, H, 16, 23, 11, LEAF);
+    for (const [x, y, [d, m, l], big] of list) part(c, W, H, (t, r) => { const s = big ? 1 : 0; for (const [a, b] of [[0, -3 - s], [3 + s, -1], [2, 3], [-2, 3], [-3 - s, -1]]) { t.oval(x + a, y + b, 1.9 + s * 0.4, 1.9 + s * 0.4, m); t.dot(x + a - 1, y + b - 1, l); t.dot(x + a + 1, y + b + 1, d); } r(x - 1, y - 1, 2, 2, CREAM[1]); t.dot(x, y, CREAM[3]); });
+  });
+  const PINK = ['b04a78', 'ee86ac', 'ffc8da'], WHITE = ['a9a2c8', 'f0ecff', 'ffffff'], ORANGE = ['b8431f', 'f0813a', 'ffc27a'], SKY = ['34559c', '6a98e4', 'bcd8ff'], GUMAMELA = [RED[0], RED[2], RED[3]];
+  flowers('flowers-red', [[9, 9, GUMAMELA, 1], [22, 13, GUMAMELA, 1]]); flowers('flowers-orange', [[10, 13, ORANGE, 1], [22, 9, ORANGE]]);
+  flowers('flowers-blue', [[8, 12, SKY], [17, 7, WHITE], [24, 14, SKY]]); flowers('flowers-mix', [[9, 8, PINK], [22, 9, WHITE], [15, 16, PINK]]);
+
+  // ---- Village things ----
+  const fence = (c, W, H, x, y) => {
+    for (const dy of [7, 14]) part(c, W, H, (_t, r) => { r(x + 2, y + dy, 29, 3, WOOD[3]); r(x + 2, y + dy, 29, 1, WOOD[5]); r(x + 2, y + dy + 2, 29, 1, WOOD[1]); });
+    for (const [dx, top] of [[1, 1], [13, 3], [25, 1]]) part(c, W, H, (_t, r) => { r(x + dx, y + top + 1, 6, 21 - top, WOOD[3]); r(x + dx + 1, y + top, 4, 1, WOOD[5]); r(x + dx, y + top + 1, 6, 2, WOOD[4]); r(x + dx, y + top + 1, 1, 21 - top, WOOD[5]); r(x + dx + 5, y + top + 2, 1, 20 - top, WOOD[1]); r(x + dx + 2, y + 11, 1, 4, WOOD[2]); });
+  };
+  prop('wood-fence', 34, 25, (c, _r, W, H) => fence(c, W, H, 0, 1));
+  prop('garden-bush', 74, 54, (c, r, W, H) => {
+    const rand = seeded(3);
+    part(c, W, H, (_t, rr) => { rr(4, 14, 66, 34, '5e3a2c'); for (let y = 18; y < 48; y += 9) { rr(4, y + 5, 66, 2, '42261f'); rr(4, y - 1, 66, 1, '7d5040'); } });
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const x = 12 + i * 12.5, y = 17 + j * 10; part(c, W, H, (t) => clump(t, x, y, 6, 5, (i + j) % 2 ? PALM : LEAF, rand, 3), LEAF_INK); if ((i + j) % 2 === 0) for (const [a, b] of [[-3, 0], [2, 2]]) { r(Math.round(x + a), y + b, 3, 3, RED[2]); c.dot(x + a, y + b, 'ffd6cc'); } }
+    fence(c, W, H, 2, 30); fence(c, W, H, 38, 30);
+  });
+  prop('stone-well', 46, 54, (c, _r, W, H) => {
+    part(c, W, H, (t) => { t.oval(22.5, 40, 19, 11, STONE[1]); t.rect(4, 32, 38, 8, STONE[1]); });
+    const rand = seeded(2);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const x = 5 + i * 6.6 + (j % 2) * 3, y = 35 + j * 5 + Math.sin(((x - 3) / 39) * Math.PI) * 4; if (x < 41) part(c, W, H, (t) => t.ball(x, y, 3.2, 2.2, [STONE[2], STONE[3], pick(STONE, 4 + rand() * 1.6)]), STONE[0]); }
+    part(c, W, H, (t) => { t.oval(22.5, 32, 19.5, 9, STONE[3]); t.oval(21.5, 31, 18.5, 8, STONE[4]); }); part(c, W, H, (t) => { t.oval(22.5, 32, 14, 5.8, BLUE[1]); t.oval(22.5, 33.5, 11.5, 4, BLUE[2]); t.rect(15, 32, 7, 1, BLUE[3]); t.rect(25, 35, 5, 1, BLUE[3]); });
+    for (const x of [3, 38]) post(c, W, H, x, 9, 5, 27); beam(c, W, H, 1, 6, 44, 5);
+    part(c, W, H, (_t, r) => { r(22, 11, 1, 9, CREAM[1]); r(18, 19, 9, 8, WOOD[3]); r(18, 19, 2, 8, WOOD[5]); r(25, 19, 2, 8, WOOD[1]); r(18, 21, 9, 1, STONE[4]); r(18, 25, 9, 1, STONE[4]); });
+  });
+  prop('leaf-pot', 28, 36, (c, _r, W, H) => { tuft(c, W, H, 14, 21, 13, PALM); part(c, W, H, (_t, r) => { r(5, 20, 18, 3, CLAY[3]); r(5, 22, 18, 1, CLAY[1]); for (let j = 0; j < 10; j++) { const s = j > 6 ? j - 6 : 0; r(6 + s, 23 + j, 16 - s * 2, 1, CLAY[2]); r(6 + s, 23 + j, 2, 1, CLAY[3]); r(18 - s, 23 + j, 4, 1, CLAY[0]); } for (let x = 8; x < 20; x += 3) { r(x, 26, 1, 2, CREAM[1]); r(x + 1, 25, 1, 1, CREAM[1]); } }); });
+  prop('notice', 40, 50, (c, _r, W, H) => {
+    for (const x of [7, 28]) post(c, W, H, x, 12, 5, 36);
+    part(c, W, H, (_t, r) => { r(4, 15, 32, 23, WOOD[2]); r(6, 17, 28, 19, WOOD[4]); for (const y of [22, 28, 33]) r(6, y, 28, 1, WOOD[3]); });
+    part(c, W, H, (_t, r) => { r(8, 19, 11, 14, CREAM[2]); r(8, 19, 11, 1, CREAM[3]); for (const [y, w] of [[22, 7], [24, 8], [26, 5], [28, 7]]) r(10, y, w, 1, WOOD[3]); r(13, 18, 2, 2, RED[2]); });
+    part(c, W, H, (_t, r) => { r(22, 20, 10, 11, CREAM[3]); r(23, 22, 8, 6, BLUE[2]); r(23, 26, 8, 2, LEAF[3]); r(28, 23, 2, 2, CREAM[1]); r(26, 19, 2, 2, RED[2]); });
+    part(c, W, H, (t) => straw(t, 3, 14, 6, (y) => { const k = (y - 3) / 11; return [10 - k * 8, 29 + k * 8]; }, 44, { fringe: 2 }));
+  });
+  const boat = (name, p) => prop(name, 48, 80, (c, _r, W, H) => { // a bangka with bamboo floats, from above
+    for (const x of [3, 41]) part(c, W, H, (_t, r) => { r(x, 16, 4, 50, STRAW[3]); r(x, 16, 1, 50, STRAW[5]); r(x + 3, 16, 1, 50, STRAW[1]); r(x + 1, 15, 2, 1, STRAW[4]); r(x + 1, 66, 2, 1, STRAW[1]); for (let y = 25; y < 64; y += 10) r(x, y, 4, 1, STRAW[1]); });
+    for (const y of [26, 53]) part(c, W, H, (_t, r) => { r(3, y, 42, 3, STRAW[3]); r(3, y, 42, 1, STRAW[5]); r(3, y + 2, 42, 1, STRAW[1]); });
+    const hull = (t, grow, color) => { for (let y = 2 - grow; y < 78 + grow; y++) { const s = (y - 2) / 76, w = Math.max(0, 11 * Math.sin(Math.PI * Math.min(1, Math.max(0, s * 0.92 + 0.02))) ** 0.55 + grow); for (let x = Math.ceil(24 - w); x < 24 + w; x++) t.dot(x, y, color(x, y, w)); } };
+    part(c, W, H, (t) => hull(t, 0, (x, _y, w) => (x < 24 - w + 2 ? p[3] : x > 24 + w - 3 ? p[0] : x < 24 ? p[2] : p[1])));
+    part(c, W, H, (t) => { for (let y = 13; y < 69; y++) { const w = 7.2 * Math.sin(Math.PI * ((y - 8) / 66)) ** 0.5; for (let x = Math.ceil(24 - w); x < 24 + w; x++) t.dot(x, y, x < 24 - w + 3 ? WOOD[0] : (x + 1) % 5 === 0 ? WOOD[1] : WOOD[2]); } });
+    for (const y of [26, 39, 53]) part(c, W, H, (_t, r) => { r(17, y, 14, 5, WOOD[4]); r(17, y, 14, 1, WOOD[5]); r(17, y + 4, 14, 1, WOOD[2]); });
+    part(c, W, H, (_t, r) => { r(20, 45, 3, 14, WOOD[5]); r(19, 57, 5, 7, WOOD[4]); r(20, 57, 1, 7, WOOD[5]); }); // paddle
+  });
+  boat('boat-brown', [WOOD[1], WOOD[3], WOOD[4], WOOD[5]]); boat('boat-red', RED);
+  prop('stone-face', 54, 50, (c, r, W, H) => { // the Nuno's mound: an old stone face with a leafy beard
+    const rand = seeded(6);
+    part(c, W, H, (t) => { t.ball(27, 34, 24, 14, ['4e3228', '74503a', '9c7450']); });
+    part(c, W, H, (t) => { t.ball(27, 23, 16, 18, [STONE[2], STONE[3], STONE[4]]); for (let i = 0; i < 16; i++) t.dot(14 + rand() * 26, 9 + rand() * 26, STONE[rand() < 0.5 ? 2 : 5]); });
+    for (const x of [16, 30]) part(c, W, H, (_t, rr) => { rr(x, 20, 8, 4, DARK); rr(x + 3, 21, 2, 2, 'ffcf5a'); }); for (const x of [15, 29]) part(c, W, H, (_t, rr) => { rr(x, 16, 10, 3, STONE[4]); rr(x, 16, 10, 1, STONE[5]); });
+    part(c, W, H, (_t, rr) => { rr(24, 21, 6, 8, STONE[4]); rr(24, 21, 2, 7, STONE[5]); rr(28, 23, 2, 6, STONE[2]); }); r(20, 32, 14, 2, DARK);
+    for (const [x, y, rx, ry] of [[17, 38, 7, 6], [37, 38, 7, 6], [27, 40, 9, 7]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, LEAF, rand), LEAF_INK);
+    for (const [x, y, rx, ry] of [[18, 9, 8, 5], [35, 9, 8, 5], [27, 6, 9, 5]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, LEAF, rand), LEAF_INK);
+    for (const [x, y] of [[6, 38], [48, 36], [44, 43]]) { part(c, W, H, (_t, rr) => { rr(x - 1, y, 3, 6, CREAM[2]); rr(x + 1, y, 1, 6, CREAM[0]); }); part(c, W, H, (t) => { t.oval(x, y - 1, 4.4, 3, RED[2]); t.rect(x - 3, y, 7, 1, RED[1]); t.dot(x - 2, y - 2, CREAM[3]); t.dot(x + 1, y - 3, CREAM[3]); t.dot(x + 3, y - 1, CREAM[3]); }); }
+  });
+
+  // ---- Cave and forest things ----
+  prop('cave-mouth', 68, 68, (c, r, W, H) => {
+    const rand = seeded(14), stone = (x, y, rx, ry, up = 0) => part(c, W, H, (t) => { t.ball(x, y, rx, ry, [pick(STONE, 1 + up), pick(STONE, 2 + up), pick(STONE, 3.4 + up)]); if (rand() < 0.5) t.line(x - 1, y - 1, x + 2, y + 2, 1, STONE[1]); }, '15101f');
+    r(8, 14, 52, 53, STONE[0]);
+    for (let j = 0; j < 7; j++) for (const s of [-1, 1]) for (const k of [0, 1]) stone(34 + s * (20 + k * 9 + rand() * 2), 21 + j * 7 + k * 2, 6 + rand() * 2, 4.6 + rand(), k ? 0 : 0.5);
+    part(c, W, H, (t) => { t.oval(34, 35, 15, 17, '0c0814'); t.rect(19, 35, 31, 32, '0c0814'); t.oval(34, 40, 11, 14, '171024'); t.rect(24, 40, 21, 26, '171024'); });
+    for (let j = 0; j < 4; j++) for (let i = 0; i <= j + 1; i++) { const w = 22 + j * 3, x = 34 - w / 2 + (w / (j + 2)) * (i + 0.5); part(c, W, H, (t) => { t.oval(x, 50 + j * 5, w / (j + 2) / 2, 2.3, STONE[1 + (j > 1 ? 1 : 0)]); t.rect(x - 3, 49 + j * 5, 4, 1, STONE[2 + (j > 1 ? 1 : 0)]); }, '0c0814'); } // floor stones
+    for (let i = 0; i < 7; i++) stone(8 + i * 8.7, 13 - Math.sin((i / 6) * Math.PI) * 6 + rand() * 2, 6.6, 5.4, 1); stone(20, 19, 6, 5, 1); stone(48, 19, 6, 5, 1); stone(34, 15, 9, 6, 1);
+    for (const [x, y, rx] of [[13, 7, 7], [52, 6, 8]]) part(c, W, H, (t) => clump(t, x, y, rx, 4, DEEP, rand, 3), LEAF_INK);
+    for (const x of [14, 53]) { part(c, W, H, (_t, rr) => { rr(x - 1, 48, 4, 12, WOOD[3]); rr(x - 1, 48, 1, 12, WOOD[5]); rr(x - 2, 47, 6, 3, STONE[3]); }); part(c, W, H, (t) => { t.oval(x + 0.5, 42, 3.4, 4.6, 'e8562c'); t.oval(x + 0.5, 43.5, 2.2, 3, 'ffa63c'); t.oval(x + 0.5, 44.5, 1.2, 1.6, 'fff0a0'); t.rect(x, 36, 2, 3, 'e8562c'); }, '5a1c18'); }
+  });
+  { // Rock face for cave walls, 6 x 3 tiles, that repeats without a seam.
+    const RW = 96, RH = 48, img = canvas(RW, RH), c = img.cell(0, 0, RW, RH), rand = seeded(27);
+    c.rect(0, 0, RW, RH, '171224');
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) {
+      const x = i * 12 + (j % 2) * 6 + (rand() - 0.5) * 4, y = j * 9.6 + 4 + (rand() - 0.5) * 3, rx = 5.8 + rand() * 2, ry = 4.6 + rand() * 1.4, up = rand() * 1.1, crack = rand(), moss = rand();
+      const sheet = canvas(RW * 3, RH * 3), t = sheet.cell(0, 0, RW * 3, RH * 3), X = x + RW, Y = y + RH;
+      t.ball(X, Y, rx, ry, [pick(STONE, 1), pick(STONE, 1.6 + up), pick(STONE, 2.8 + up)]);
+      if (crack > 0.55) { t.line(X, Y - 1, X + 2, Y + 1, 1, STONE[0]); t.line(X + 2, Y + 1, X + 1, Y + 3, 1, STONE[0]); }
+      if (moss > 0.86) { t.oval(X - 1, Y - ry + 1, 3.4, 1.6, DEEP[2]); t.rect(Math.round(X) - 3, Math.round(Y - ry), 3, 1, DEEP[4]); }
+      t.outline('171224');
+      for (let v = 0; v < RH * 3; v++) for (let u = 0; u < RW * 3; u++) { const k = (v * RW * 3 + u) * 4; if (sheet.px[k + 3]) c.dot(u % RW, v % RH, sheet.px.subarray(k, k + 3).toString('hex')); }
+    }
+    img.save(out('cliff'), 32);
+  }
+  prop('bamboo', 38, 60, (c, _r, W, H) => {
+    const GREEN = ['2c5a2c', '4f8a34', '86b944', 'c8e47a'];
+    for (const [x, top, lean] of [[9, 14, -3], [28, 11, 3], [14, 5, -1], [23, 3, 2], [18, 17, 0]]) part(c, W, H, (t) => { for (let y = top; y < 59; y++) { const sx = Math.round(x + (lean * (59 - y)) / 45), joint = (y - top) % 10; t.rect(sx, y, 4, 1, joint === 0 ? GREEN[0] : GREEN[2]); t.dot(sx, y, joint === 0 ? GREEN[1] : GREEN[3]); t.dot(sx + 3, y, GREEN[joint === 0 ? 0 : 1]); if (joint === 1) t.rect(sx, y, 4, 1, GREEN[3]); } }, LEAF_INK);
+    for (const [x, y, s] of [[8, 14, -1], [13, 8, 1], [24, 6, 1], [28, 15, 1], [21, 20, -1], [11, 26, -1], [27, 29, 1], [16, 5, -1]]) for (const [dx, dy, b] of [[8, -3, 6], [7, 2, 5]]) part(c, W, H, (t) => blade(t, x, y, s * dx, dy, b, 1.6, LEAF, 0), LEAF_INK);
+  });
+  prop('rock', 26, 22, (c, _r, W, H) => { part(c, W, H, (t) => { t.ball(12.5, 13, 11, 7.5, [STONE[1], STONE[2], STONE[4]]); t.ball(9, 9, 6, 5, [STONE[2], STONE[3], STONE[5]]); t.line(15, 9, 18, 14, 1, STONE[1]); t.line(18, 14, 17, 17, 1, STONE[1]); }); part(c, W, H, (t) => { t.oval(19, 17, 4, 2.4, LEAF[2]); t.rect(16, 15, 4, 1, LEAF[4]); }, LEAF_INK); });
+  prop('crystal', 30, 34, (c, _r, W, H) => { for (const [x, top, lean, w] of [[6, 16, -3, 6], [22, 13, 3, 6], [14, 3, 0, 8]]) part(c, W, H, (t) => { for (let y = top; y < 31; y++) { const k = Math.min(1, (y - top + 1) / 6), ww = Math.max(1, Math.round(w * k)), sx = Math.round(x + (w - ww) / 2 + (lean * (31 - y)) / 18); t.rect(sx, y, ww, 1, '6a52d8'); t.rect(sx, y, Math.ceil(ww * 0.45), 1, 'a08eff'); t.dot(sx, y, 'eae4ff'); if (ww > 3) t.dot(sx + ww - 1, y, '3c2c8c'); } }, '1c1440'); part(c, W, H, (t) => { t.oval(9, 31, 5, 2, STONE[2]); t.oval(20, 31, 6, 2, STONE[1]); }); });
+  prop('campfire', 30, 30, (c, _r, W, H) => { for (const [x, y] of [[5, 22], [24, 22], [9, 26], [20, 26], [14.5, 27]]) part(c, W, H, (t) => t.ball(x, y, 3.4, 2.4, [STONE[1], STONE[3], STONE[5]])); part(c, W, H, (t) => t.limb(7, 23, 20, 19, 2, 2, [WOOD[1], WOOD[3], WOOD[5]])); part(c, W, H, (t) => t.limb(22, 23, 9, 19, 2, 2, [WOOD[1], WOOD[3], WOOD[5]])); });
+  prop('sign', 30, 32, (c, _r, W, H) => { post(c, W, H, 13, 10, 5, 21); part(c, W, H, (_t, r) => { r(2, 4, 26, 13, WOOD[3]); r(2, 4, 26, 1, WOOD[5]); r(2, 16, 26, 1, WOOD[1]); r(2, 10, 26, 1, WOOD[2]); r(4, 7, 14, 1, CREAM[2]); r(4, 13, 18, 1, CREAM[2]); r(21, 6, 4, 3, CREAM[2]); r(25, 7, 1, 1, CREAM[2]); for (const x of [3, 26]) r(x, 5, 1, 1, WOOD[0]); }); part(c, W, H, (t) => t.oval(9, 30, 5, 1.6, LEAF[3]), LEAF_INK); });
+  prop('pot', 20, 24, (c, _r, W, H) => { part(c, W, H, (t) => { t.ball(9.5, 15, 8, 7, [CLAY[0], CLAY[2], CLAY[3]]); for (let x = 3; x < 17; x += 3) t.rect(x, 16, 2, 1, CREAM[1]); }); part(c, W, H, (_t, r) => { r(5, 6, 10, 3, CLAY[2]); r(4, 4, 12, 2, CLAY[3]); r(4, 5, 12, 1, CLAY[1]); r(6, 4, 8, 1, DARK); }); });
+}

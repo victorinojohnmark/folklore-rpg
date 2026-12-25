@@ -25,7 +25,8 @@ const game = new Phaser.Game({
     zoom: bestZoom(),
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  physics: { default: 'arcade', arcade: { debug: false } },
+  // One movement step for each drawn frame. Fixed steps sometimes give none or two, which looks like shaking.
+  physics: { default: 'arcade', arcade: { debug: false, fixedStep: false } },
   scene: [PreloadScene, MainMenuScene, ExplorationScene, BattleScene, UIScene],
 });
 

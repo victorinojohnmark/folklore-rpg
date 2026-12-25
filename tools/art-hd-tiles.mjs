@@ -77,7 +77,7 @@ export function drawHdGround(sheet) {
   // Rough purple rock.
   tile('caveWall', (c) => {
     const rand = seeded(13); c.rect(0, 0, 32, 32, '1d1730');
-    for (const [x, y, rx, ry] of [[4, 7, 7, 7], [17, 6, 8, 6], [29, 8, 6, 8], [9, 20, 9, 7], [25, 21, 8, 7], [0, 22, 4, 6]]) { c.oval(x, y, rx, ry, '3d3157'); c.oval(x - 1, y - 1.5, rx * 0.82, ry * 0.75, '594a7c'); c.oval(x - 2, y - 3, rx * 0.5, ry * 0.35, '8474ae'); for (let i = 0; i < 4; i++) c.dot(x + (rand() - 0.5) * rx, y + (rand() - 0.3) * ry, '463963'); }
+    for (const [x, y, rx, ry] of [[4, 7, 7, 7], [17, 6, 8, 6], [29, 8, 6, 8], [9, 20, 9, 7], [25, 21, 8, 7], [0, 22, 4, 6]]) { c.oval(x, y, rx, ry, '443c56'); c.oval(x - 1, y - 1.5, rx * 0.82, ry * 0.75, '625a78'); c.oval(x - 2, y - 3, rx * 0.5, ry * 0.35, '877f9c'); for (let i = 0; i < 4; i++) c.dot(x + (rand() - 0.5) * rx, y + (rand() - 0.3) * ry, '463963'); }
     c.rect(0, 28, 32, 4, '140f22');
   });
   tile('caveTop', (c) => { const rand = seeded(2); c.rect(0, 0, 32, 32, '1b152b'); for (let i = 0; i < 8; i++) { const x = rand() * 26, y = rand() * 28; c.oval(x + 3, y + 2, 4, 2, '221a35'); c.rect(x + 1, y, 4, 1, '2c2344'); } });

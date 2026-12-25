@@ -49,7 +49,8 @@ Agreed on 2026-12-25. These add to `design.md`.
 ## Matching the concept image
 
 - The concept image decides how the game looks. Characters, creatures, faces, dog, logo and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
-- Buildings, trees, plants, boats and village things also come from the concept, in `tools/concept-props.mjs`, so they match the characters. Each piece is cleaned (ground removed, loose pixels removed, one dark outline). Raw cut-outs without cleaning, and flat hand-drawn versions, were both tried and did not fit.
+- Buildings, trees, plants, boats, the cave entrance, rock walls and small things are original drawings in `tools/art-scenery.mjs`, inspired by the concept: streaky straw, dark wood, layered leaves, and a dark outline around every part. Cropping them from the concept was rejected twice. The mangroves are the exception (`tools/concept-mangroves.mjs`): the owner likes them as they are.
+- The camera follows whole pixels only, pictures sit on whole pixels, and movement runs once per drawn frame. Without this, scenery shakes while walking.
 - A big tree becomes a small one where it would hide a sign, a plant to pick or a person.
 - The clock is a sun by day and a moon by night. It shrinks in eighths to show how much of the day or night is left.
 - Every person and NPC has the main character's build: a big head on a short body, about 2 heads tall. This includes the White Lady and the Engkantada. Only monsters may be tall or big. Taller bodies (3 and 3.5 heads) were tried and looked worse. Villagers use the hero's body with other clothes and hair; Aling Rosa has her own face from the concept's dialogue box.

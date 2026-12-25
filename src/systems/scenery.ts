@@ -68,12 +68,15 @@ const WATER_MS = 380;
 
 export interface Scenery {
   /** Makes trees and roofs see-through while the player is behind them. */
-  update(player: { x: number; y: number }): void;
+  update(player: { x: number; y: number }, ms: number): void;
   /** Turns house lights on. From 0 (day) to 1 (night). */
   setNight(dark: number): void;
 }
 
 type Layer = Phaser.Tilemaps.TilemapLayer;
+
+/** Pictures with an odd width have their middle between two pixels. This puts them on whole pixels, so they never shake. */
+const onPixels = (image: Phaser.GameObjects.Image) => image.setX(Math.round(image.x - image.width / 2) + image.width / 2);
 
 /** Everything placed on the map except pictures: people, signs, exits, plants to pick. */
 const peopleIn = (ground: Layer) => (ground.tilemap.getObjectLayer('things')?.objects ?? []).filter((o) => o.type !== 'prop');
@@ -88,6 +91,14 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   /** True when a big tree here would cover a sign, a plant to pick or a person. */
   const hidesSomething = (tx: number, ty: number) => people.some((o) => ['look', 'gather', 'npc'].includes(o.type) && Math.abs(o.x! - tx * 16 - 8) < 38 && o.y! < ty * 16 + 2 && o.y! > ty * 16 - 58);
 
+  // Rock walls use one large picture, so the stones do not repeat in every tile.
+  solid.forEachTile((tile) => {
+    if (tile.index !== T.caveWall) return;
+    const wall = scene.add.image(x + tile.x * 16, y + tile.y * 16, 'cliff', (tile.y % 3) * 6 + (tile.x % 6)).setOrigin(0).setDepth(solid.depth + 0.1);
+    if (at(solid, tile.x, tile.y - 1) !== T.caveWall) wall.setTint(0xffffff, 0xffffff, 0xd8d4e8, 0xd8d4e8);
+    if (at(solid, tile.x, tile.y + 1) !== T.caveWall) scene.add.rectangle(wall.x, wall.y + 13, 16, 3, 0x120d1c, 0.55).setOrigin(0).setDepth(wall.depth + 0.01);
+  });
+
   for (const layer of [solid, above]) {
     layer.forEachTile((tile) => {
       if (!HIDDEN.has(tile.index)) return;
@@ -100,6 +111,7 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
       const baseY = y + tile.y * 16 + 16;
       const depth = 10 + (tile.y * 16 + 16 + (piece.dy ?? 0) + (piece.front ?? 0)) * 0.001;
       const image = scene.add.image(baseX + (piece.dx ?? 0), baseY + (piece.dy ?? 0), name).setOrigin(0.5, 1).setDepth(depth);
+      onPixels(image);
       if (image.height > 40 && name !== 'palace') tall.push(image);
       if (name === 'lamp') lights.push(addNightLight(scene, image.x, image.y - 28, 0.8));
       if (name === 'palace') lights.push(addNightLight(scene, image.x, image.y - 24, 1.3));
@@ -111,6 +123,7 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   for (const { type, name, x: px = 0, y: py = 0 } of ground.tilemap.getObjectLayer('things')?.objects ?? []) {
     if (type !== 'prop') continue;
     const image = scene.add.image(Math.round(x + px), Math.round(y + py), name).setOrigin(0.5, 1).setDepth(10 + (py - (name === 'store' ? 24 : 4)) * 0.001); // the seller stands inside the store
+    onPixels(image);
     if (image.height > 60 && name !== 'store') tall.push(image);
     for (const [dx, dy, size] of WINDOWS[name] ?? []) lights.push(addNightLight(scene, image.x + dx, image.y + dy, size));
   }
@@ -132,10 +145,14 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
     setNight(dark) {
       for (const light of lights) light.setAlpha(dark);
     },
-    update(player) {
+    update(player, ms) {
       for (const image of tall) {
-        const behind = player.y < image.y - 4 && player.y > image.y - image.height + 14 && Math.abs(player.x - image.x) < image.width / 2 - 4;
-        image.alpha += ((behind ? 0.45 : 1) - image.alpha) * 0.2;
+        // Once faded it stays faded a little longer, so walking along the edge does not make it blink.
+        const more = image.getData('faded') ? 7 : 0;
+        const behind = player.y < image.y - 8 + more && player.y > image.y - image.height + 22 - more && Math.abs(player.x - image.x) < image.width / 2 - 12 + more;
+        image.setData('faded', behind);
+        const goal = behind ? 0.5 : 1, step = ms / 260;
+        image.alpha = Math.abs(goal - image.alpha) <= step ? goal : image.alpha + Math.sign(goal - image.alpha) * step;
       }
     },
   };
@@ -155,7 +172,7 @@ function addPlants(scene: Phaser.Scene, ground: Layer, others: Layer[], at: (l: 
     const px = x + tile.x * 16 + 8, py = y + tile.y * 16 + 14;
     if (garden) return void scene.add.image(px, py - 8, 'decor', [5, 5, 2][(pick >>> 8) % 3]).setDepth(1.5);
     const kinds = forest ? ['fern', 'fern2', 'leafy', 'spiky', 'fern', 'leafy', 'flowers-orange'] : ['fern', 'fern2', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix'];
-    scene.add.image(px, py, kinds[(pick >>> 8) % kinds.length]).setOrigin(0.5, 1).setDepth(10 + (tile.y * 16 + 8) * 0.001);
+    onPixels(scene.add.image(px, py, kinds[(pick >>> 8) % kinds.length]).setOrigin(0.5, 1).setDepth(10 + (tile.y * 16 + 8) * 0.001));
   });
 }
 

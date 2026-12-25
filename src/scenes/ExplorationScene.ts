@@ -138,9 +138,10 @@ export class ExplorationScene extends Phaser.Scene {
     this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
       .setRoundPixels(true)
-      .startFollow(this.player, true)
+      .startFollow(this.focus(), true)
       .fadeIn(250);
 
+    this.events.off('postupdate', this.moveLights, this).on('postupdate', this.moveLights, this);
     this.events.off('wake', this.onBattleEnd, this).on('wake', this.onBattleEnd, this);
 
     this.playMusic();
@@ -157,10 +158,21 @@ export class ExplorationScene extends Phaser.Scene {
     this.time.addEvent({ delay: SAVE_EVERY_MS, loop: true, callback: () => this.saveNow() });
   }
 
+  /** The camera follows whole pixels only. With fractions, things next to each other would round differently and shake. */
+  private focus() {
+    const { player } = this;
+    return { get x() { return Math.round(player.x); }, get y() { return Math.round(player.y); } };
+  }
+
+  /** Runs after movement, so the light stays exactly on the player. */
+  private moveLights() {
+    const [x, y] = [Math.round(this.player.x), Math.round(this.player.y)];
+    this.lantern?.setPosition(x, y);
+    this.darkness?.setPosition(x, y);
+  }
+
   update(_time: number, delta: number) {
-    this.lantern?.setPosition(this.player.x, this.player.y);
-    this.scenery.update(this.player.feet);
-    this.darkness?.setPosition(Math.round(this.player.x), Math.round(this.player.y));
+    this.scenery.update(this.player.feet, delta);
     if (this.leaving) return this.player.move({ x: 0, y: 0 });
     const action = this.controls.actionPressed();
     if (this.ui.talking) {

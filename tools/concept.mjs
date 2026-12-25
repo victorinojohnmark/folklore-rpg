@@ -303,12 +303,6 @@ export function drawFromConcept(out) {
   }
   boss.save(out('tikbalang'));
 
-  // ---- Cave entrance ----
-  const mouth = trim(cut(get, 846, 862, 104, 113, { holes: 1 }));
-  const cave = canvas(mouth[0].length, mouth.length, { hd: true });
-  stamp(cave.cell(0, 0, cave.w, cave.h), mouth, Math.floor(cave.w / 2), cave.h);
-  cave.save(out('props/cave-mouth'));
-
   // ---- Dog: 2 frames ----
   const pup = trim(cut(get, 290, 654, 56, 60));
   const dog = canvas(64 * 2, 64, { hd: true });
