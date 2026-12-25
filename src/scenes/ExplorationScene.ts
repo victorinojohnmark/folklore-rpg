@@ -28,6 +28,7 @@ import { LostPath, type Side } from '../systems/LostPath';
 import type { Direction } from '../systems/movement';
 import { greeting, nowKnows, turnBack } from '../systems/memory';
 import { CHAPTERS, TURNED_BACK } from '../data/story';
+import { RUMOR } from '../data/burrows';
 import { ALL_FIXED, REPAIRS, type RepairId } from '../data/repairs';
 import { isFixed, repair, ridesFor } from '../systems/repairs';
 import { finish, promisesMade, turnFor } from '../systems/promises';
@@ -108,6 +109,7 @@ export class ExplorationScene extends Phaser.Scene {
   /** Places in the wild land, by name. */
   /** Villagers with a mark over their head while they need the player for a promise. */
   private marks: { who: string; mark: Phaser.GameObjects.Text }[] = [];
+  private covers: { gate: string; rock: Phaser.GameObjects.Image }[] = [];
   /** The dog with the tsinelas. It is only there in the morning. */
   private thief: { usable: Usable; dog: Phaser.GameObjects.Sprite } | null = null;
   private dogs: Phaser.GameObjects.Sprite[] = [];
@@ -160,6 +162,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.leaving = false;
     this.roadLights = [];
     this.marks = [];
+    this.covers = [];
     this.dogs = [];
     this.thief = null;
     this.landmarks.clear();
@@ -384,6 +387,8 @@ export class ExplorationScene extends Phaser.Scene {
       this.addPlant(name as ItemId, x, y);
     } else if (type === 'crop') {
       if (isFixed(session.state, 'garden')) this.addPlant(name as ItemId, x, y);
+    } else if (type === 'cover') {
+      this.addCover(name, area);
     } else if (type === 'find') {
       const dog = this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog').setVisible(false);
       this.thief = { dog, usable: { x, y, use: () => this.takeTsinelas() } };
@@ -960,6 +965,8 @@ export class ExplorationScene extends Phaser.Scene {
         session.state.set(CHESTS[name].gives);
         if (CHESTS[name].heart) session.state.addHeart();
         session.state.data.coins += CHESTS[name].coins ?? 0;
+        const { item } = CHESTS[name], { data } = session.state;
+        if (item && !addToBag(data.bag, item, bagSlots(data))) data.storage[item] = (data.storage[item] ?? 0) + 1;
         this.saveNow();
         this.ui.say('Chest', CHESTS[name].pages);
       },
@@ -1435,7 +1442,18 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   /** Opens every gate in this room whose flag is now set. */
+  /** Solid rock painted over a secret room, until its gate is open. */
+  private addCover(gate: string, area: Phaser.Geom.Rectangle) {
+    if (session.state.has(GATES[gate].needs)) return;
+    for (let x = area.left; x < area.right; x += 16) for (let y = area.top; y < area.bottom; y += 16) this.covers.push({ gate, rock: this.add.image(x + 8, y + 8, 'tile', T.caveTop - 1).setDepth(20.5) });
+  }
+
   private openGates() {
+    this.covers = this.covers.filter(({ gate, rock }) => {
+      if (!session.state.has(GATES[gate].needs)) return true;
+      this.tweens.add({ targets: rock, alpha: 0, duration: 500, onComplete: () => rock.destroy() });
+      return false;
+    });
     for (const gate of this.gates.filter((g) => session.state.has(GATES[g.name].needs))) {
       Phaser.Utils.Array.Remove(this.gates, gate);
       Phaser.Utils.Array.Remove(this.usables, gate.usable);
@@ -1564,7 +1582,7 @@ export class ExplorationScene extends Phaser.Scene {
 
   private openBoard() {
     const { state } = session;
-    this.ui.openMenu(() => `Things to fix  (${state.data.coins} coins)`, () => (Object.keys(REPAIRS) as RepairId[]).map((id): MenuItem => {
+    this.ui.openMenu(() => `Village board  (${state.data.coins} coins)`, () => [...(Object.keys(REPAIRS) as RepairId[]).map((id): MenuItem => {
       const { name, price, about, done } = REPAIRS[id];
       if (isFixed(state, id)) return { label: `${name}: fixed`, about: done, run: () => audio.sfx.blip() };
       return {
@@ -1580,7 +1598,7 @@ export class ExplorationScene extends Phaser.Scene {
           this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ fixed: { id, all: result === 'all' } }));
         },
       };
-    }));
+    }), { label: 'A rumor', about: RUMOR, run: () => audio.sfx.blip() }]);
   }
 
   private openRides() {

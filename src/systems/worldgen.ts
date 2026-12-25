@@ -1,3 +1,4 @@
+import { BURROWS } from '../data/burrows';
 import { TILE as T } from '../data/tiles';
 
 /** The parts of a Tiled map that the game uses. */
@@ -226,6 +227,15 @@ export function makeWorld(seed: number, swamp: TiledMap): TiledMap {
       clearing(x, y, 5, 4);
       add('place', kind, x, y);
     }
+    const burrow = BURROWS.find(({ land }) => land === kind);
+    if (!burrow) return;
+    // A small rocky hill north of the place. Its door is two tiles wide.
+    clearing(x + 0.5, y - 5, 7, 5);
+    for (let j = -8; j <= -5; j++) for (let i = -2; i <= 3; i++) if (j < -5 || i < 0 || i > 1) put(x + i, y + j, T.wall);
+    fill(ground, x, y - 5, 2, 1, T.path); reserve(x, y - 5, 2, 1, 2);
+    add('prop', 'burrow', x + 1, y - 4);
+    add('exit', `to-${burrow.area}`, x, y - 5, 2, 0.7, { to: burrow.area, at: 'from-forest' });
+    add('point', `from-${burrow.area}`, x + 1, y - 2.6);
   });
 
   // ---- Roads. Every square is joined to the others, and bridges are made where a road meets the river ----

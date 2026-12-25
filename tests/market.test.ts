@@ -7,7 +7,7 @@ import { bagSlots, buyBag, buyCharm, forge, hitsLeft, repairAll, repairPrice, we
 import { newGame } from '../src/systems/GameState';
 import { load, save } from '../src/systems/SaveManager';
 
-const rich = () => ({ ...newGame(), coins: 9999, storage: { iron: 99, capiz: 99 } });
+const rich = () => ({ ...newGame(), coins: 9999, storage: { iron: 99, capiz: 99, 'star-iron': 9 } });
 
 describe('blacksmith', () => {
   it('makes every weapon better with every step', () => {

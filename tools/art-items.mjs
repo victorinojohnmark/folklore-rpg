@@ -104,4 +104,18 @@ export const ITEM_ART = {
     c.line(7, 21, 14, 14, 1, '6e4030'); c.line(14, 14, 17, 20, 1, '6e4030'); c.line(17, 20, 24, 11, 1, '6e4030');
     for (const [x, y] of [[7, 21], [15, 15], [24, 11]]) { c.oval(x, y, 3, 3, '9ad84c'); c.oval(x, y, 1.8, 1.8, 'eaff9c'); c.dot(x, y, 'ffffff'); }
   },
+  // ---- From the burrows ----
+  starIron(c) { // a dark stone with a bright star inside
+    part(c, (t) => { t.poly([[6, 14], [13, 5], [23, 7], [28, 17], [22, 27], [10, 27], [4, 21]], '3a4468'); t.poly([[6, 14], [13, 5], [17, 13], [11, 20]], '6a7cae'); t.poly([[13, 5], [23, 7], [17, 13]], '93a8d8'); t.poly([[22, 27], [28, 17], [20, 19]], '262c4a'); }, '14142c');
+    c.line(17, 8, 17, 24, 1, '8ff0ff'); c.line(9, 16, 25, 16, 1, '8ff0ff'); c.oval(17, 16, 4, 4, '8ff0ff'); c.oval(17, 16, 2.4, 2.4, 'ffffff');
+    for (const [x, y] of [[4, 6], [27, 4], [29, 27]]) { c.rect(x - 1, y, 3, 1, 'cff8ff'); c.rect(x, y - 1, 1, 3, 'cff8ff'); }
+  },
+  wildHoney(c) { // honeycomb with a slow drop
+    for (const [x, y] of [[10, 9], [21, 9], [5, 18], [15.5, 18], [26, 18], [10, 27], [21, 27]]) part(c, (t) => { t.poly([[x - 4.6, y - 2.4], [x, y - 5.4], [x + 4.6, y - 2.4], [x + 4.6, y + 2.6], [x, y + 5.2], [x - 4.6, y + 2.6]], 'e8962c'); t.oval(x, y, 2.8, 3, y > 20 ? 'b45f1c' : 'ffcf4a'); t.dot(x - 1, y - 2, 'fff3b0'); }, '6a3412');
+  },
+  kalamay(c) { // sticky brown cake on a banana leaf
+    leaf(c, 2, 25, 30, 21, 6);
+    part(c, (t) => { t.oval(16, 19, 11, 6.4, '6e3418'); t.oval(16, 15, 11, 6.4, '9c5224'); t.oval(15, 14, 9, 4.8, 'c4783a'); t.oval(13, 12.6, 4, 1.6, 'f0b46a'); });
+    part(c, (t) => { t.poly([[11, 12], [17, 10], [22, 13], [21, 19], [19, 15], [16, 20], [14, 15]], 'ffc23c'); t.line(12, 12, 17, 11, 1, 'fff3b0'); }, null);
+  },
 };

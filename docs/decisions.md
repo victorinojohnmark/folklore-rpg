@@ -221,3 +221,13 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - The story always comes first: a villager with story news says that before a promise.
 - A yellow "!" shows who needs the player right now. The Promises page in the pause menu and the bag says what to do next.
 - "Hold the mutya" at home repeats the morning by choice, after the first fall. It does the same as falling, so nobody has to lose a fight for a promise.
+
+## Burrows: small caves in the forest (2026-12-26)
+
+- Four burrows (lungga) of one room each. Each belongs to one kind of land (bamboo, cogon, palms, deep woods), so it moves when the forest changes. The list is in `src/data/burrows.ts`.
+- One idea for each: push stones, win a fight, clear smoke with the fan, find a false wall. The smoky one needs the fan from the giant tree, so there is a reason to come back.
+- Each hides one star iron, found only once. Mang Berting uses it for a fourth step, Awaken. There are four weapons and four pieces, so nothing can be wasted.
+- Wild honey grows back after every trip and is not sold in the store. It makes honey kalamay, the strongest food.
+- If the bag is full, star iron goes to the storage at home, so it can never be lost.
+- The village board has a rumor that says where to look.
+- Map objects of type `cover` paint rock over a secret room until its gate opens.

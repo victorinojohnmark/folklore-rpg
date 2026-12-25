@@ -37,6 +37,7 @@ export const LIGHTS = ['light-1', 'light-2', 'light-3'];
 export const BATTLES: Record<string, BattleConfig> = {
   'forest-aswang': random(['aswang']),
   'forest-tiyanak': random(['tiyanak']),
+  'burrow-fight': { ...random(['tiyanak', 'aswang', 'tiyanak']), arena: 'cave', canEscape: false, intro: ['Small bones on the floor. Something in the dark stops chewing.', 'It is not alone.'] },
   'forest-pair': random(['aswang', 'aswang']),
   'swamp-santelmo': swamp(['santelmo']),
   'swamp-pair': swamp(['santelmo', 'santelmo']),

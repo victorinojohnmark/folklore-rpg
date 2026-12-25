@@ -21,6 +21,7 @@ export const FORGE: { name: string; about: string; coins: number; needs: Partial
   { name: 'Sharpen', about: 'Faster swings.', coins: 30, needs: { iron: 1 } },
   { name: 'Temper', about: 'Hits harder.', coins: 90, needs: { iron: 3 } },
   { name: 'Lengthen', about: 'Reaches farther.', coins: 200, needs: { iron: 4, capiz: 2 } },
+  { name: 'Awaken', about: 'The blade remembers the sky. Hits even harder.', coins: 250, needs: { 'star-iron': 1 } },
 ];
 /** The blacksmith repairs this many lost hits for one coin. */
 export const HITS_PER_COIN = 4;

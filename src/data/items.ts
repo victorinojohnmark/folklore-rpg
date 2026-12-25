@@ -1,5 +1,6 @@
 export type ItemId =
   | 'bamboo' | 'coconut' | 'herbs' | 'tamarind' | 'rice' | 'iron' | 'capiz' | 'crab'
+  | 'star-iron' | 'wild-honey' | 'kalamay'
   | 'crab-gata' | 'pandesal' | 'sinigang' | 'puto-bumbong';
 
 export interface ItemConfig {
@@ -25,7 +26,10 @@ export const ITEMS: Record<ItemId, ItemConfig> = {
   iron: { name: 'Iron Ore', icon: 8, about: 'Heavy stone from the cave. Good for blades.' },
   capiz: { name: 'Capiz Shell', icon: 13, about: 'Thin and shiny. Used for windows and fine handles.' },
   crab: { name: 'Mud Crab', icon: 14, about: 'Alimango from the bakawan. Mind the claws!' },
+  'star-iron': { name: 'Star Iron', icon: 24, about: 'A piece of a fallen star. Still a little warm. Mang Berting would love to see this.' },
+  'wild-honey': { name: 'Wild Honey', icon: 25, about: 'Pukyutan. From small, quiet bees that live under the ground.' },
   'crab-gata': { name: 'Crab in Gata', icon: 15, about: 'Crab in coconut milk. Heals 5 hearts.', food: { heal: 10 } },
+  kalamay: { name: 'Honey Kalamay', icon: 26, about: 'Heals 6 hearts. Next fight: double sword power.', food: { heal: 12, strong: true } },
   pandesal: { name: 'Pandesal', icon: 5, about: 'Soft bread. Heals 1 heart.', food: { heal: 2 } },
   sinigang: { name: 'Sinigang', icon: 6, about: 'Warm sour soup. Heals 3 hearts.', food: { heal: 6 } },
   'puto-bumbong': {
@@ -41,5 +45,6 @@ export interface Recipe {
 export const RECIPES: Recipe[] = [
   { makes: 'sinigang', needs: { tamarind: 1, herbs: 2 } },
   { makes: 'crab-gata', needs: { crab: 1, coconut: 1, herbs: 1 } },
+  { makes: 'kalamay', needs: { 'wild-honey': 1, rice: 1, coconut: 1 } },
   { makes: 'puto-bumbong', needs: { rice: 2, bamboo: 1, coconut: 1 } },
 ];

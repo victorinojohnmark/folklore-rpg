@@ -540,6 +540,7 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
       { when: 'won-tikbalang', pages: ['Someone put fresh flowers here. There are hoof marks around the stone.'] },
     ],
   },
+  'burrow-marks': { name: 'Scratches', talks: [{ pages: ['Someone scratched a line on the wall for each day. Below it: "There is nothing here. So why do I feel the wind?"'] }] },
   'old-bones': { name: 'Old carving', talks: [{ pages: ['"I was lost here for nine days. Then I stopped running, and I listened."'] }] },
   'mural-story': { name: 'Mural', talks: [{ pages: ['A tall figure with a horse head leads travelers home by moonlight. It looks kind, not cruel.'] }] },
   'mural-order': { name: 'Mural', talks: [{ pages: ['Three pictures in a row: BAMBOO, then the MOON, then a MOUNTAIN.', 'Below, old words: "Wake the flames in this order, and the stone will open."'] }] },
@@ -572,7 +573,11 @@ export const TIDE_TEXT = {
   low: 'The tide goes out',
   high: 'The tide comes in',
 };
-export const CHESTS: Record<string, { pages: string[]; gives: string; smallKey?: boolean; heart?: boolean; coins?: number }> = {
+export const CHESTS: Record<string, { pages: string[]; gives: string; /** Goes in the bag, or home if the bag is full. */ item?: ItemId; smallKey?: boolean; heart?: boolean; coins?: number }> = {
+  'burrow-bamboo-chest': { gives: 'burrow-bamboo-done', item: 'star-iron', pages: ['Under the last plate, something hums. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
+  'burrow-cogon-chest': { gives: 'burrow-cogon-done', item: 'star-iron', pages: ['They kept it because it shines. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
+  'burrow-palms-chest': { gives: 'burrow-palms-done', item: 'star-iron', pages: ['The smoke left black marks on everything but this. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
+  'burrow-deep-chest': { gives: 'burrow-deep-done', item: 'star-iron', pages: ['So it was not empty at all. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
   'mirror-chest': { gives: MIRROR, pages: ['You found the MOON MIRROR! Even in the dark, it shows a small, bright moon.', 'Stand next to an old mirror and press SPACE to turn it. Bend the moonlight until it reaches a stone eye.'] },
   'lens-chest': { gives: 'lens-key', smallKey: true, pages: ['You found a SMALL KEY! It is as pale as bone, but it is only silver.'] },
   'eyes-chest': { gives: 'eyes-key', smallKey: true, pages: ['You found a SMALL KEY! It is still warm from the light.'] },
@@ -628,6 +633,9 @@ interface GateText {
   opened: string;
 }
 export const GATES: Record<string, GateText> = {
+  'burrow-stones': { needs: 'burrow-stones-set', locked: 'No keyhole. There are two plates on the floor of this room...', opened: '' },
+  'burrow-smoke': { needs: 'burrow-smoke-gone', key: FAN, smoke: true, locked: 'Old smoke fills this corner. It smells sweet, like tobacco. Only a strong wind could clear it.', opened: 'You wave the fan. The smoke rolls away!' },
+  'burrow-crack': { needs: 'burrow-wall-broken', crack: true, locked: '', opened: 'The old wall falls down. There is something behind it!' },
   'north-rocks': { needs: 'story-done', rocks: true, locked: 'Large rocks fell on the north road. The men of the village are clearing it. It will take some time.', opened: '' },
   'dock-jars': { needs: 'boat-ready', jars: true, locked: 'Mang Tomas keeps his fishing jars here. The bangka behind them is his. Better not touch it without asking.', opened: '' },
   'hall-gate': { needs: 'hall-light', locked: 'Heavy bars. A stone eye next to them is closed. It is waiting for light.', opened: '' },
@@ -692,7 +700,7 @@ export const LEVERS: Record<string, { sets: string; page: string }> = {
 };
 export const STONES_SOLVED = 'The three plates sink into the floor. The bars slide open!';
 /** Flag that each room with stones sets when it is solved. */
-export const STONE_ROOMS: Partial<Record<AreaId, string>> = { 'cave-stones': 'stones-set', 'tree-wind': 'wind-set' };
+export const STONE_ROOMS: Partial<Record<AreaId, string>> = { 'lungga-bamboo': 'burrow-stones-set', 'cave-stones': 'stones-set', 'tree-wind': 'wind-set' };
 export const LAMP_TEXT = {
   unlit: 'A cold lamp. It needs a flame.',
   noFan: 'The lamp burns quietly. If you had a fan, you could move its flame.',

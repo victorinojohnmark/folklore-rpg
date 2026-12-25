@@ -186,7 +186,7 @@ thing(11, (r, c) => { const wood = ['33251f', '5a4334', '8a6a4e']; c.limb(1, 14,
 things.save(out('sprites/things.png'));
 
 // ---- Items (16x16 frames in one row, same order as src/data/items.ts) ----
-const items = canvas(16 * 24, 16);
+const items = canvas(16 * 27, 16);
 const item = (i, draw) => { const c = items.cell(i * 16, 0, 16, 16); draw(c.rect, c); c.shade(); c.outline('2a1d2b'); };
 const bowl = (r, c, soup) => { c.oval(7.5, 9, 6.5, 5, 'a8502f'); c.oval(7.5, 7, 6.5, 3, 'cf7245'); c.oval(7.5, 7, 5, 2, soup); r(5, 13, 6, 1, '7d3820'); };
 item(2, (r, c) => { r(7, 7, 1, 7, '2f7d43'); c.oval(4.5, 6, 3, 2, '55a653'); c.oval(10.5, 5, 3, 2, '6fc05a'); c.oval(7.5, 3, 2, 2, '55a653'); c.oval(10, 10, 2.5, 1.5, '3f9a48'); });
@@ -215,7 +215,7 @@ drawMonsters((name) => out(`sprites/${name}.png`));
 drawLogo((name) => out(`sprites/${name}.png`));
 drawScenes((name) => out(`sprites/${name}.png`));
 const hdItems = items.doubled();
-['bamboo', 'coconut', , , , 'pandesal', 'sinigang', , 'iron', , , , , , , , , , , 'tagabulag', 'tagaliwas', 'kabal', 'bayong', 'fireflyMap'].forEach((name, i) => {
+['bamboo', 'coconut', , , , 'pandesal', 'sinigang', , 'iron', , , , , , , , , , , 'tagabulag', 'tagaliwas', 'kabal', 'bayong', 'fireflyMap', 'starIron', 'wildHoney', 'kalamay'].forEach((name, i) => {
   const c = hdItems.cell(i * 32, 0, 32, 32);
   c.clear();
   ITEM_ART[name](c);

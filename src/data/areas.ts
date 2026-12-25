@@ -6,6 +6,7 @@ export type AreaId =
   | 'mountain' | 'sea' | 'coast'
   | 'coral-mouth' | 'coral-hall' | 'coral-nets' | 'coral-shell' | 'coral-cross' | 'coral-wreck' | 'coral-garden' | 'coral-pearl' | 'coral-deep' | 'coral-throne'
   | 'tree-roots' | 'tree-heart' | 'tree-hollow' | 'tree-store' | 'tree-lamps' | 'tree-wind' | 'tree-fireflies' | 'tree-branch' | 'tree-crown'
+  | 'lungga-bamboo' | 'lungga-cogon' | 'lungga-palms' | 'lungga-deep'
   | 'cave-cross' | 'cave-stones' | 'cave-nest' | 'cave-secret' | 'cave-lost' | 'cave-shrine';
 
 export interface EncounterConfig {
@@ -113,6 +114,10 @@ export const AREAS: Record<AreaId, AreaConfig> = {
   'tree-branch': { title: 'The High Branch', mood: 'tree', music: 'tree', dungeon: true },
   'tree-crown': { title: 'Crown of the Balete', mood: 'tree', music: 'tree', dungeon: true },
   'hidden-city': { title: 'The Hidden City', mood: 'hidden', music: 'hidden', timeless: true },
+  'lungga-bamboo': { title: 'Burrow of Whispers', mood: 'cave', music: 'cave', dungeon: true },
+  'lungga-cogon': { title: 'Hungry Burrow', mood: 'cave', music: 'cave', dungeon: true },
+  'lungga-palms': { title: 'Smoky Burrow', mood: 'cave', music: 'cave', dungeon: true },
+  'lungga-deep': { title: 'Empty Burrow', mood: 'cave', music: 'cave', dungeon: true },
   'cave-entrance': { title: 'Cave of Lost Paths', mood: 'cave', music: 'cave', dungeon: true },
   'cave-hall': { title: 'Echoing Hall', mood: 'cave', music: 'cave', dungeon: true },
   'cave-puzzle': { title: 'Room of Three Flames', mood: 'cave', music: 'cave', dungeon: true },

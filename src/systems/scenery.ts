@@ -12,7 +12,7 @@ export const SCENERY_IMAGES = [
   'coral-red', 'coral-gold', 'coral-violet', 'tide-shell', 'coral-mouth', 'wreck', 'bangka-side', 'bangka-front',
   'mirror-a', 'mirror-b', 'moon-eye', 'moon-window', 'gong', 'pillar', 'broken-pillar', 'moon-altar', 'moon-temple', 'big-moon', 'moon-stone',
   'hook-post', 'dry-fish', 'old-roots', 'water-wheel', 'root-door', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth', 'cave-hill', 'forge', 'stall-charms', 'stall-weaver',
-  'road-lamp', 'road-lamp-old', 'garden-bed', 'garden-bed-old', 'kalesa', 'kalesa-old', 'banderitas', 'banderitas-old',
+  'burrow', 'road-lamp', 'road-lamp-old', 'garden-bed', 'garden-bed-old', 'kalesa', 'kalesa-old', 'banderitas', 'banderitas-old',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 

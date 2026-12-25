@@ -351,6 +351,19 @@ export function drawScenery(out) {
     for (const [x, y, w, a, b] of [[22, 33, 12, STRAW[3], STRAW[1]], [38, 32, 14, 'b43240', 'f8e2a8']]) { part(c, W, H, (t) => { t.oval(x + w / 2, y, w / 2 - 1, 4, WOOD[3]); t.oval(x + w / 2, y + 0.6, w / 2 - 2.4, 2.8, '1c1838'); }, null); part(c, W, H, (_t, r) => { for (let j = 0; j < 12; j++) for (let i = 0; i < w; i++) r(x + i, y + j, 1, 1, ((i >> 1) + (j >> 1)) % 2 ? a : b); }); }
     for (const x of [55, 59]) part(c, W, H, (_t, r) => { r(x, 36, 3, 9, CREAM[2]); r(x, 36, 1, 9, CREAM[3]); r(x, 40, 3, 1, RED[1]); });
   });
+  prop('burrow', 112, 80, (c, _r, W, H) => { // a low grassy hill with a dark hole
+    const rand = seeded(71), G = ['12402f', '1f5a34', '3a8a37', '58a63a', '7cc04b', 'a9d95c'];
+    const top = (x) => 12 + (Math.abs(x - 56) / 54) ** 2.6 * 34, rim = (x) => top(x) + 20 - (Math.abs(x - 56) / 54) * 8;
+    part(c, W, H, (t) => { for (let x = 3; x < 109; x++) for (let y = Math.ceil(rim(x)); y < 78; y++) t.dot(x, y, STONE[0]); }, '15101f');
+    for (let y = 30; y < 78; y += 7) for (let x = 8 + ((y / 7) % 2 | 0) * 5; x < 107; x += 11) if (y > rim(x)) part(c, W, H, (t) => t.ball(x + rand() * 3, Math.min(74, y + rand() * 2), 5.6 + rand() * 1.6, 4.4 + rand(), [STONE[1], pick(STONE, 2 + rand()), pick(STONE, 3.4 + rand() * 1.4 - x / 90)]), '15101f');
+    part(c, W, H, (t) => { for (let x = 1; x < 111; x++) { const drop = 2 + Math.abs(((x * 7) % 11) - 5) * 0.8; for (let y = Math.ceil(top(x)); y < rim(x) + drop; y++) { const n = Math.sin(x * 0.9 + y * 2.1) + Math.sin(x * 0.37 - y * 0.8); t.dot(x, y, pick(G, y > rim(x) + drop - 2 ? 1 : 3.4 - x / 110 + (n > 1.2 ? 1 : n < -1.3 ? -1 : 0))); } } }, LEAF_INK);
+    part(c, W, H, (t) => { t.oval(56, 60, 17, 18, '0c0814'); t.rect(39, 60, 35, 18, '0c0814'); t.oval(56, 65, 12, 14, '171024'); t.rect(44, 65, 25, 13, '171024'); });
+    for (let i = 0; i <= 8; i++) { const a = Math.PI + (i / 8) * Math.PI; part(c, W, H, (t) => t.ball(56 + Math.cos(a) * 19, 60 + Math.sin(a) * 19, 5.4, 4.6, [STONE[1], STONE[3], pick(STONE, 5 - i * 0.2)]), '15101f'); }
+    for (const x of [36, 77]) part(c, W, H, (t) => t.ball(x, 71, 6, 6, [STONE[1], STONE[3], STONE[4]]), '15101f');
+    for (const [x, y, rx, ry] of [[14, 70, 11, 8], [98, 70, 11, 8], [32, 34, 9, 6], [84, 26, 11, 7]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, DEEP, rand, 3), LEAF_INK);
+    for (const [x, long] of [[45, 13], [52, 8], [61, 15], [67, 9]]) part(c, W, H, (t) => { for (let i = 0; i < long; i++) { t.dot(x + Math.sin(i * 0.6), 38 + i, DEEP[3]); if (i % 3 === 0) t.dot(x + 1 + Math.sin(i * 0.6), 38 + i, DEEP[4]); } }, null);
+  });
+
   // ---- Things to fix in the village: a picture before, and one after ----
   const lampPost = (name, whole) => prop(name, 28, 56, (c, _r, W, H) => {
     if (whole) post(c, W, H, 12, 14, 4, 41); else part(c, W, H, (t) => t.limb(14, 54, 9, 20, 2.4, 2, [WOOD[1], WOOD[2], WOOD[4]]));

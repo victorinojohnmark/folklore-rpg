@@ -367,6 +367,44 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   m.save('cave-shrine');
 }
 
+// ---- Small burrows in the forest: one room, one idea, one piece of star iron ----
+{
+  const burrow = (id, build) => {
+    const m = room({ south: ['forest', `from-lungga-${id}`] });
+    build(m);
+    m.save(`lungga-${id}`);
+  };
+  /** The corner in the southeast, closed except for a door of two tiles on its west side. */
+  const corner = (m) => { m.fill('solid', 23, 11, 6, 1, 'caveTop'); m.fill('solid', 23, 12, 1, 1, 'caveTop'); m.fill('solid', 23, 15, 1, 1, 'caveTop'); };
+  const rocks = (m, ...list) => { for (const [x, y] of list) m.put(x, y, 'rock'); };
+  const crystals = (m, ...list) => { for (const [x, y] of list) m.put(x, y, 'crystal'); };
+  burrow('bamboo', (m) => {
+    corner(m); m.add('gate', 'burrow-stones', 23, 13, { w: 1, h: 2 }); m.add('chest', 'burrow-bamboo-chest', 26.5, 13.5);
+    for (const [x, y] of [[12, 4], [19, 11]]) m.add('plate', 'plate', x + 0.5, y + 0.5);
+    for (const [x, y] of [[7, 7], [16, 8]]) m.add('stone', 'stone', x + 0.5, y + 0.5);
+    rocks(m, [13, 7], [16, 12], [21, 6], [9, 10], [12, 2]); crystals(m, [3, 3], [26, 4], [4, 13]);
+    m.add('gather', 'wild-honey', 25.5, 6.5);
+  });
+  burrow('cogon', (m) => {
+    rocks(m, [5, 4], [9, 6], [20, 6], [24, 4], [7, 12], [22, 12]); crystals(m, [2, 3], [27, 3], [2, 14]);
+    m.add('fight', 'burrow-fight', 1, 8, { w: 28, h: 1.5 }); m.add('chest', 'burrow-cogon-chest', 14.5, 3.5);
+    m.add('gather', 'wild-honey', 17.5, 3.5);
+  });
+  burrow('palms', (m) => {
+    corner(m); m.add('gate', 'burrow-smoke', 23, 13, { w: 1, h: 2 }); m.add('chest', 'burrow-palms-chest', 26.5, 13.5);
+    rocks(m, [6, 5], [10, 11], [18, 4], [20, 9]); crystals(m, [3, 13], [14, 3], [26, 3]);
+    m.add('gather', 'wild-honey', 4.5, 6.5);
+  });
+  burrow('deep', (m) => { // the back wall is false
+    m.fill('solid', 1, 5, 28, 1, 'caveTop'); m.fill('solid', 1, 6, 28, 1, 'caveWall'); m.fill('solid', 8, 5, 2, 2, null);
+    m.add('gate', 'burrow-crack', 8, 5, { w: 2, h: 2 }); m.add('chest', 'burrow-deep-chest', 20.5, 3.5);
+    m.add('cover', 'burrow-crack', 1, 1, { w: 28, h: 5 });
+    m.put(20, 6, 'mural'); m.add('look', 'burrow-marks', 20.5, 6.6);
+    rocks(m, [5, 10], [23, 11], [12, 13]); crystals(m, [26, 13], [2, 2], [27, 2]);
+    m.add('gather', 'wild-honey', 23.5, 3.5); m.add('gather', 'wild-honey', 13.5, 3.5);
+  });
+}
+
 // ---- The mountain: rice terraces, the house of Apo Ines, and the giant balete at the top ----
 {
   const m = new MapBuilder(48, 64, 'grass');

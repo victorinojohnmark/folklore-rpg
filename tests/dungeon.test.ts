@@ -95,6 +95,7 @@ describe('pushing stones', () => {
   it.each([
     ['cave-stones', [[0, -1, 0, 3], [0, 0, -1, 3], [1, -1, 0, 3], [1, 0, 1, 6], [2, -1, 0, 2], [2, 0, -1, 3]]],
     ['tree-wind', [[0, 1, 0, 2], [0, 0, -1, 2], [1, 1, 0, 3], [1, 0, -1, 1], [2, 1, 0, 1], [2, 0, -1, 4], [2, -1, 0, 1]]],
+    ['lungga-bamboo', [[0, 1, 0, 5], [0, 0, -1, 3], [1, 0, 1, 3], [1, 1, 0, 3]]],
   ])('can be solved: %s', (area, moves) => {
     const p = start(area), free = (x: number, y: number) => p.at({ x, y }) < 0 && !mapOf(area).layers[1].data[y * mapOf(area).width + x];
     for (const [stone, dx, dy, times] of moves) for (let i = 0; i < times; i++) {

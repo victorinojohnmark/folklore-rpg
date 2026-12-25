@@ -46,7 +46,7 @@ export function weaponOf(data: SaveData, id: WeaponId = data.weapon): WeaponConf
   return {
     ...base, name: `${base.name} +${level}`,
     cooldownMs: Math.round(base.cooldownMs * 0.82),
-    damage: base.damage + (level >= 2 ? 1 : 0),
+    damage: base.damage + (level >= 2 ? 1 : 0) + (level >= 4 ? 1 : 0),
     reach: base.reach + (level >= 3 ? 5 : 0), radius: base.radius + (level >= 3 ? 4 : 0),
   };
 }
