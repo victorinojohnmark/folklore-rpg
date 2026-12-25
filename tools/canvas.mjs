@@ -29,6 +29,33 @@ export function canvas(w, h) {
         for (let k = 0; k <= n; k++)
           rect(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), size, size, c);
       };
+      /** A filled shape from a list of corners. */
+      const poly = (points, c) => {
+        for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+          let hit = false;
+          for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+            const [xi, yi] = points[i], [xj, yj] = points[j];
+            if (yi > y + 0.5 !== yj > y + 0.5 && x + 0.5 < ((xj - xi) * (y + 0.5 - yi)) / (yj - yi) + xi) hit = !hit;
+          }
+          if (hit) dot(x, y, c);
+        }
+      };
+      /** A round shape lit from the top left. Colors: dark, middle, light. */
+      const ball = (x, y, rx, ry, [dark, middle, light]) => {
+        oval(x, y, rx, ry, dark);
+        oval(x - rx * 0.1, y - ry * 0.12, rx * 0.86, ry * 0.84, middle);
+        oval(x - rx * 0.28, y - ry * 0.36, rx * 0.45, ry * 0.38, light);
+      };
+      /** An arm, leg or neck that can get thinner along its length. */
+      const limb = (x0, y0, x1, y1, r0, r1, [dark, middle, light]) => {
+        const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+        for (const [c, size, off] of [[dark, 1, 0], [middle, 0.75, -0.2], [light, 0.3, -0.5]]) {
+          for (let k = 0; k <= n; k++) {
+            const t = k / n, r = r0 + (r1 - r0) * t;
+            oval(x0 + (x1 - x0) * t + r * off, y0 + (y1 - y0) * t + r * off * 0.4, r * size, r * size, c);
+          }
+        }
+      };
       const get = (x, y) => (x >= 0 && y >= 0 && x < cw && y < ch && filled(cx + x, cy + y)
         ? px.readUInt32BE(((cy + y) * w + cx + x) * 4) >>> 8 : null);
       const tone = (rgb, k) => [16, 8, 0]
@@ -69,7 +96,7 @@ export function canvas(w, h) {
         }
         for (const [i, j] of edge) dot(i, j, c);
       };
-      return { dot, rect, oval, line, outline, shade, leaves };
+      return { dot, rect, oval, line, outline, shade, leaves, poly, ball, limb };
     },
     save(path) {
       const raw = Buffer.alloc((w * 4 + 1) * h);

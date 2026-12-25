@@ -57,6 +57,28 @@ export function addDarkness(scene: Phaser.Scene) {
   return scene.add.image(0, 0, 'darkness').setDepth(25);
 }
 
+const DUSK = 0xd9582a;
+const NIGHT = 0x0b1445;
+
+/** A color over the whole screen for evening and night. */
+export function addSky(scene: Phaser.Scene) {
+  const sky = scene.add.rectangle(-4, -4, 490, 282, NIGHT, 0).setOrigin(0).setScrollFactor(0).setDepth(24);
+  return {
+    /** `dark` goes from 0 (day) to 1 (night). */
+    set(dark: number, strength = 0.58) {
+      const c = Phaser.Display.Color.Interpolate.ColorWithColor(
+        Phaser.Display.Color.ValueToColor(DUSK), Phaser.Display.Color.ValueToColor(NIGHT), 100, Math.min(100, dark * 170));
+      sky.setFillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), dark * strength);
+    },
+  };
+}
+export type Sky = ReturnType<typeof addSky>;
+
+/** Light that is only seen in the dark, such as windows. */
+export function addNightLight(scene: Phaser.Scene, x: number, y: number, scale: number) {
+  return scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(26).setScale(scale).setAlpha(0);
+}
+
 export type Mood = 'village' | 'forest' | 'cave';
 
 /** Small things floating in the air: petals, leaves and fireflies, or cave dust. */

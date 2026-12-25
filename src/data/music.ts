@@ -27,6 +27,13 @@ export const MUSIC: Record<string, Track> = {
       { wave: 'triangle', volume: 0.09, shape: 'pluck', notes: 'A2:2 E3:1 A3:1 C4:2 -:2 G2:2 D3:1 G3:1 B3:2 -:2 F2:2 C3:1 F3:1 A3:2 -:2 E2:2 B2:1 E3:1 G3:2 -:2' },
     ],
   },
+  night: {
+    bpm: 66,
+    voices: [
+      { wave: 'sine', volume: 0.15, shape: 'hold', notes: 'G4:2 A4:2 C5:4 E5:6 -:2 D5:2 B4:2 G#4:4 A4:6 -:10 E4:2 G4:2 A4:4 C5:6 -:2 B4:2 A4:2 E4:8 -:8' },
+      { wave: 'triangle', volume: 0.08, shape: 'pluck', notes: 'A2:2 E3:2 A3:2 C4:2 -:2 E3:2 -:4 F2:2 C3:2 F3:2 A3:2 -:2 C3:2 -:4 E2:2 B2:2 E3:2 G#3:2 -:2 B2:2 -:4' },
+    ],
+  },
   cave: {
     bpm: 60,
     voices: [

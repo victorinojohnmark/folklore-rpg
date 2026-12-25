@@ -19,15 +19,21 @@ export interface AreaConfig {
   dungeon?: boolean;
   /** Leave this out for safe areas. */
   encounters?: EncounterConfig;
+  /** Used at night instead of `encounters`. */
+  nightEncounters?: EncounterConfig;
 }
 
 export const AREAS: Record<AreaId, AreaConfig> = {
-  village: { title: 'Baryo', mood: 'village', music: 'village' },
+  village: { title: 'Baryo', mood: 'village', music: 'village',
+    // Safe by day only.
+    nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['forest-aswang', 'night-manananggal'] },
+  },
   forest: {
     title: 'Whispering Forest',
     mood: 'forest',
     music: 'forest',
     encounters: { graceSteps: 80, chance: 0.01, battles: ['forest-aswang', 'forest-tiyanak', 'forest-pair'] },
+    nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['forest-pair', 'forest-tiyanak', 'night-manananggal'] },
   },
   'cave-entrance': { title: 'Cave of Lost Paths', mood: 'cave', music: 'cave', dungeon: true },
   'cave-hall': { title: 'Echoing Hall', mood: 'cave', music: 'cave', dungeon: true },

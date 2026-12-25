@@ -12,6 +12,8 @@ export interface Speaker {
   talks: Talk[];
   /** Given for free whenever the player has none in the bag, so there is always some food. */
   gift?: { item: ItemId; page: string };
+  /** Said at night instead of the usual talks. */
+  night?: string[];
   /** Opens the shop after talking. */
   shop?: boolean;
 }
@@ -62,6 +64,7 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   'mang-tomas': {
     name: 'Mang Tomas',
+    night: ['Still outside? I put salt and garlic by my door. Go home and sleep until morning!'],
     talks: [
       { pages: ['Careful out there. If you hear a baby crying in the forest, do not run to it.', 'It could be a Tiyanak. It pretends to be a baby, then it jumps at you. Step aside, then strike.'] },
       { when: 'won-tikbalang', pages: ['No crying in the forest last night. I finally slept well!'] },
@@ -69,6 +72,7 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   totoy: {
     name: 'Totoy',
+    night: ['Lola says something with wings flies at night. I am not scared! ...Will you walk me home?'],
     talks: [
       { pages: ['My lola says when you are lost, wear your shirt inside out. Then the Tikbalang cannot trick you!'] },
       { when: 'won-tikbalang', pages: ['You met a real Tikbalang? Was it as tall as a coconut tree?'] },
@@ -133,6 +137,8 @@ export const TORCH_TEXT = {
 export const EVENTS: Record<string, { name: string; sprite: string; pages: string[] }> = {
   'tikbalang-sighting': { name: 'Tikbalang', sprite: 'tikbalang', pages: ['...watches you from the rice field.', 'Then it turns, and is gone.'] },
 };
+
+export const FIRST_NIGHT = ['The sun is down. At night, even the village is not safe.', 'Rest at your home to sleep until morning, or be ready to fight.'];
 
 /** Shown after winning these battles. */
 export const AFTER_BATTLE: Record<string, Speaker> = {

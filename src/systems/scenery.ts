@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { TILE as T } from '../data/tiles';
-import { addFire } from './effects';
+import { addFire, addNightLight } from './effects';
 
 /** Large pictures from sprites/props. */
 export const SCENERY_IMAGES = [
@@ -56,6 +56,8 @@ const WATER_MS = 380;
 export interface Scenery {
   /** Makes trees and roofs see-through while the player is behind them. */
   update(player: { x: number; y: number }): void;
+  /** Turns house lights on. From 0 (day) to 1 (night). */
+  setNight(dark: number): void;
 }
 
 type Layer = Phaser.Tilemaps.TilemapLayer;
@@ -63,6 +65,7 @@ type Layer = Phaser.Tilemaps.TilemapLayer;
 /** Draws the scenery for a map. `x` and `y` move everything, like the layers' own position. */
 export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, above: Layer, x = 0, y = 0): Scenery {
   const tall: Phaser.GameObjects.Image[] = [];
+  const lights: Phaser.GameObjects.Image[] = [];
   const at = (layer: Layer, tx: number, ty: number) => layer.getTileAt(tx, ty)?.index ?? 0;
 
   for (const layer of [solid, above]) {
@@ -77,6 +80,8 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
       const depth = 10 + (tile.y * 16 + 16 + (piece.dy ?? 0) + (piece.front ?? 0)) * 0.001;
       const image = scene.add.image(baseX + (piece.dx ?? 0), baseY + (piece.dy ?? 0), name).setOrigin(0.5, 1).setDepth(depth);
       if (image.height > 40 && name !== 'stall') tall.push(image);
+      if (name.startsWith('hut')) for (const side of [-41, 33]) lights.push(addNightLight(scene, image.x + side, image.y - 27, 0.5));
+      if (name === 'stall') lights.push(addNightLight(scene, image.x, image.y - 12, 0.9));
       if (name === 'campfire') addFire(scene, baseX, baseY - 9, depth + 0.0001, at(ground, tile.x, tile.y) >= T.caveFloor && at(ground, tile.x, tile.y) <= T.rock ? 1 : 0.35); // weaker in daylight
     });
   }
@@ -89,6 +94,9 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   });
 
   return {
+    setNight(dark) {
+      for (const light of lights) light.setAlpha(dark);
+    },
     update(player) {
       for (const image of tall) {
         const behind = player.y < image.y - 4 && player.y > image.y - image.height + 14 && Math.abs(player.x - image.x) < image.width / 2 - 4;

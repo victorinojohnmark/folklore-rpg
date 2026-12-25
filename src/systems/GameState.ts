@@ -20,6 +20,8 @@ export interface SaveData {
   /** Double sword power in the next fight. */
   strong: boolean;
   coins: number;
+  /** Time of day in hours, from 0 up to 24. */
+  time: number;
   weapon: WeaponId;
   weapons: OwnedWeapons;
 }
@@ -27,7 +29,7 @@ export interface SaveData {
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
   bag: {}, storage: {}, picked: [], strong: false,
-  coins: 0, weapon: 'sword', weapons: {},
+  coins: 0, time: 8, weapon: 'sword', weapons: {},
 });
 
 /** The current game: health, story flags and place. */

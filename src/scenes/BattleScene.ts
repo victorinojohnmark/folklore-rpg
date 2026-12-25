@@ -6,7 +6,8 @@ import { WEAPONS } from '../data/weapons';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
-import { addAir, addFire } from '../systems/effects';
+import { darknessAt } from '../systems/clock';
+import { addAir, addFire, addSky } from '../systems/effects';
 import { wear } from '../systems/gear';
 import { InputController } from '../systems/InputController';
 import { velocityFor, type Direction, type Facing } from '../systems/movement';
@@ -25,6 +26,7 @@ const EXIT = { left: 208, right: 272 };
 const RUN_SPEED = 95;
 const SWING = { ms: 150, bufferMs: 160 };
 const DODGE = { ms: 260, cooldown: 620, speed: 240 };
+const LEGS = { radius: 13, panicMs: 2000, againMs: 5500 };
 const SAFE_AFTER_HIT_MS = 1000;
 const ROCK_FALL_MS = 850;
 const ANGLE: Record<Facing, number> = { right: 0, down: 90, left: 180, up: 270 };
@@ -38,6 +40,9 @@ export class BattleScene extends Phaser.Scene {
   private enemies: Enemy[] = [];
   private slash!: Phaser.GameObjects.Image;
   private marks!: Phaser.GameObjects.Graphics;
+  /** The Manananggal's lower half, if she is here. */
+  private legs: Phaser.GameObjects.Sprite | null = null;
+  private legsReadyAt = 0;
   private over = false;
   private now = 0;
   private swingAt = -Infinity;
@@ -73,6 +78,9 @@ export class BattleScene extends Phaser.Scene {
     this.slash = this.add.image(0, 0, 'slash').setDepth(15).setVisible(false);
     if (session.state.data.strong) this.slash.setTint(STRONG_COLOR);
 
+    const legsOwner = this.config.enemies.some((enemy) => ENEMIES[enemy].legs);
+    this.legs = legsOwner ? this.add.sprite(Phaser.Math.Between(0, 1) ? 110 : 370, 150, 'manananggal-legs', 0).setDepth(10.15) : null;
+    this.legsReadyAt = 0;
     const count = this.config.enemies.length;
     this.enemies = this.config.enemies.map((enemy, i) =>
       new Enemy(this, 240 + (i - (count - 1) / 2) * 110, 100, enemy));
@@ -81,7 +89,9 @@ export class BattleScene extends Phaser.Scene {
     audio.music(this.config.music);
     const names = [...new Set(this.config.enemies.map((e) => ENEMIES[e].name))].join(' & ');
     this.ui.showAreaName(names);
-    if (this.config.intro) {
+    const seen = `seen-${id}`;
+    if (this.config.intro && !(this.config.introOnce && session.state.has(seen))) {
+      if (this.config.introOnce) session.state.set(seen);
       this.ui.say(names, this.config.intro);
     }
   }
@@ -155,6 +165,7 @@ export class BattleScene extends Phaser.Scene {
     const x = this.player.x + Math.cos(rad) * reach;
     const y = this.player.y + 4 + Math.sin(rad) * reach;
     this.slash.setPosition(x, y).setAngle(ANGLE[this.player.facing]).setScale(reach / 20, radius / 19);
+    this.hitLegs(x, y, radius);
     for (const enemy of this.enemies) {
       if (this.hitThisSwing.has(enemy)) continue;
       if (Math.hypot(enemy.x - x, enemy.y - y) > radius + enemy.config.radius) continue;
@@ -170,6 +181,16 @@ export class BattleScene extends Phaser.Scene {
       }
       if (enemy.hp <= 0) this.driveAway(enemy);
     }
+  }
+
+  private hitLegs(x: number, y: number, radius: number) {
+    const { legs } = this;
+    if (!legs || this.now < this.legsReadyAt || Math.hypot(legs.x - x, legs.y - y) > radius + LEGS.radius) return;
+    this.legsReadyAt = this.now + LEGS.againMs;
+    audio.sfx.hit();
+    legs.setFrame(1);
+    this.time.delayedCall(LEGS.panicMs, () => legs.setFrame(0));
+    for (const enemy of this.enemies) if (enemy.config.legs) enemy.brain.startle(LEGS.panicMs);
   }
 
   private hurtPlayer(damage: number) {
@@ -226,6 +247,7 @@ export class BattleScene extends Phaser.Scene {
     enemy.disableBody(false, false);
     enemy.setFrame(3);
     this.tweens.add({ targets: enemy, alpha: 0, y: enemy.y - 20, duration: 500, onComplete: () => enemy.destroy() });
+    if (enemy.config.legs && this.legs) this.tweens.add({ targets: this.legs, alpha: 0, duration: 500 });
     if (this.enemies.length === 0) this.finish('win');
   }
 
@@ -239,7 +261,8 @@ export class BattleScene extends Phaser.Scene {
       this.marks.fillStyle(0x000000, 0.25).fillEllipse(enemy.x, enemy.y + enemy.height / 2 - 2, config.radius * 2, 7);
       if (brain.mode === 'windup') {
         const length = Math.min(120, (config.dashSpeed * config.dashMs) / 1000);
-        this.marks.lineStyle(config.radius, 0xff5a4a, 0.3);
+        const night = this.config.arena === 'cave' ? 0 : darknessAt(session.state.data.time);
+        this.marks.lineStyle(config.radius, 0xff5a4a, 0.3 + night * 0.4); // stronger in the dark
         this.marks.lineBetween(enemy.x, enemy.y + 6, enemy.x + brain.aim.x * length, enemy.y + 6 + brain.aim.y * length);
       }
       if (config.enraged) {
@@ -281,6 +304,7 @@ export class BattleScene extends Phaser.Scene {
       this.add.tileSprite(EXIT.left, 238, EXIT.right - EXIT.left, 34, 'tile', frame(TILE.path)).setOrigin(0);
       addText(this, 240, 256, 'RUN v', '#5a3a24').setOrigin(0.5);
     }
+    if (!cave) addSky(this).set(darknessAt(session.state.data.time), 0.4); // lighter than outside, so attacks stay clear
     addAir(this, this.config.arena);
   }
 

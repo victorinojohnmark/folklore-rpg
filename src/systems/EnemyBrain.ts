@@ -37,6 +37,12 @@ export class EnemyBrain {
     this.attack = { ...this.config, ...this.config.enraged };
   }
 
+  /** Stops whatever it is doing and leaves it open to attack. */
+  startle(ms: number) {
+    this.rest = ms;
+    this.setMode('tired');
+  }
+
   /** Returns the velocity to move with. */
   update(ms: number, self: Direction, target: Direction, atWall: boolean): Direction {
     this.time += ms;

@@ -1,5 +1,6 @@
 // Draws all the art. Run with: npm run art
 import { mkdirSync } from 'node:fs';
+import { drawCreatures } from './art-creatures.mjs';
 import { drawProps } from './art-props.mjs';
 import { drawFringe, drawGround } from './art-tiles.mjs';
 import { canvas } from './canvas.mjs';
@@ -235,72 +236,5 @@ const slash = canvas(32, 32);
 }
 slash.save(out('sprites/slash.png'));
 
-// ---- Creatures: frame 0 calm, 1 wind-up, 2 attack, 3 tired ----
-function creature(file, size, draw) {
-  const img = canvas(size * 4, size);
-  for (let f = 0; f < 4; f++) {
-    const c = img.cell(f * size, 0, size, size);
-    draw(c, f);
-    c.shade(1.25, 0.72);
-    c.outline('1a1020');
-  }
-  img.save(out(`sprites/${file}.png`));
-}
-const angry = 'ff5a4a';
-creature('aswang', 32, (c, f) => {
-  const up = [0, -5, 4, 6][f], y = f === 3 ? 3 : 0;
-  for (const s of [-1, 1]) {
-    const X = (d) => Math.round(15 + s * d);
-    for (let k = 0; k < 7; k++) c.line(X(4), 15 + y, X(14 - k), 9 + y + up + k * 2, 2, k % 3 === 2 ? '5c2340' : '8a3558');
-    c.line(X(4), 14 + y, X(14), 8 + y + up, 1, 'c0607c');
-    c.line(X(5), 6 + y, X(7), 1 + y, 2, '3a2a45');
-  }
-  c.oval(15.5, 21 + y, 5, 5.5, '6d5a80');
-  c.oval(15.5, 11 + y, 7.5, 6.5, '3a2a45');
-  c.oval(15.5, 13 + y, 6, 4.5, 'c9a8c0');
-  const eye = f === 3 ? '3a2a45' : f ? angry : 'f2d23d';
-  c.rect(11, 12 + y, 3, f === 3 ? 1 : 3, eye); c.rect(18, 12 + y, 3, f === 3 ? 1 : 3, eye);
-  c.rect(13, 16 + y, 1, 2, 'ffffff'); c.rect(18, 16 + y, 1, 2, 'ffffff');
-});
-creature('tiyanak', 32, (c, f) => {
-  if (f === 0) { // a baby wrapped in a blanket
-    c.oval(15.5, 21, 9, 7, 'e6d3a0'); c.oval(15.5, 23, 7, 4, 'cdb67c');
-    c.oval(15.5, 14, 6.5, 6, 'e6d3a0'); c.oval(15.5, 14.5, 5, 4.5, 'e0b090');
-    c.rect(12, 14, 3, 1, '2b2336'); c.rect(17, 14, 3, 1, '2b2336'); c.rect(12, 15, 1, 3, '7cc8ee'); c.rect(19, 15, 1, 3, '7cc8ee');
-    c.rect(15, 17, 2, 1, '8a2430');
-    return;
-  }
-  const y = f === 3 ? 3 : f === 2 ? -2 : 0;
-  for (const s of [-1, 1]) {
-    c.line(Math.round(15 + s * 5), 20 + y, Math.round(15 + s * 10), (f === 2 ? 14 : 24) + y, 2, 'a9b58a');
-    c.line(Math.round(15 + s * 3), 25 + y, Math.round(15 + s * 5), 28 + y, 2, 'a9b58a');
-    c.line(Math.round(15 + s * 6), 11 + y, Math.round(15 + s * 11), 8 + y, 2, 'a9b58a');
-  }
-  c.oval(15.5, 22 + y, 5, 5, 'a9b58a'); c.oval(15.5, 25 + y, 5, 2.5, 'e6d3a0');
-  c.oval(15.5, 12 + y, 8, 7, 'bcc79a');
-  const eye = f === 3 ? '4a5236' : angry;
-  c.rect(10, 10 + y, 4, f === 3 ? 1 : 3, eye); c.rect(18, 10 + y, 4, f === 3 ? 1 : 3, eye);
-  c.rect(11, 15 + y, 10, 3, '4a1420'); for (let x = 11; x < 21; x += 3) c.rect(x, 15 + y, 1, 2, 'ffffff');
-});
-creature('tikbalang', 64, (c, f) => {
-  const fur = '7a4a2c', dark = '4e2d1e', light = '9c6640', mane = '2a1a24';
-  const lean = [0, -4, 6, 0][f], low = [0, 3, 4, 9][f];
-  // Long legs with hooves.
-  for (const [x, d] of [[24, f === 2 ? -8 : -2], [35, f === 2 ? 8 : 2]]) {
-    c.line(x, 38 + low, x + d, 48, 5, dark); c.line(x + d, 48, x + Math.round(d / 2), 57, 4, fur); c.rect(x + Math.round(d / 2) - 1, 58, 7, 4, mane);
-  }
-  c.oval(31 + lean / 2, 31 + low, 10, 11, fur); c.oval(31 + lean / 2, 32 + low, 6, 7, light);
-  // Arms.
-  const reach = [14, 2, 6, 16][f];
-  c.line(20 + lean, 25 + low, 13 + lean, 30 + reach - 6 + low, 5, dark); c.line(38 + lean, 25 + low, 45 + lean, 30 + reach - 6 + low, 5, dark);
-  // Neck, mane and horse head facing right.
-  const h = lean + (f === 2 ? 6 : 0), v = low + (f === 2 ? 6 : 0);
-  c.line(29 + lean, 24 + low, 31 + h, 13 + v, 9, fur);
-  c.line(25 + lean, 26 + low, 27 + h, 7 + v, 5, mane);
-  c.oval(35 + h, 11 + v, 7, 6, fur); c.oval(43 + h, 14 + v, 7, 4.5, light); c.rect(47 + h, 13 + v, 2, 2, mane);
-  c.line(31 + h, 6 + v, 30 + h, 1 + v, 3, fur); c.line(36 + h, 5 + v, 37 + h, 1 + v, 3, fur);
-  c.rect(28 + h, 4 + v, 5, 4, mane);
-  c.rect(36 + h, 9 + v, 4, f === 3 ? 1 : 3, f === 3 ? mane : f ? angry : 'f2d23d');
-  c.rect(27 + h, 9 + v, 2, 8, 'f2d23d'); // the golden hairs in its mane
-});
+drawCreatures((name) => out(`sprites/${name}.png`));
 console.log('Art written.');

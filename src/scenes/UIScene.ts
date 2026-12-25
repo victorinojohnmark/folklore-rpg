@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { GOALS } from '../data/text';
 import { WEAPONS } from '../data/weapons';
 import { audio } from '../systems/audio';
+import { clockText } from '../systems/clock';
 import { DialogueSession } from '../systems/DialogueSession';
 import { hitsLeft } from '../systems/gear';
 import { session } from '../systems/SaveManager';
@@ -21,6 +22,7 @@ const BOX = { x: 8, y: 190, w: 464, h: 72 };
 export class UIScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
   private coins!: Phaser.GameObjects.Text;
+  private clock!: Phaser.GameObjects.Text;
   private weapon!: Phaser.GameObjects.Image;
   private wearBar!: Phaser.GameObjects.Graphics;
   private goal!: Phaser.GameObjects.Text;
@@ -46,6 +48,7 @@ export class UIScene extends Phaser.Scene {
     this.menuParts = this.add.container(0, 0);
     this.add.image(14, 30, 'items', 12);
     this.coins = addText(this, 25, 26, '').setStroke('#14141f', 4);
+    this.clock = addText(this, 472, 24, '', '#c9d3ea').setOrigin(1, 0).setStroke('#14141f', 4);
     this.weapon = this.add.image(72, 30, 'items', 9);
     this.wearBar = this.add.graphics();
     this.goal = addText(this, 472, 8, '', '#f9dc5c').setOrigin(1, 0).setStroke('#14141f', 4);
@@ -162,6 +165,7 @@ export class UIScene extends Phaser.Scene {
     const { data } = session.state;
     const { icon, durability } = WEAPONS[data.weapon];
     this.coins.setText(String(data.coins));
+    this.clock.setText(clockText(data.time));
     this.weapon.setFrame(icon);
     this.wearBar.clear();
     if (!durability) return;

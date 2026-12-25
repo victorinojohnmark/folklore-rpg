@@ -4,6 +4,7 @@ import { EnemyBrain, type EnemyMode } from '../systems/EnemyBrain';
 import type { Direction } from '../systems/movement';
 
 const FRAME: Record<EnemyMode, number> = { approach: 0, windup: 1, dash: 2, tired: 3 };
+const FLAP_MS = 260;
 const KNOCKBACK = 140;
 const KNOCKBACK_MS = 120;
 
@@ -12,6 +13,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   readonly brain: EnemyBrain;
   hp: number;
   private knockedFor = 0;
+  private age = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, id: string) {
     const config = ENEMIES[id];
@@ -33,7 +35,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
     const velocity = this.brain.update(ms, this, target, atWall);
     this.setVelocity(velocity.x, velocity.y);
-    this.setFrame(FRAME[this.brain.mode]);
+    this.age += ms;
+    const secondPose = this.brain.mode === 'approach' && Math.floor(this.age / FLAP_MS) % 2;
+    this.setFrame(secondPose ? 4 : FRAME[this.brain.mode]);
     const look = this.brain.mode === 'approach' ? target.x - this.x : this.brain.aim.x;
     if (this.brain.mode !== 'tired') this.setFlipX(look < 0);
     this.setDepth(10 + this.y * 0.001);

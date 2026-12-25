@@ -22,11 +22,12 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet('fringe', 'tiles/fringe.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('fire', 'sprites/props/fire.png', { frameWidth: 16, frameHeight: 20 });
     for (const name of SCENERY_IMAGES) this.load.image(name, `sprites/props/${name}.png`);
+    this.load.spritesheet('manananggal-legs', 'sprites/manananggal-legs.png', { frameWidth: 32, frameHeight: 40 });
     this.load.image('slash', 'sprites/slash.png');
     for (const person of ['player', ...Object.keys(VILLAGERS)]) {
       this.load.spritesheet(person, `sprites/${person}.png`, PLAYER_FRAME);
     }
-    for (const [name, size] of [['aswang', 32], ['tiyanak', 32], ['tikbalang', 64]] as const) {
+    for (const [name, size] of [['aswang', 48], ['tiyanak', 48], ['manananggal', 64], ['tikbalang', 80]] as const) {
       this.load.spritesheet(name, `sprites/${name}.png`, { frameWidth: size, frameHeight: size });
     }
     for (const area of Object.keys(AREAS)) this.load.tilemapTiledJSON(area, `maps/${area}.tmj`);

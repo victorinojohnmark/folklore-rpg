@@ -3,7 +3,7 @@ import { AREAS, type AreaId } from '../data/areas';
 import { BATTLES } from '../data/battles';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, CHESTS, EVENTS, FIRE_USED, GATES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
+  AFTER_BATTLE, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
 } from '../data/text';
 import { PRICES, sellPrice } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -11,7 +11,8 @@ import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { addToBag, BAG_SLOTS, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
-import { addAir, addDarkness, addFire } from '../systems/effects';
+import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
+import { addAir, addDarkness, addFire, addNightLight, addSky, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { equip, hitsLeft, useWorkbench } from '../systems/gear';
 import { InputController } from '../systems/InputController';
@@ -61,6 +62,8 @@ export class ExplorationScene extends Phaser.Scene {
   /** True while the scene is changing: no walking, saving or using things. */
   private leaving = false;
   private scenery!: Scenery;
+  private sky: Sky | null = null;
+  private lantern: Phaser.GameObjects.Image | null = null;
   private darkness: Phaser.GameObjects.Image | null = null;
 
   constructor() {
@@ -99,6 +102,8 @@ export class ExplorationScene extends Phaser.Scene {
     this.scenery = addScenery(this, ground, solid, above);
     addAir(this, AREAS[area].mood);
     this.darkness = AREAS[area].dungeon ? addDarkness(this) : null;
+    this.sky = AREAS[area].dungeon ? null : addSky(this);
+    this.lantern = AREAS[area].dungeon ? null : addNightLight(this, 0, 0, 1);
 
     const objects = map.getObjectLayer('things')?.objects ?? [];
     const pointAt = (name: string) => {
@@ -134,7 +139,8 @@ export class ExplorationScene extends Phaser.Scene {
 
     this.events.off('wake', this.onBattleEnd, this).on('wake', this.onBattleEnd, this);
 
-    audio.music(AREAS[area].music);
+    this.playMusic();
+    this.drawTime();
     if (fainted) {
       this.ui.say('Home', ['You wake up at home. Someone carried you back.', 'You feel rested, and you still have everything you found.']);
     } else {
@@ -146,7 +152,8 @@ export class ExplorationScene extends Phaser.Scene {
     this.time.addEvent({ delay: SAVE_EVERY_MS, loop: true, callback: () => this.saveNow() });
   }
 
-  update() {
+  update(_time: number, delta: number) {
+    this.lantern?.setPosition(this.player.x, this.player.y);
     this.scenery.update(this.player.feet);
     this.darkness?.setPosition(Math.round(this.player.x), Math.round(this.player.y));
     if (this.leaving) return this.player.move({ x: 0, y: 0 });
@@ -164,6 +171,7 @@ export class ExplorationScene extends Phaser.Scene {
     }
     if (this.controls.bagPressed()) return this.openBag();
 
+    if (this.passTime(Math.min(delta, 100))) return;
     this.player.move(this.controls.direction());
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
@@ -174,9 +182,42 @@ export class ExplorationScene extends Phaser.Scene {
     this.lastFeet = { x, y };
     if (trigger) return trigger.run();
 
-    const danger = AREAS[session.state.data.area].encounters;
+    const { encounters, nightEncounters } = AREAS[session.state.data.area];
+    const danger = isNight(session.state.data.time) ? nightEncounters ?? encounters : encounters;
     const battle = danger && this.encounters.walk(walked, danger);
     if (battle) this.startBattle(battle);
+  }
+
+  // ---- Day and night. Time stops inside the cave, in menus and in fights. ----
+
+  private playMusic() {
+    const { area, time } = session.state.data;
+    audio.music(!AREAS[area].dungeon && isNight(time) ? 'night' : AREAS[area].music);
+  }
+
+  private drawTime() {
+    const dark = darknessAt(session.state.data.time);
+    this.sky?.set(dark);
+    this.scenery.setNight(dark);
+    this.lantern?.setAlpha(dark * 0.5);
+  }
+
+  /** Returns true if something opened because of the time. */
+  private passTime(ms: number): boolean {
+    const { state } = session;
+    if (AREAS[state.data.area].dungeon) return false;
+    const before = isNight(state.data.time);
+    state.data.time = addTime(state.data.time, ms);
+    this.drawTime();
+    const night = isNight(state.data.time);
+    if (night === before) return false;
+    this.encounters.reset(); // some safe steps to get home
+    this.playMusic();
+    this.ui.showAreaName(night ? 'Night falls' : 'A new morning');
+    if (!night || state.has('first-night')) return false;
+    state.set('first-night');
+    this.ui.say('Night', FIRST_NIGHT);
+    return true;
   }
 
   private addObject(object: MapObject) {
@@ -215,7 +256,8 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private talk(speaker: Speaker, portrait?: string, extraPages: string[] = []) {
-    const talk = session.state.pick(speaker.talks);
+    const usual = session.state.pick(speaker.talks);
+    const talk = speaker.night && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
     this.ui.say(speaker.name, [...talk.pages, ...extraPages], {
       portrait,
       onDone: () => {
@@ -414,9 +456,10 @@ export class ExplorationScene extends Phaser.Scene {
     const { bag, storage } = session.state.data;
     this.ui.openMenu('Home', () => [
       {
-        label: 'Rest', about: 'Heal all your hearts.',
+        label: isNight(session.state.data.time) ? 'Sleep until morning' : 'Rest', about: 'Heal all your hearts.',
         run: () => {
           this.ui.closeMenu();
+          this.sleepIfNight();
           session.state.heal();
           audio.sfx.rest();
           this.talk(PLACES.home);
@@ -434,6 +477,15 @@ export class ExplorationScene extends Phaser.Scene {
         },
       },
     ]);
+  }
+
+  private sleepIfNight() {
+    if (!isNight(session.state.data.time)) return;
+    session.state.data.time = MORNING;
+    this.encounters.reset();
+    this.cameras.main.fadeIn(900);
+    this.drawTime();
+    this.playMusic();
   }
 
   private openCooking() {
@@ -573,6 +625,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.encounters.reset();
     if (outcome === 'faint') {
       session.state.heal();
+      if (isNight(session.state.data.time)) session.state.data.time = MORNING;
       session.state.data.area = 'village';
       session.state.data.position = null;
       session.save();
@@ -581,7 +634,7 @@ export class ExplorationScene extends Phaser.Scene {
     }
     this.leaving = false;
     this.cameras.main.fadeIn(250);
-    audio.music(AREAS[session.state.data.area].music);
+    this.playMusic();
     const fight = this.fights.get(id);
     if (outcome === 'win' && fight) {
       this.fights.delete(id);

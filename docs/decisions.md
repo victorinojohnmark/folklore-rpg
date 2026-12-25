@@ -29,3 +29,10 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Weapons lose durability only when they hit. Broken ones are kept and can be repaired. The Old Sword never breaks.
 - Shop: selling pays half the buying price.
 - Saves are in the browser (localStorage). No database.
+
+## Day and night
+
+- A full day is 8 minutes. Night is from 7PM to 5AM. Time stops in the cave, in menus and in fights.
+- The village has random fights only at night. The forest has harder ones at night.
+- Resting at home at night skips to 6AM. Fainting at night also wakes the player in the morning.
+- Manananggal: a night enemy. Her lower half stands in the arena, and striking it makes her panic for 2 seconds.

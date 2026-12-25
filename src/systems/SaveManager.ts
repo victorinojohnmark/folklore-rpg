@@ -12,6 +12,7 @@ function isValid(d: Partial<SaveData> | null): d is SaveData {
     !!d && d.version === 1 && !!d.area && Object.hasOwn(AREAS, d.area) &&
     isNumber(d.hp) && isNumber(d.maxHp) && d.hp! > 0 && d.hp! <= d.maxHp! &&
     Array.isArray(d.flags) && Array.isArray(d.picked) && isItems(d.bag) && isItems(d.storage) &&
+    isNumber(d.time) && d.time! >= 0 && d.time! < 24 &&
     Number.isInteger(d.coins) && d.coins! >= 0 && !!d.weapon && Object.hasOwn(WEAPONS, d.weapon) &&
     !!d.weapons && Object.entries(d.weapons).every(([id, n]) => Object.hasOwn(WEAPONS, id) && isNumber(n)) &&
     (d.position === null || (isNumber(d.position?.x) && isNumber(d.position?.y)))
