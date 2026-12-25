@@ -14,7 +14,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 ## Small choices made while building (easy to change)
 
 - Greeting the Nuno ("tabi-tabi po") gives one extra heart, once. Campfires and home heal fully.
-- Winning a fight heals one heart. Only random forest fights can be escaped.
+- Winning a fight heals one heart. Only random fights can be escaped. To run, hold down at the exit for about a second; dodging, attacking or getting hit resets it.
 - The Tikbalang is a guardian angered by greedy visitors. It is calmed, not killed, and gives a golden hair.
 - Cave puzzle: light three torches in the order shown on a mural. A mistake only puts them out.
 - No stamina yet: the dodge has a short wait instead.
@@ -51,7 +51,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The concept image decides how the game looks. The Aswang, Tikbalang, dialogue faces, dog, logo and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
 - Village buildings, palms, flowers, boats and other scenery are drawn at game size by `tools/art-village.mjs`, with the concept only as a guide. Cut-outs of these looked blurry and did not match each other.
 - The clock is a sun by day and a moon by night. It shrinks in eighths to show how much of the day or night is left.
-- People are drawn by `tools/art-people.mjs`: adults are about 3.5 heads tall, children shorter. The first versions, cut from the concept, had heads that were too big for their bodies.
+- People are drawn by `tools/art-people.mjs`: adults are about 3 heads tall, children shorter. Shapes are rounded; a taller 3.5-head version looked stiff. The first versions, cut from the concept, had heads that were too big for their bodies.
 - Aswang: the winged one from the concept. A human-like version was tried before; it is in git history (commit `ba49a58`).
 - Manananggal: a woman with long hair, fangs and wide bat wings, who ends at the waist in torn cloth. No tail and no gore. Her lower half stands apart in fights and wears the same cloth.
 - The Nuno's home in the forest is a mound with a small door, drawn by us. The Duende's picture is used when he talks.
