@@ -1,9 +1,12 @@
 // Draws all the art. Run with: npm run art
 import { mkdirSync } from 'node:fs';
 import { drawCreatures } from './art-creatures.mjs';
+import { drawHdProps } from './art-hd-props.mjs';
+import { drawHdFringe, drawHdGround } from './art-hd-tiles.mjs';
+import { drawFromConcept } from './concept.mjs';
 import { drawPeople } from './art-people.mjs';
 import { drawProps } from './art-props.mjs';
-import { drawFringe, drawGround } from './art-tiles.mjs';
+import { drawGround } from './art-tiles.mjs';
 import { canvas } from './canvas.mjs';
 import { COLS, ROWS, T } from './tiles.mjs';
 
@@ -130,10 +133,14 @@ tile('rock', (r, c) => { c.oval(7.5, 9, 7, 6, '3a3054'); c.oval(6.5, 7.5, 5, 4, 
   }));
 }
 drawGround(tile);
-sheet.save(out('tiles/placeholder.png'));
-drawFringe(out('tiles/fringe.png'));
+canvas(sheet.w, sheet.h, { hd: true, px: sheet.px }).save(out('tiles/placeholder.png')); // kept for editing the maps in Tiled
+const hdSheet = sheet.doubled();
+drawHdGround(hdSheet);
+hdSheet.save(out('tiles/ground.png'));
+drawHdFringe(out('tiles/fringe.png'));
 mkdirSync(out('sprites/props'), { recursive: true });
 drawProps((name) => out(`sprites/props/${name}.png`));
+drawHdProps((name) => out(`sprites/props/${name}.png`));
 
 mkdirSync(out('sprites/portraits'), { recursive: true });
 drawPeople((name) => out(`sprites/${name}.png`));
@@ -187,7 +194,6 @@ item(14, (r, c) => { const red = ['8a2a1c', 'd9552f', 'f59a5c']; c.ball(7.5, 9, 
 item(15, (r, c) => { bowl(r, c, 'f7e3b0'); r(5, 5, 5, 2, 'e8653a'); r(4, 7, 2, 1, '55a653'); r(10, 7, 2, 1, '55a653'); });
 item(16, (r, c) => { c.poly([[4, 10], [11, 1], [15, 2], [14, 5], [6, 12]], 'c3ccda'); c.line(5, 10, 12, 2, 1, 'ffffff'); c.line(1, 14, 4, 11, 2, '6b4426'); r(3, 9, 5, 2, 'f2b63d'); });
 item(17, (r, c) => { c.line(3, 1, 7, 6, 1, 'c9a24a'); c.line(12, 1, 8, 6, 1, 'c9a24a'); c.ball(7.5, 9.5, 5, 5, ['9a6a1e', 'e0a93a', 'ffe58a']); c.poly([[7.5, 6], [11, 12], [4, 12]], '8a2a1c'); r(7, 9, 1, 2, 'ffe58a'); });
-items.save(out('sprites/items.png'));
 
 // ---- Sword slash (32x32, pointing right) ----
 const slash = canvas(32, 32);
@@ -202,4 +208,13 @@ const slash = canvas(32, 32);
 slash.save(out('sprites/slash.png'));
 
 drawCreatures((name) => out(`sprites/${name}.png`));
+// Last, so the designs from the concept image replace the simpler ones.
+const conceptItem = drawFromConcept((name) => out(`sprites/${name}.png`));
+const hdItems = items.doubled();
+['bamboo', 'coconut', , , , 'pandesal', 'sinigang', , 'iron'].forEach((name, i) => {
+  const c = hdItems.cell(i * 32, 0, 32, 32);
+  c.clear();
+  conceptItem(c, name);
+});
+hdItems.save(out('sprites/items.png'));
 console.log('Art written.');

@@ -1,4 +1,4 @@
-// The hero and the villagers (32x40), and large portraits for the dialogue box (56x56).
+// Large portraits for the dialogue box (56x56), chests and torch stands.
 import { canvas, seeded } from './canvas.mjs';
 
 const INK = '1f1524', WHITE = 'ffffff', EYE = '2a1c30';
@@ -29,127 +29,6 @@ const PEOPLE = {
     skin: PALE, hair: ['0f0d18', '201c30', '3f3a58'], top: ['a3aed0', 'e2e9fb', WHITE], skirt: ['a3aed0', 'e2e9fb', WHITE], style: 'long', ghost: true,
   },
 };
-
-/** Drawing tools that can be mirrored, so the right side is drawn once. */
-const mirrored = (c, flip) => {
-  const m = (x) => (flip ? 31 - x : x);
-  return {
-    rect: (x, y, w, h, col) => c.rect(flip ? 32 - x - w : x, y, w, h, col),
-    dot: (x, y, col) => c.dot(m(x), y, col),
-    ball: (x, y, rx, ry, p) => c.ball(m(x), y, rx, ry, p),
-    limb: (x0, y0, x1, y1, a, b, p) => c.limb(m(x0), y0, m(x1), y1, a, b, p),
-    line: (x0, y0, x1, y1, s, col) => c.line(m(x0) - (flip ? s - 1 : 0), y0, m(x1) - (flip ? s - 1 : 0), y1, s, col),
-    poly: (points, col) => c.poly(points.map(([x, y]) => [flip ? 32 - x : x, y]), col),
-  };
-};
-
-// Frames: 0 stand, 1 and 2 steps, 3 attack, 4 blink.
-function drawPerson(c, o, dir, f) {
-  const side = dir === 'left' || dir === 'right', back = dir === 'up';
-  const g = mirrored(c, dir === 'right');
-  const small = o.child ? 4 : 0;
-  const bob = (f === 1 || f === 2 ? 1 : 0) + small;
-  const step = f === 1 ? 1 : f === 2 ? -1 : 0;
-  const top = 21 + bob, hip = 29 + (o.child ? 2 : 0);
-
-  // Legs or skirt.
-  if (o.skirt) {
-    if (!o.ghost) for (const [x, k] of [[12, 1], [18, -1]]) g.rect(x + (side ? step * k : 0), 35, 3, 2 - (step === k && !side ? 1 : 0), '5a3a24');
-    const wide = o.ghost ? 7.5 : 7, end = o.ghost ? 37 : 35;
-    g.poly([[11, 26 + bob], [21, 26 + bob], [16 + wide, end], [16 - wide, end]], o.skirt[1]);
-    g.poly([[12, 27 + bob], [15, 27 + bob], [13, end], [10, end]], o.skirt[2]);
-    g.poly([[19, 27 + bob], [21, 27 + bob], [16 + wide, end], [19 + step, end]], o.skirt[0]);
-    g.line(16, 29 + bob, 16 + step, end - 1, 1, o.skirt[0]);
-    if (!o.ghost) { g.rect(16 - wide + 1, end - 3, wide * 2 - 2, 1, o.skirt[2]); }
-  } else {
-    for (const [x, k] of [[12, 1], [17, -1]]) {
-      const swing = side ? step * k * 3 : 0, lift = !side && step === k ? 2 : 0;
-      const lx = side ? 14 + swing : x;
-      g.rect(lx, hip, 4, 7 - lift - (o.child ? 2 : 0), o.legs[1]); g.rect(lx, hip, 1, 7 - lift - (o.child ? 2 : 0), o.legs[2]); g.rect(lx + 3, hip, 1, 7 - lift - (o.child ? 2 : 0), o.legs[0]);
-      if (o.bare) g.rect(lx, hip + 2 - lift / 2, 4, 3, o.skin[1]);
-      g.rect(lx - (side ? 1 : 0), 35 - lift, side ? 5 : 4, 2, '7a4a2a'); g.rect(lx - (side ? 1 : 0), 35 - lift, side ? 5 : 4, 1, 'a86c40');
-    }
-  }
-  // Long hair hangs behind the body.
-  if (o.style === 'long') g.ball(side ? 18 : 15.5, 20 + bob, side ? 8 : 10, 13, o.hair);
-
-  // Body.
-  const w = side ? 4.8 : 6.2;
-  g.ball(15.5, top + 4, w, 6, o.top); g.rect(16 - Math.round(w), top + 3, Math.round(w) * 2 - 1, 6, o.top[1]);
-  g.rect(16 - Math.round(w), top + 3, 2, 6, o.top[2]); g.rect(14 + Math.round(w), top + 3, 1, 6, o.top[0]);
-  if (!back && !side) { g.line(15, top + 1, 15, top + 7, 1, o.top[0]); g.dot(16, top + 4, o.top[0]); g.dot(16, top + 6, o.top[0]); }
-  if (o.belt) { g.rect(16 - Math.round(w), top + 8, Math.round(w) * 2 - 1, 2, o.belt); if (!back) g.rect(side ? 11 : 15, top + 8, 2, 2, 'f2c14e'); }
-  if (o.apron && !back) { g.poly([[12, top + 4], [20, top + 4], [22, 34], [10, 34]], o.apron[1]); g.rect(12, top + 6, 2, 7, o.apron[2]); g.rect(18, top + 7, 1, 8, o.apron[0]); g.rect(13, top + 9, 5, 3, o.apron[0]); }
-
-  // Arms.
-  const hand = (x, y) => g.ball(x, y, 1.9, 1.8, o.skin);
-  const sleeve = o.bare ? o.skin : o.top;
-  if (side) {
-    const [hx, hy] = f === 3 ? [5, top + 3] : [15 + step * 4, top + 9];
-    g.limb(16, top + 2, hx, hy, 2.4, 1.8, sleeve); hand(hx, hy);
-  } else {
-    for (const s of [-1, 1]) {
-      const hitting = f === 3 && s === (back ? 1 : -1);
-      const [hx, hy] = hitting ? [15.5 + s * 5, back ? top - 4 : top + 11] : [15.5 + s * 8, top + 8 - s * step];
-      g.limb(15.5 + s * 6, top + 2, hx, hy, 2.3, 1.7, sleeve); hand(hx, hy);
-    }
-  }
-  if (o.shawl) { g.poly([[8, top + 1], [24, top + 1], [22, top + 5], [16, top + 8], [10, top + 5]], o.shawl[1]); g.line(9, top + 1, 15, top + 6, 1, o.shawl[2]); g.line(22, top + 2, 17, top + 7, 1, o.shawl[0]); }
-
-  // Head.
-  const y = 12 + bob, hx = side ? 14.5 : 15.5;
-  if (back) {
-    g.ball(15.5, y, 8.5, 8.5, o.hair);
-  } else {
-    g.ball(side ? 17 : 15.5, y - 0.5, 8.6, 8.6, o.hair);
-    g.ball(hx, y + 2, side ? 6.4 : 7.2, 6.4, o.skin);
-    g.rect(side ? 9 : 10, y + 1, side ? 8 : 12, 5, o.skin[1]);
-    if (!side) g.rect(10, y + 2, 2, 3, o.skin[2]);
-    const eyes = side ? [10] : [11, 18];
-    for (const x of eyes) {
-      if (f === 4 || (f === 3 && false)) { g.rect(x, y + 4, 2, 1, EYE); continue; }
-      g.rect(x, y + 2, 2, 4, EYE); g.rect(x, y + 2, 1, 2, WHITE); g.dot(x + 1, y + 5, '6a5a8c');
-      g.rect(x, y, 2, 1, o.hair[o.old ? 0 : 1]);
-    }
-    const blush = o.ghost ? 'c3b6dc' : 'f0907c';
-    if (side) g.dot(12, y + 6, blush); else { g.rect(9, y + 6, 2, 1, blush); g.rect(20, y + 6, 2, 1, blush); }
-    if (o.old && !side) { g.dot(10, y + 5, o.skin[0]); g.dot(21, y + 5, o.skin[0]); }
-    if (o.beard) g.rect(side ? 9 : 12, y + 7, side ? 5 : 7, 1, o.hair[2]); else if (!side) g.rect(15, y + 6, 2, 1, o.ghost ? '8d86ac' : 'b85c4c');
-  }
-  // Hair on top.
-  const [dark, mid, light] = o.hair;
-  const lock = (points, col = mid) => g.poly(points, col);
-  if (o.style === 'messy') {
-    if (back) { lock([[8, y + 4], [11, y + 10], [13, y + 6], [16, y + 11], [19, y + 6], [22, y + 10], [24, y + 3]]); }
-    else if (side) { lock([[7, y - 4], [7, y + 3], [10, y], [12, y + 3], [14, y], [16, y + 5], [22, y + 4], [23, y - 5], [14, y - 9]]); }
-    else { lock([[7, y - 4], [6, y + 5], [9, y + 1], [11, y + 2], [13, y - 1], [15, y + 2], [18, y - 1], [21, y + 2], [22, y + 1], [25, y + 5], [24, y - 4], [16, y - 9]]); }
-    lock([[9, y - 5], [6, y - 9], [13, y - 8]]); lock([[13, y - 7], [14, y - 12], [18, y - 8]]); lock([[18, y - 7], [23, y - 11], [23, y - 5]]);
-    g.line(10, y - 4, 13, y - 7, 1, light); g.line(12, y - 3, 17, y - 7, 1, light); g.line(20, y - 5, 22, y - 3, 1, light);
-  } else {
-    if (!back) lock(side ? [[7, y - 3], [8, y + 1], [13, y - 2], [16, y + 4], [23, y + 5], [24, y - 4], [15, y - 9]] : [[7, y - 3], [7, y + 4], [10, y], [16, y - 3], [21, y], [24, y + 4], [24, y - 3], [16, y - 9]]);
-    g.line(10, y - 4, 15, y - 7, 1, light); g.line(9, y - 2, 11, y - 4, 1, light);
-  }
-  if (o.style === 'bun') { g.ball(side ? 21 : 15.5, y - 9 + (side ? 3 : 0), 4, 3.4, o.hair); g.rect(side ? 18 : 13, y - 6, 5, 1, 'd8393f'); }
-  if (o.band) { g.line(8, y - 3, 12, y - 6, 2, o.band); g.rect(12, y - 7, 8, 2, o.band); g.line(19, y - 6, 23, y - 3, 2, o.band); }
-  if (o.style === 'tail') { if (back) g.limb(15.5, y + 4, 15.5 + step, y + 15, 3.4, 1.6, o.hair); else g.limb(side ? 23 : 23.5, y + 3, side ? 25 : 24.5, y + 13 + step, 2.6, 1.2, o.hair); }
-  if (o.style === 'long') {
-    if (back) { g.ball(15.5, y + 9, 9, 14, o.hair); for (const x of [10, 14, 19]) g.line(x, y, x - 1, y + 18, 1, light); }
-    else if (side) g.limb(20, y, 21, y + 17, 5, 3, o.hair);
-    else for (const s of [-1, 1]) g.limb(15.5 + s * 8, y, 15.5 + s * 8.5, y + 17, 2.6, 1.6, o.hair);
-  }
-  if (o.style === 'hat') { // salakot
-    const straw = ['8a5c2a', 'cf9f52', 'f5d592'];
-    g.poly([[1, y - 1], [16, y - 13], [31, y - 1], [24, y + 2], [8, y + 2]], straw[1]); g.poly([[3, y - 1], [16, y - 12], [15, y - 1]], straw[2]);
-    g.poly([[31, y - 1], [16, y - 13], [22, y]], straw[0]); g.line(1, y - 1, 30, y - 1, 1, straw[0]); g.line(7, y - 5, 25, y - 5, 1, 'a87838'); g.rect(15, y - 13, 2, 2, 'd8393f');
-  }
-  if (o.scarf) {
-    const n = top - 1;
-    g.ball(15.5, n + 1, side ? 5 : 6.4, 2.3, o.scarf);
-    if (back) { g.poly([[13, n + 1], [18, n + 1], [19 + step, n + 10], [16, n + 8], [13 + step, n + 11]], o.scarf[1]); g.line(14, n + 2, 14 + step, n + 8, 1, o.scarf[2]); }
-    else if (side) g.poly([[19, n], [26, n + 2 + step], [27, n + 6 + step], [19, n + 3]], o.scarf[1]);
-    else { g.poly([[11, n + 1], [15, n + 1], [14, n + 8], [10, n + 7]], o.scarf[1]); g.line(11, n + 2, 11, n + 6, 1, o.scarf[2]); }
-  }
-}
 
 function drawPortrait(c, name, o) {
   const X = 27.5, rand = seeded(name.length * 7 + 3);
@@ -223,15 +102,6 @@ function drawSpirits(out) {
 
 export function drawPeople(out) {
   for (const [name, look] of Object.entries(PEOPLE)) {
-    const img = canvas(32 * 5, 40 * 4);
-    ['down', 'left', 'right', 'up'].forEach((dir, row) => {
-      for (let f = 0; f < 5; f++) {
-        const c = img.cell(f * 32, row * 40, 32, 40);
-        drawPerson(c, look, dir, f);
-        c.outline(INK);
-      }
-    });
-    img.save(out(name));
     const big = canvas(56, 56);
     drawPortrait(big.cell(0, 0, 56, 56), name, look);
     big.save(out(`portraits/${name}`));

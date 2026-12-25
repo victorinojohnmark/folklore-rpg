@@ -22,6 +22,7 @@ import { session } from '../systems/SaveManager';
 import { addScenery, type Scenery } from '../systems/scenery';
 import { TorchPuzzle } from '../systems/TorchPuzzle';
 import { addText } from '../ui/text';
+import { setView } from '../ui/view';
 import type { BattleResult } from './BattleScene';
 import type { MenuItem, UIScene } from './UIScene';
 
@@ -77,6 +78,7 @@ export class ExplorationScene extends Phaser.Scene {
 
   /** `at` is the name of a point on the map. Without it, the saved position is used. */
   create({ at, fainted }: { at?: string; fainted?: boolean } = {}) {
+    setView(this);
     const state = session.state;
     const area = state.data.area;
     if (!AREAS[area].dungeon) state.clear(FIRE_USED);
@@ -151,6 +153,7 @@ export class ExplorationScene extends Phaser.Scene {
       this.ui.showAreaName(AREAS[area].title);
       this.warnAboutWeapon(at);
     }
+    for (const { x, y } of AREAS[area].dogs ?? []) this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog');
     if (area === 'cave-entrance') state.set('found-cave');
     this.saveNow();
     this.time.addEvent({ delay: SAVE_EVERY_MS, loop: true, callback: () => this.saveNow() });

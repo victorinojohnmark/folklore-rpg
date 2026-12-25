@@ -5,7 +5,7 @@ import { addFire, addNightLight } from './effects';
 /** Large pictures from sprites/props. */
 export const SCENERY_IMAGES = [
   'tree1', 'tree2', 'tree3', 'palm', 'bamboo', 'banana', 'bush', 'pot', 'well', 'mound', 'rock', 'crystal',
-  'campfire', 'mangrove1', 'mangrove2', 'sign', 'boat', 'hut1', 'hut2', 'hut3', 'stall', 'counter',
+  'campfire', 'mangrove1', 'mangrove2', 'sign', 'boat', 'hut1', 'hut2', 'hut3', 'stall', 'counter', 'cave-mouth',
 ];
 
 interface Piece {
@@ -53,6 +53,8 @@ const WATER = new Map<number, number>([
   [T.water, T.water2], [T.water2, T.water3], [T.water3, T.water], [T.bog, T.bog2], [T.bog2, T.bog3], [T.bog3, T.bog],
 ]);
 const SOFT = new Set<number>([T.path, T.path2, T.sand, T.rice]);
+/** The cave is entered from outside only where the door meets grass or a path. */
+const isOutside = (index: number) => FOREST.has(index) || index === T.path || index === T.path2;
 const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const CORNERS = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
 const FRINGE_COLUMNS = 8;
@@ -90,7 +92,13 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
       if (name === 'campfire') addFire(scene, baseX, baseY - 9, depth + 0.0001, at(ground, tile.x, tile.y) >= T.caveFloor && at(ground, tile.x, tile.y) <= T.rock ? 1 : 0.35); // weaker in daylight
     });
   }
+  ground.forEachTile((tile) => {
+    const first = tile.index === T.caveDoor && at(ground, tile.x - 1, tile.y) !== T.caveDoor && at(ground, tile.x, tile.y + 1) !== T.caveDoor;
+    if (first && isOutside(at(ground, tile.x, tile.y + 1))) scene.add.image(x + tile.x * 16 + 16, y + tile.y * 16 + 18, 'cave-mouth').setOrigin(0.5, 1).setDepth(2);
+  });
+  solid.forEachTile((tile) => { if (tile.index === T.caveWall) tile.flipX = (tile.x * 7 + tile.y * 3) % 5 < 2; });
   addFringe(scene, ground, at, x, y);
+  addPlants(scene, ground, [solid, above], at, x, y);
   scene.time.addEvent({
     delay: WATER_MS, loop: true,
     callback: () => ground.forEachTile((tile) => {
@@ -109,6 +117,18 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
       }
     },
   };
+}
+
+/** Ferns, flowers and stones on open grass. Only for looks: the player walks over them. */
+function addPlants(scene: Phaser.Scene, ground: Layer, others: Layer[], at: (l: Layer, x: number, y: number) => number, x: number, y: number) {
+  ground.forEachTile((tile) => {
+    const forest = FOREST.has(tile.index) && tile.index !== T.tallGrass;
+    if ((!forest && !GRASS.has(tile.index)) || others.some((l) => at(l, tile.x, tile.y))) return;
+    const pick = (Math.imul(tile.x + 11, 73856093) ^ Math.imul(tile.y + 5, 19349663)) >>> 0;
+    if (pick % 100 >= (forest ? 9 : 12)) return;
+    const frame = forest ? [4, 4, 5, 3][(pick >>> 8) % 4] : [0, 1, 2, 1, 2, 3][(pick >>> 8) % 6];
+    scene.add.image(x + tile.x * 16 + 8, y + tile.y * 16 + 6, 'decor', frame).setDepth(1.5);
+  });
 }
 
 /** Grass grows over the edges of paths and shores. */

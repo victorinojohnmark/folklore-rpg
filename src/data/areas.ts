@@ -17,6 +17,8 @@ export interface AreaConfig {
   /** From 0 to 1. It clears when the swamp quest is done. */
   fog?: number;
   music: string;
+  /** Dogs that live here. Only for looks. */
+  dogs?: { x: number; y: number }[];
   /** Food can only be eaten in dungeons. */
   dungeon?: boolean;
   /** Leave this out for safe areas. */
@@ -26,7 +28,7 @@ export interface AreaConfig {
 }
 
 export const AREAS: Record<AreaId, AreaConfig> = {
-  village: { title: 'Baryo', mood: 'village', music: 'village',
+  village: { title: 'Baryo', mood: 'village', music: 'village', dogs: [{ x: 470, y: 330 }],
     // Safe by day only.
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['forest-aswang', 'night-manananggal'] },
   },

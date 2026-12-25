@@ -1,0 +1,241 @@
+// Cuts characters and items out of docs/concept.png and prepares them for the game.
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { canvas } from './canvas.mjs';
+
+/** Reads an 8-bit RGB PNG. Returns [r, g, b] for a pixel. */
+function readPng(path) {
+  const file = readFileSync(path);
+  const [w, h] = [file.readUInt32BE(16), file.readUInt32BE(20)];
+  if (file[24] !== 8 || file[25] !== 2) throw new Error('concept.png must be an 8-bit RGB PNG');
+  const parts = [];
+  for (let at = 8; at < file.length;) {
+    const size = file.readUInt32BE(at);
+    if (file.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(file.subarray(at + 8, at + 8 + size));
+    at += size + 12;
+  }
+  const raw = inflateSync(Buffer.concat(parts)), row = w * 3, data = Buffer.alloc(row * h);
+  for (let y = 0; y < h; y++) {
+    const type = raw[y * (row + 1)];
+    for (let i = 0; i < row; i++) {
+      const left = i >= 3 ? data[y * row + i - 3] : 0, up = y ? data[(y - 1) * row + i] : 0, corner = i >= 3 && y ? data[(y - 1) * row + i - 3] : 0;
+      const p = left + up - corner, [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
+      const guess = [0, left, up, (left + up) >> 1, pa <= pb && pa <= pc ? left : pb <= pc ? up : corner][type];
+      data[y * row + i] = raw[y * (row + 1) + 1 + i] + guess;
+    }
+  }
+  return (x, y) => { const k = (y * w + x) * 3; return [data[k], data[k + 1], data[k + 2]]; };
+}
+
+const hex = (rgb) => rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+
+const light = ([r, g, b]) => r * 0.3 + g * 0.59 + b * 0.11;
+
+/** Removes loose bits that are not joined to the main picture. */
+function keepBiggest(pixels) {
+  const seen = new Set(), parts = [];
+  const id = (x, y) => y * 1000 + x;
+  pixels.forEach((row, y0) => row.forEach((p0, x0) => {
+    if (!p0 || seen.has(id(x0, y0))) return;
+    const part = [], todo = [[x0, y0]];
+    seen.add(id(x0, y0));
+    while (todo.length) {
+      const [x, y] = todo.pop();
+      part.push([x, y]);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        if (!pixels[y + b]?.[x + a] || seen.has(id(x + a, y + b))) continue;
+        seen.add(id(x + a, y + b));
+        todo.push([x + a, y + b]);
+      }
+    }
+    parts.push(part);
+  }));
+  parts.sort((a, b) => b.length - a.length).slice(1).flat().forEach(([x, y]) => (pixels[y][x] = null));
+}
+
+/** Averages a picture down to a new height. */
+function shrink(pic, size) {
+  const k = pic.length / size;
+  return Array.from({ length: size }, (_, y) => Array.from({ length: Math.round(pic[0].length / k) }, (_, x) => {
+    const sum = [0, 0, 0]; let n = 0, all = 0;
+    for (let j = Math.floor(y * k); j < (y + 1) * k; j++) for (let i = Math.floor(x * k); i < (x + 1) * k; i++) {
+      all++;
+      const p = pic[j]?.[i];
+      if (p) { n++; p.forEach((v, c) => (sum[c] += v)); }
+    }
+    return n * 2 >= all ? sum.map((v) => v / n) : null;
+  }));
+}
+
+/** Makes a picture bigger: doubles it with smooth edges, then shrinks it to the wanted height. */
+function grow(pic, size) {
+  const small = canvas(pic[0].length, pic.length, { hd: true });
+  stamp(small.cell(0, 0, small.w, small.h), pic, Math.floor(small.w / 2), small.h);
+  const { px, w, h } = small.doubled();
+  return shrink(Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (px[(y * w + x) * 4 + 3] ? [...px.subarray((y * w + x) * 4, (y * w + x) * 4 + 3)] : null))), size);
+}
+
+/** A picture with see-through parts: rows of [r, g, b] or null. */
+function cut(get, x0, y0, w, h, { size = h, dropShadow = false, holes = 1, clean = 2 } = {}) {
+  const pale = ([r, g, b]) => Math.min(r, g, b) > 205 && Math.max(r, g, b) - Math.min(r, g, b) < 22;
+  const gray = ([r, g, b]) => dropShadow && r > 95 && b >= r && b - r < 45 && Math.abs(r - g) < 22;
+  const pixels = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => get(x0 + x, y0 + y)));
+  // The background is every pale pixel that touches the border.
+  const todo = [];
+  for (let x = 0; x < w; x++) todo.push([x, 0], [x, h - 1]);
+  for (let y = 0; y < h; y++) todo.push([0, y], [w - 1, y]);
+  while (todo.length) {
+    const [x, y] = todo.pop(), p = pixels[y]?.[x];
+    if (!p || !(pale(p) || (y > h * 0.8 && gray(p)))) continue;
+    pixels[y][x] = null;
+    todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  // Gaps between the legs do not touch the border. `holes` is where to start looking for them (0 top, 1 bottom).
+  for (let y = Math.floor(h * holes); y < h; y++) for (let x = 0; x < w; x++) if (pixels[y][x] && pale(pixels[y][x])) pixels[y][x] = null;
+  // Remove the pale rim left by the white page, then darken the edge.
+  const edge = () => pixels.flatMap((r, y) => r.map((p, x) => [x, y, p])).filter(([x, y, p]) => p && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !pixels[y + b]?.[x + a]));
+  for (let i = 0; i < clean; i++) for (const [x, y, p] of edge()) if (light(p) > 95 && Math.max(...p) - Math.min(...p) < 60) pixels[y][x] = null;
+  for (const [x, y, p] of edge()) if (light(p) > 50) pixels[y][x] = p.map((v) => v * 0.45);
+  keepBiggest(pixels);
+  if (size === h) return pixels;
+  return shrink(pixels, size);
+}
+const trim = (pic) => {
+  const rows = pic.map((r, y) => (r.some(Boolean) ? y : -1)).filter((y) => y >= 0);
+  const cols = pic[0].map((_, x) => (pic.some((r) => r[x]) ? x : -1)).filter((x) => x >= 0);
+  return pic.slice(rows[0], rows.at(-1) + 1).map((r) => r.slice(cols[0], cols.at(-1) + 1));
+};
+const mirror = (pic) => pic.map((r) => [...r].reverse());
+
+/** Draws a picture with its feet at (x, bottom). `bend` can move each pixel. */
+function stamp(c, pic, x, bottom, bend = (px, py) => [px, py]) {
+  const w = pic[0].length, h = pic.length;
+  pic.forEach((row, y) => row.forEach((p, i) => {
+    if (!p) return;
+    const [nx, ny] = bend(i - Math.floor(w / 2), y - h);
+    c.dot(x + nx, bottom + ny, hex(p));
+  }));
+}
+
+// Villagers share the hero's body. Colors go from dark to light.
+const VILLAGERS = {
+  'aling-rosa': { size: 76, hair: ['6d6a86', 'aba8c0', 'e6e4f2'], scarf: ['a3875a', 'e0cc98', 'fff3cf'], shirt: ['23503f', '3f7d62', '6cb08d'], skirt: ['432c57', '6a4785', '9470b2'], bun: true },
+  'mang-tomas': { size: 82, hair: ['221612', '3d2a1c', '61432c'], skin: 0.84, scarf: ['a5a5b6', 'dedee8', 'ffffff'], shirt: ['4c6a2c', '7ba046', 'b0cd74'], pants: ['4b3421', '755637', '9c7a52'], hat: true },
+  'aling-nena': { size: 78, hair: ['17101e', '33243a', '5e4465'], scarf: ['b5762a', 'f2b63d', 'ffe08a'], shirt: ['9c4218', 'e06c28', 'ffa65c'], skirt: ['651a28', '96293b', 'c2505e'], apron: true, band: true, tail: true },
+  totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
+};
+const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+const ramp = (colors, t) => {
+  const k = Math.max(0, Math.min(0.999, t)) * 2, i = Math.floor(k), [a, b] = [rgb(colors[i]), rgb(colors[i + 1])];
+  return a.map((v, c) => v + (b[c] - v) * (k - i));
+};
+
+/** Gives the hero's picture other colors, clothes and hair. */
+function dress(pic, look, view) {
+  if (!look.size) return pic;
+  const h = pic.length, w = pic[0].length;
+  const dyed = pic.map((row, y) => row.map((p) => {
+    if (!p) return null;
+    const [r, g, b] = p, l = light(p), at = y / h, spread = Math.max(r, g, b) - Math.min(r, g, b);
+    if (l < 34) return p; // outlines and eyes
+    if (at > 0.42 && at < 0.8 && r > 110 && g < r * 0.5 && b < r * 0.55) return ramp(look.scarf, (l - 40) / 70);
+    if (at > 0.6 && b > r * 1.2 && b > g * 1.05) return look.pants ? ramp(look.pants, (l - 34) / 75) : p;
+    if (at > 0.45 && at < 0.82 && l > 120 && spread < 50) return ramp(look.shirt, (l - 110) / 140);
+    if (at < 0.6 && l < 125 && b > g * 0.95 && spread < 45) return ramp(look.hair, (l - 34) / 75);
+    if (look.skin && r > g && g > b && r > 140) return p.map((v, c) => v * (look.skin - c * 0.04));
+    return p;
+  }));
+  const small = shrink(dyed, look.size), W = 64, H = 88, img = canvas(W, H, { hd: true }), c = img.cell(0, 0, W, H);
+  const s = look.size / h, X = 32 + (view === 'side' ? -1 : 0), top = H - look.size, y = (part) => top + part * look.size;
+  if (look.tail && view !== 'back') c.limb(view === 'side' ? 14 : 48, y(0.3), view === 'side' ? 11 : 51, y(0.68), 5, 2.5, look.hair);
+  const hairline = look.hat ? Math.round(small.length * 0.27) : 0; // the hat covers everything above this
+  stamp(c, small.map((row, j) => (j < hairline ? row.map(() => null) : row)), 32, H);
+  if (look.skirt) {
+    const wide = view === 'side' ? 11 : 15, a = y(0.68), z = y(0.94);
+    c.poly([[X - 10, a], [X + 10, a], [X + wide + 1, z + 1], [X - wide - 1, z + 1]], '1a1020');
+    c.poly([[X - 9, a], [X + 9, a], [X + wide, z], [X - wide, z]], look.skirt[1]);
+    c.poly([[X - 8, a], [X - 3, a], [X - 6, z - 1], [X - wide + 1, z - 1]], look.skirt[2]);
+    c.poly([[X + 5, a], [X + 9, a], [X + wide, z], [X + 7, z]], look.skirt[0]);
+    for (const x of [-5, 0, 5]) c.line(X + x * 0.8, a + 4, X + x * 1.5, z - 2, 1, look.skirt[0]);
+    c.line(X - wide + 2, z - 4, X + wide - 2, z - 4, 1, look.skirt[2]);
+    if (look.apron && view !== 'back') { const ax = view === 'side' ? X + 4 : X; c.poly([[ax - 7, a - 3], [ax + 7, a - 3], [ax + 8, z - 4], [ax - 8, z - 4]], 'f3e7cd'); c.line(ax - 7, a - 3, ax + 6, a - 3, 1, 'cdbd9a'); c.rect(ax - 4, a + 4, 8, 5, 'dccdaa'); }
+  }
+  if (look.tail && view === 'back') { c.limb(32, y(0.36), 32, y(0.76), 7, 3, look.hair); c.rect(28, y(0.42), 9, 2, 'f2b63d'); }
+  if (look.bun) { c.ball(view === 'side' ? 24 : 32, top + 1, 9.5, 8.5, ['1a1020', '1a1020', '1a1020']); c.ball(view === 'side' ? 24 : 32, top + 1, 8.5, 7.5, look.hair); c.line(view === 'side' ? 18 : 26, top + 8, view === 'side' ? 29 : 38, top + 7, 2, 'd8393f'); }
+  if (look.band) { for (let i = -15; i <= 15; i++) { const by = y(0.12) + (i * i) / 22; c.rect(32 + i, Math.round(by), 1, 4, i < -6 ? 'ffe08a' : 'f2b63d'); c.dot(32 + i, by + 4, 'a8701e'); } }
+  if (look.hat) { // salakot
+    const m = 32, base = y(0.3), tip = top + 1;
+    c.poly([[m - 28, base], [m, tip - 2], [m + 28, base], [m + 18, base + 6], [m - 18, base + 6]], '2a1810');
+    c.poly([[m - 26, base - 1], [m, tip], [m + 26, base - 1], [m + 17, base + 4], [m - 17, base + 4]], 'd0a052');
+    c.poly([[m - 24, base - 1], [m, tip + 1], [m - 3, base]], 'f0cc84'); c.poly([[m + 26, base - 1], [m, tip], [m + 9, base + 1]], 'a87838');
+    for (let i = -22; i <= 22; i += 5) c.line(m, tip + 2, m + i, base, 1, i < 0 ? 'cfa055' : '8f6229');
+    for (const k of [0.45, 0.75]) c.line(m - 26 * k + 1, tip + (base - tip) * k, m + 26 * k - 1, tip + (base - tip) * k, 1, '9a6a2c');
+    c.line(m - 17, base + 4, m + 17, base + 4, 1, '7a4f22');
+  }
+  return trim(Array.from({ length: H }, (_, j) => Array.from({ length: W }, (_, i) => { const k = (j * W + i) * 4; return img.px[k + 3] ? [...img.px.subarray(k, k + 3)] : null; })));
+}
+
+export function drawFromConcept(out) {
+  const get = readPng(new URL('../docs/concept.png', import.meta.url));
+
+  // ---- Hero and villagers: 5 frames (stand, step, step, attack, stand) x 4 directions, 64x88 ----
+  const legs = { holes: 0.8 };
+  const front = trim(cut(get, 24, 624, 52, 88, legs)), right = trim(cut(get, 88, 624, 50, 88, legs)), back = trim(cut(get, 145, 624, 50, 88, legs));
+  for (const [name, look] of [['player', {}], ...Object.entries(VILLAGERS)]) {
+    const sheet = canvas(64 * 5, 88 * 4, { hd: true });
+    const [down, side, up] = [[front, 'front'], [right, 'side'], [back, 'back']].map(([pic, view]) => dress(pic, look, view));
+    [[down, 0], [mirror(side), -1], [side, 1], [up, 0]].forEach(([pic, way], row) => {
+      const knee = -Math.round(pic.length * 0.24);
+      for (let f = 0; f < 5; f++) {
+        const step = f === 1 ? 1 : f === 2 ? -1 : 0;
+        stamp(sheet.cell(f * 64, row * 88, 64, 88), pic, 32, 84, (x, y) => {
+          if (y < knee || look.skirt) return [x + (f === 3 ? Math.round(way * 3 * (-y / 80)) : 0), y + (step && y < knee ? 2 : 0)];
+          if (!step) return [x, y];
+          return way ? [x + (x < 0 ? -1 : 1) * Math.round(step * 3 * (1 - y / knee)), y] : [x, (x < 0) === (step > 0) ? Math.max(knee, y - 5) : y];
+        });
+      }
+    });
+    sheet.save(out(name));
+  }
+
+  // ---- White Lady: she floats, so every frame is the same but higher or lower ----
+  const lady = trim(cut(get, 344, 826, 58, 108, { size: 84, clean: 1 }));
+  const ghost = canvas(64 * 5, 88 * 4, { hd: true });
+  for (let row = 0; row < 4; row++) for (let f = 0; f < 5; f++) stamp(ghost.cell(f * 64, row * 88, 64, 88), row === 2 ? mirror(lady) : lady, 32, 86 - (f === 4 ? 1 : 0));
+  ghost.save(out('white-lady'));
+
+  // ---- Tikbalang: calm, warning, attack, tired, calm. It faces right in the game ----
+  const horse = grow(mirror(trim(cut(get, 14, 818, 74, 122, { dropShadow: true, holes: 0.7 }))), 150);
+  const boss = canvas(160 * 5, 160, { hd: true });
+  for (let f = 0; f < 5; f++) {
+    const c = boss.cell(f * 160, 0, 160, 160);
+    stamp(c, horse, 80, 156, (x, y) => {
+      const up = -y / 150;
+      if (f === 1) return [x - up * 14, y * 0.97];
+      if (f === 2) return [x + up * 30, y * 0.9 + 2];
+      if (f === 3) return [x, y * 0.8];
+      return [x + (f === 4 && y < -80 ? 1 : 0), y + (f === 4 && y < -55 ? 1 : 0)];
+    });
+  }
+  boss.save(out('tikbalang'));
+
+  // ---- Cave entrance ----
+  const mouth = trim(cut(get, 846, 862, 104, 113, { holes: 1 }));
+  const cave = canvas(mouth[0].length, mouth.length, { hd: true });
+  stamp(cave.cell(0, 0, cave.w, cave.h), mouth, Math.floor(cave.w / 2), cave.h);
+  cave.save(out('props/cave-mouth'));
+
+  // ---- Dog: 2 frames ----
+  const pup = trim(cut(get, 290, 654, 56, 60));
+  const dog = canvas(64 * 2, 64, { hd: true });
+  for (let f = 0; f < 2; f++) stamp(dog.cell(f * 64, 0, 64, 64), pup, 32, 60, (x, y) => [x, y + (f && y < -14 ? 1 : 0)]);
+  dog.save(out('dog'));
+
+  return (c, name) => { // item pictures, 32x32
+    const box = { bamboo: [1322, 632], coconut: [1462, 632], iron: [1392, 744], sinigang: [1153, 632], pandesal: [1232, 632], crystal: [1462, 744] }[name];
+    if (!box) return false;
+    const pic = trim(cut(get, box[0], box[1], 52, 52, { size: 32 }));
+    stamp(c, pic, 16, 16 + Math.ceil(pic.length / 2));
+    return true;
+  };
+}

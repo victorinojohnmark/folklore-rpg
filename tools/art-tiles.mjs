@@ -1,5 +1,5 @@
-// Better ground tiles and the soft edges between them.
-import { canvas, seeded } from './canvas.mjs';
+// Better ground tiles.
+import { seeded } from './canvas.mjs';
 
 const GRASS = ['4f9a3e', '5fae47', '6dbb4e', '86cd5c', 'a5de72'];
 const FOREST = ['2c6b3c', '367a43', '418a4b', '529c52', '6eb45e'];
@@ -108,43 +108,4 @@ export function drawGround(tile) {
     r(0, 6, 16, 3, '8a5c2e'); r(0, 6, 16, 1, 'd9ab62'); r(0, 11, 16, 3, '8a5c2e'); r(0, 11, 16, 1, 'd9ab62');
     for (const x of [1, 6, 11]) { r(x, 2, 4, 14, '6b4528'); r(x, 2, 3, 13, 'c4924e'); r(x, 2, 1, 13, 'efcf8a'); r(x, 5, 3, 1, '8a5c2e'); r(x, 10, 3, 1, '8a5c2e'); }
   });
-}
-
-/**
- * Edges drawn over a tile where its neighbor is grass (or sand).
- * Columns: north, east, south, west, then corners NE, SE, SW, NW.
- * Rows: grass, forest, grass by water, forest by water, sand by water, mud by water.
- */
-export function drawFringe(path) {
-  const img = canvas(16 * 8, 16 * 6);
-  const kinds = [[GRASS, false], [FOREST, false], [GRASS, true], [FOREST, true], [['c9a968', 'e3c888', 'f1dca6', 'fbebc2', 'fff5d8'], true], [MUD, true]];
-  kinds.forEach(([colors, wet], row) => {
-    const depthAt = (i) => [3, 4, 4, 3, 2, 3, 4, 5, 4, 3, 3, 2, 3, 4, 4, 3][i];
-    for (let col = 0; col < 8; col++) {
-      const c = img.cell(col * 16, row * 16, 16, 16);
-      // Turn everything so the grass is always "above".
-      const put = (side, i, d, color) => {
-        const [x, y] = [[i, d], [15 - d, i], [i, 15 - d], [d, i]][side];
-        c.dot(x, y, color);
-      };
-      if (col < 4) {
-        for (let i = 0; i < 16; i++) {
-          const deep = depthAt(i);
-          for (let d = 0; d < deep; d++) put(col, i, d, d === deep - 1 ? colors[1] : colors[2]);
-          if (i % 3 === 0) put(col, i, deep - 2, colors[3]);
-          put(col, i, deep, wet ? '7a5a3c' : colors[0]);
-          if (wet) { put(col, i, deep + 1, '5a4030'); if (i % 5) put(col, i, deep + 2, 'c6ecf8'); }
-        }
-      } else {
-        const [ox, oy] = [[15, 0], [15, 15], [0, 15], [0, 0]][col - 4];
-        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-          const d = Math.hypot(x - ox, y - oy);
-          if (d < 3.4) c.dot(x, y, colors[2]);
-          else if (d < 4.4) c.dot(x, y, wet ? '7a5a3c' : colors[0]);
-          else if (wet && d < 5.4) c.dot(x, y, 'c6ecf8');
-        }
-      }
-    }
-  });
-  img.save(path);
 }

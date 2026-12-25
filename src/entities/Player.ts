@@ -1,11 +1,11 @@
 import * as Phaser from 'phaser';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 
-export const PLAYER_FRAME = { frameWidth: 32, frameHeight: 40 };
+export const PLAYER_FRAME = { frameWidth: 64, frameHeight: 88 };
 
 const WALK_SPEED = 80; // pixels per second = 5 tiles per second
 export const PERSON_ROWS: Facing[] = ['down', 'left', 'right', 'up']; // sprite sheet row order
-export const FEET = 16; // from the middle of the sprite down to the feet
+export const FEET = 19; // from the middle of the sprite down to the feet
 export const FRAMES_PER_ROW = 5; // stand, step, step, attack, blink
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
@@ -20,7 +20,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.shadow = scene.add.image(x, y, 'shadow').setDepth(9);
 
     // Only the feet collide, so the head can overlap walls behind the player.
-    (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(11, 32);
+    (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(11, 37);
     this.setCollideWorldBounds(true);
 
     PERSON_ROWS.forEach((facing, row) => {
@@ -40,7 +40,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   preUpdate(time: number, delta: number) {
     super.preUpdate(time, delta);
-    this.shadow.setPosition(this.x, this.y + FEET + 4);
+    this.shadow.setPosition(this.x, this.y + FEET + 1);
   }
 
   /** Where the feet touch the ground. The sprite itself is drawn above this point. */

@@ -1,0 +1,110 @@
+// Ground tiles at full size (32x32), in the colors of docs/concept.png.
+import { canvas, seeded } from './canvas.mjs';
+import { COLS, T } from './tiles.mjs';
+
+export function drawHdGround(sheet) {
+  const tile = (name, draw) => {
+    const i = T[name] - 1;
+    draw(sheet.cell((i % COLS) * 32, Math.floor(i / COLS) * 32, 32, 32));
+  };
+  const wrap = (c) => (x, y, w, col) => { for (let i = 0; i < w; i++) c.dot((x + i + 32) % 32, (y + 32) % 32, col); };
+  // Leafy ground: many small tufts, darker below and lighter above.
+  const lawn = (p, seed, tufts) => (c) => {
+    const rand = seeded(seed), put = wrap(c);
+    c.rect(0, 0, 32, 32, p[2]);
+    for (let i = 0; i < 80; i++) put(Math.floor(rand() * 32), Math.floor(rand() * 32), 1 + Math.floor(rand() * 3), p[rand() < 0.55 ? 1 : 3]);
+    for (let i = 0; i < tufts; i++) {
+      const x = Math.floor(rand() * 32), y = Math.floor(rand() * 32);
+      for (const [dx, tall] of [[-2, 2], [0, 4], [2, 3]]) for (let k = 0; k < tall; k++) put(x + dx + (dx * k > 3 ? 1 : 0), y - k, 1, k === tall - 1 ? p[4] : p[3]);
+      put(x - 2, y + 1, 5, p[0]);
+    }
+  };
+  const G = ['3f8a2c', '5aa834', '6dba3c', '86cf48', 'b2e566'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'], M = ['17383a', '234f49', '2e6154', '3f7a5e', '66a273'];
+  const bloom = (c, x, y, petal, middle) => { for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) c.oval(x + dx, y + dy, 1.5, 1.5, petal); c.rect(x - 1, y - 1, 2, 2, middle); };
+  tile('grass', lawn(G, 5, 7)); tile('grass2', lawn(G, 81, 13));
+  tile('flowers', (c) => { lawn(G, 5, 6)(c); bloom(c, 8, 9, 'f2606a', 'ffe28a'); bloom(c, 23, 21, 'fffdf0', 'f2b63d'); bloom(c, 13, 25, 'ff9fb0', 'fff1c9'); });
+  tile('forest', lawn(F, 7, 7)); tile('forest2', lawn(F, 52, 13));
+  tile('forestFlowers', (c) => { lawn(F, 7, 6)(c); bloom(c, 9, 20, 'b79cf2', 'fff1c9'); bloom(c, 23, 9, 'f4f2ff', 'f2b63d'); });
+  tile('mud', lawn(M, 7, 5)); tile('mud2', lawn(M, 34, 10));
+  tile('tallGrass', (c) => {
+    lawn(F, 7, 3)(c); const rand = seeded(3);
+    for (let i = 0; i < 15; i++) { const x = 1 + i * 2.1, h = 12 + rand() * 13, lean = (rand() - 0.5) * 7; c.line(x, 31, x + lean, 31 - h, 1, F[i % 3 === 0 ? 0 : 3]); c.line(x + 1, 31, x + 1 + lean, 31 - h + 2, 1, F[i % 2 ? 4 : 3]); }
+  });
+  // Packed earth with long faint streaks, like the paths in the concept.
+  const earth = (p, seed, stones) => (c) => {
+    const rand = seeded(seed), put = wrap(c);
+    c.rect(0, 0, 32, 32, p[1]);
+    for (let i = 0; i < 34; i++) put(Math.floor(rand() * 32), Math.floor(rand() * 32), 3 + Math.floor(rand() * 8), p[rand() < 0.5 ? 0 : 2]);
+    for (let i = 0; i < stones; i++) { const x = 4 + rand() * 22, y = 4 + rand() * 22; c.oval(x, y + 1, 3, 2, p[3]); c.oval(x, y, 2.6, 1.6, p[4]); }
+  };
+  const E = ['dcb273', 'e8c384', 'f0d096', 'b98d55', 'f7dfae'];
+  tile('path', earth(E, 3, 1)); tile('path2', earth(E, 44, 3));
+  tile('sand', earth(['ecd396', 'f5e0aa', 'fbebc0', 'd9ba7c', 'fff6da'], 12, 1));
+  const S = ['43344c', '51415a', '5e4c68', '30243a', '7a6687'];
+  tile('caveFloor', earth(S, 8, 1)); tile('cave2', (c) => { earth(S, 21, 0)(c); c.line(6, 7, 14, 13, 1, S[3]); c.line(14, 13, 12, 22, 1, S[3]); c.line(14, 13, 22, 16, 1, S[3]); });
+  tile('rubble', (c) => { earth(S, 8, 0)(c); for (const [x, y, r] of [[7, 20, 4], [20, 9, 3.4], [24, 24, 3]]) { c.oval(x, y + 1.5, r + 1, r * 0.8, S[3]); c.ball(x, y, r, r * 0.75, ['54466a', '7a6a96', 'a898c4']); } });
+  const waves = (name, p, f) => tile(name, (c) => {
+    const rand = seeded(17), put = wrap(c);
+    c.rect(0, 0, 32, 32, p[1]);
+    for (let i = 0; i < 26; i++) put(Math.floor(rand() * 32) + f * 3, Math.floor(rand() * 32), 3 + Math.floor(rand() * 6), p[rand() < 0.5 ? 0 : 2]);
+    for (const [x, y, w] of [[3, 6, 7], [19, 12, 6], [8, 20, 5], [22, 27, 7]]) { put(x + f * 3, y, w, p[3]); put(x + f * 3 + 1, y - 1, w - 3, p[4]); }
+  });
+  ['water', 'water2', 'water3'].forEach((n, f) => waves(n, ['1c86cf', '2a9be0', '3fb0ec', '7fd4f6', 'd8f5ff'], f));
+  ['bog', 'bog2', 'bog3'].forEach((n, f) => waves(n, ['123c4a', '184a57', '215c66', '3a8486', '8fdcc4'], f));
+  tile('rice', (c) => {
+    c.rect(0, 0, 32, 32, '47732f'); const rand = seeded(6);
+    for (const y of [15, 31]) { c.rect(0, y - 1, 32, 2, '2f5a4a'); for (let x = 0; x < 32; x += 2) { const h = 9 + rand() * 5, l = (rand() - 0.5) * 4; c.line(x, y - 1, x + l, y - h, 1, ['6fa53c', '93c348', 'b9d957'][Math.floor(rand() * 3)]); if (rand() < 0.5) c.dot(x + l, y - h, 'f6e27a'); } }
+  });
+  const planks = (c) => {
+    const rand = seeded(9);
+    for (let x = 0; x < 32; x += 8) { c.rect(x, 0, 8, 32, 'b9854c'); c.rect(x, 0, 1, 32, '5a3a22'); c.rect(x + 1, 0, 1, 32, 'dcb072'); for (let i = 0; i < 5; i++) c.rect(x + 2 + Math.floor(rand() * 5), Math.floor(rand() * 26), 1, 3 + Math.floor(rand() * 5), i % 2 ? '9a6a3a' : 'cb9a5e'); c.rect(x + 4, 2, 1, 1, '3f2818'); c.rect(x + 4, 29, 1, 1, '3f2818'); }
+  };
+  tile('bridge', planks); tile('dock', planks);
+  tile('fence', (c) => {
+    for (const y of [12, 22]) { c.rect(0, y, 32, 5, '3a2417'); c.rect(0, y, 32, 4, 'a06d36'); c.rect(0, y, 32, 1, 'e6bd78'); }
+    for (const [x, top] of [[1, 4], [12, 6], [22, 3]]) { c.rect(x, top, 8, 28 - top + 4, '3a2417'); c.rect(x + 1, top + 1, 6, 29 - top, 'b98645'); c.rect(x + 1, top + 1, 2, 29 - top, 'e6bd78'); c.rect(x + 6, top + 1, 1, 29 - top, '8a5c2e'); c.rect(x + 1, top + 1, 6, 1, 'f6dca4'); for (const y of [13, 23]) { c.rect(x, y, 8, 2, 'efe0b8'); c.rect(x, y + 1, 8, 1, 'b59b68'); } }
+  });
+  // Rough purple rock.
+  tile('caveWall', (c) => {
+    const rand = seeded(13); c.rect(0, 0, 32, 32, '1d1730');
+    for (const [x, y, rx, ry] of [[4, 7, 7, 7], [17, 6, 8, 6], [29, 8, 6, 8], [9, 20, 9, 7], [25, 21, 8, 7], [0, 22, 4, 6]]) { c.oval(x, y, rx, ry, '3d3157'); c.oval(x - 1, y - 1.5, rx * 0.82, ry * 0.75, '594a7c'); c.oval(x - 2, y - 3, rx * 0.5, ry * 0.35, '8474ae'); for (let i = 0; i < 4; i++) c.dot(x + (rand() - 0.5) * rx, y + (rand() - 0.3) * ry, '463963'); }
+    c.rect(0, 28, 32, 4, '140f22');
+  });
+  tile('caveTop', (c) => { const rand = seeded(2); c.rect(0, 0, 32, 32, '1b152b'); for (let i = 0; i < 8; i++) { const x = rand() * 26, y = rand() * 28; c.oval(x + 3, y + 2, 4, 2, '221a35'); c.rect(x + 1, y, 4, 1, '2c2344'); } });
+}
+
+/**
+ * Edges drawn over a tile where its neighbor is grass (or sand).
+ * Columns: north, east, south, west, then corners NE, SE, SW, NW.
+ * Rows: grass, forest, grass by water, forest by water, sand by water, mud by water.
+ */
+export function drawHdFringe(path) {
+  const img = canvas(32 * 8, 32 * 6, { hd: true });
+  const G = ['3f8a2c', '5aa834', '6dba3c', '86cf48', 'b2e566'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'];
+  const kinds = [[G, false], [F, false], [G, true], [F, true], [['c9a968', 'e3c888', 'f5e0aa', 'fbebc0', 'fff6da'], true], [['17383a', '234f49', '2e6154', '3f7a5e', '66a273'], true]];
+  kinds.forEach(([p, wet], row) => {
+    const wave = (i) => Math.round(7 + 2 * Math.sin((i / 32) * Math.PI * 4) + 1.4 * Math.sin((i / 32) * Math.PI * 10 + 1));
+    const bank = (put, i, d) => { // the ground's side, then foam
+      if (!wet) { put(i, d, p[0]); put(i, d + 1, 'b98d55'); return; }
+      for (let k = 0; k < 4; k++) put(i, d + k, k < 1 ? p[0] : k < 3 ? '7d5a3a' : '563c2a');
+      if (i % 7 > 1) put(i, d + 4, 'c8f0fb');
+      if (i % 9 < 5) put(i, d + 6, '8fdaf6');
+    };
+    for (let col = 0; col < 8; col++) {
+      const c = img.cell(col * 32, row * 32, 32, 32), rand = seeded(col * 9 + row + 1);
+      if (col < 4) {
+        const put = (i, d, color) => { const [x, y] = [[i, d], [31 - d, i], [i, 31 - d], [d, i]][col]; c.dot(x, y, color); };
+        for (let i = 0; i < 32; i++) { const deep = wave(i); for (let d = 0; d < deep; d++) put(i, d, d > deep - 3 ? p[1] : rand() < 0.16 ? p[rand() < 0.5 ? 1 : 3] : p[2]); bank(put, i, deep); }
+        if (row !== 4) for (let i = 1; i < 32; i += 4) { const deep = wave(i); put(i, deep - 1, p[3]); put(i, deep - 2, p[4]); put(i + 1, deep - 1, p[3]); put(i, deep, p[1]); }
+      } else {
+        const [ox, oy] = [[31, 0], [31, 31], [0, 31], [0, 0]][col - 4];
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+          const d = Math.hypot(x - ox, y - oy) + (((x * 5 + y * 3) % 4) - 1.5) * 0.4;
+          if (d < 6.5) c.dot(x, y, d > 4.5 ? p[1] : p[2]); else if (d < 7.6) c.dot(x, y, p[0]);
+          else if (wet && d < 9.6) c.dot(x, y, '7d5a3a'); else if (wet && d < 10.6) c.dot(x, y, 'c8f0fb'); else if (!wet && d < 8.4) c.dot(x, y, 'b98d55');
+        }
+      }
+    }
+  });
+  img.save(path);
+}

@@ -9,7 +9,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - **Dungeon fights:** fixed to certain rooms, not random.
 - **Defeat:** the player wakes up in the village with full health. All progress is kept.
 - **Encounter rate:** 1% per step after 80 steps. One step = one 16px tile.
-- **Art sizes:** 16x16 tiles, 24x32 characters, 480x270 game screen.
+- **Art sizes:** tiles count as 16x16 and the screen as 480x270, but every picture has twice the detail (32x32 tiles, 64x88 characters, 960x540 screen). `src/ui/view.ts` hides this from the other code.
 
 ## Small choices made while building (easy to change)
 
@@ -45,3 +45,9 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Reward: the anting-anting, which blocks the first hit in every fight. The fog also clears.
 - New: capiz, mud crab, Crab in Gata, and the Kampilan (a blade from Mindanao; check its details before release).
 - The Manananggal must look like a woman: wide bat wings, long hair, fangs, and only half a body.
+
+## Matching the concept image
+
+- The hero, White Lady, Tikbalang, dog and cave entrance are cut from `docs/concept.png`. Villagers use the hero's body with other colors, hair and clothes.
+- The Aswang and Manananggal are our own designs: a human-like Aswang with long hair and claws, and a half-bodied Manananggal with wide wings.
+- Trees, huts, plants and ground are drawn by code in the concept's style (`tools/art-hd-*.mjs`).

@@ -2,8 +2,12 @@
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
-export function canvas(w, h) {
-  const px = Buffer.alloc(w * h * 4);
+/**
+ * Art is drawn small and doubled when saved, with smooth diagonal edges (the Scale2x method).
+ * Use `hd: true` for art that is already drawn at full size.
+ */
+export function canvas(w, h, { hd = false, px = Buffer.alloc(w * h * 4) } = {}) {
+  const cells = [];
   const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
   const set = (x, y, hex) => {
     if (inside(x, y)) px.writeUInt32BE(((parseInt(hex, 16) << 8) | 255) >>> 0, (y * w + x) * 4);
@@ -12,6 +16,7 @@ export function canvas(w, h) {
   return {
     /** Drawing tools limited to one cell of the sheet, so frames never overlap. */
     cell(cx, cy, cw, ch) {
+      cells.push([cx, cy, cw, ch]);
       const dot = (px, py, c) => {
         const x = Math.round(px), y = Math.round(py);
         if (x >= 0 && y >= 0 && x < cw && y < ch) set(cx + x, cy + y, c);
@@ -96,9 +101,31 @@ export function canvas(w, h) {
         }
         for (const [i, j] of edge) dot(i, j, c);
       };
-      return { dot, rect, oval, line, outline, shade, leaves, poly, ball, limb };
+      const clear = () => { for (let y = 0; y < ch; y++) px.fill(0, ((cy + y) * w + cx) * 4, ((cy + y) * w + cx + cw) * 4); };
+      return { clear, dot, rect, oval, line, outline, shade, leaves, poly, ball, limb };
+    },
+    px, w, h,
+    /** Returns a full-size copy. */
+    doubled() {
+      const big = Buffer.alloc(w * h * 16);
+      const seen = new Set();
+      for (const [cx, cy, cw, ch] of cells) {
+        if (seen.has(`${cx},${cy}`)) continue;
+        seen.add(`${cx},${cy}`);
+        const at = (x, y) => px.readUInt32BE(((cy + Math.max(0, Math.min(ch - 1, y))) * w + cx + Math.max(0, Math.min(cw - 1, x))) * 4);
+        for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+          const p = at(x, y), a = at(x, y - 1), b = at(x + 1, y), c = at(x - 1, y), d = at(x, y + 1);
+          const out = [
+            c === a && c !== d && a !== b ? a : p, a === b && a !== c && b !== d ? b : p,
+            d === c && d !== b && c !== a ? c : p, b === d && b !== a && d !== c ? d : p,
+          ];
+          out.forEach((v, i) => big.writeUInt32BE(v, (((cy + y) * 2 + (i >> 1)) * w * 2 + (cx + x) * 2 + (i & 1)) * 4));
+        }
+      }
+      return canvas(w * 2, h * 2, { hd: true, px: big });
     },
     save(path) {
+      if (!hd) return this.doubled().save(path);
       const raw = Buffer.alloc((w * 4 + 1) * h);
       for (let y = 0; y < h; y++) px.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4);
       const chunk = (type, data) => {

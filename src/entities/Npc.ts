@@ -8,15 +8,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y - FEET, texture, 0);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    (this.body as Phaser.Physics.Arcade.StaticBody).setSize(12, 8).setOffset(10, 32);
-    scene.add.image(x, y + 4, 'shadow').setDepth(9);
-    scene.time.addEvent({
-      delay: Phaser.Math.Between(2200, 4200), loop: true,
-      callback: () => {
-        this.setFrame(Math.floor(Number(this.frame.name) / FRAMES_PER_ROW) * FRAMES_PER_ROW + 4);
-        scene.time.delayedCall(130, () => this.active && this.setFrame(Math.floor(Number(this.frame.name) / FRAMES_PER_ROW) * FRAMES_PER_ROW));
-      },
-    });
+    (this.body as Phaser.Physics.Arcade.StaticBody).setSize(12, 8).setOffset(10, 37);
+    scene.add.image(x, y + 1, 'shadow').setDepth(9);
     this.setDepth(10 + y * 0.001);
   }
 

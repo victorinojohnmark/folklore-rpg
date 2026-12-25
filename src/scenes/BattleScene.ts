@@ -14,6 +14,7 @@ import { InputController } from '../systems/InputController';
 import { velocityFor, type Direction, type Facing } from '../systems/movement';
 import { session } from '../systems/SaveManager';
 import { addText } from '../ui/text';
+import { setView } from '../ui/view';
 import type { UIScene } from './UIScene';
 
 export interface BattleResult {
@@ -67,6 +68,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create({ id }: { id: string }) {
+    setView(this);
     this.id = id;
     this.config = BATTLES[id];
     this.over = false;
