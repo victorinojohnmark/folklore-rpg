@@ -1,10 +1,12 @@
 import * as Phaser from 'phaser';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
+import { TILE } from '../data/tiles';
 import { WEAPONS } from '../data/weapons';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
+import { addAir, addFire } from '../systems/effects';
 import { wear } from '../systems/gear';
 import { InputController } from '../systems/InputController';
 import { velocityFor, type Direction, type Facing } from '../systems/movement';
@@ -249,33 +251,37 @@ export class BattleScene extends Phaser.Scene {
 
   private drawArena() {
     const cave = this.config.arena === 'cave';
-    const frame = (name: 'floor' | 'edge' | 'top') => // tile numbers from tools/tiles.mjs, minus one
-      cave ? { floor: 40, edge: 41, top: 42 }[name] : { floor: 36, edge: 4, top: 5 }[name];
-    this.add.tileSprite(0, 0, 480, 272, 'tile', frame('floor')).setOrigin(0);
-    for (let i = 0; i < 26; i++) { // scattered grass or rubble
-      const x = ARENA.x + 8 + Phaser.Math.Between(0, 25) * 16;
-      const y = ARENA.y + 8 + Phaser.Math.Between(0, 10) * 16;
-      this.add.image(x, y, 'tile', cave ? 46 : 37);
+    const frame = (tile: number) => tile - 1; // pictures count from zero
+    const [plain, other, special] = cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble] : [TILE.forest, TILE.forest2, TILE.tallGrass];
+    this.add.tileSprite(0, 0, 480, 272, 'tile', frame(plain)).setOrigin(0);
+    for (let i = 0; i < 90; i++) {
+      this.add.image(Phaser.Math.Between(0, 29) * 16 + 8, Phaser.Math.Between(2, 16) * 16 + 8, 'tile', frame(i % 3 ? other : special));
     }
     if (cave) {
-      this.add.tileSprite(0, 0, 480, 32, 'tile', frame('top')).setOrigin(0);
-      this.add.tileSprite(0, 32, 480, 16, 'tile', frame('edge')).setOrigin(0);
-      this.add.tileSprite(0, 0, 32, 272, 'tile', frame('top')).setOrigin(0);
-      this.add.tileSprite(448, 0, 32, 272, 'tile', frame('top')).setOrigin(0);
-      this.add.tileSprite(0, 240, 480, 32, 'tile', frame('top')).setOrigin(0);
+      const block = (x: number, y: number, w: number, h: number, tile: number) =>
+        this.add.tileSprite(x, y, w, h, 'tile', frame(tile)).setOrigin(0);
+      block(0, 0, 480, 32, TILE.caveTop);
+      block(0, 32, 480, 16, TILE.caveWall);
+      block(0, 0, 32, 272, TILE.caveTop);
+      block(448, 0, 32, 272, TILE.caveTop);
+      block(0, 240, 480, 32, TILE.caveTop);
+      for (const [x, y] of [[44, 66], [436, 66], [44, 238], [436, 238]]) this.add.image(x, y, 'crystal').setOrigin(0.5, 1).setDepth(3);
+      for (const x of [120, 360]) addFire(this, x, 34, 3);
     } else {
-      const tree = (x: number, y: number) => {
-        if (this.config.canEscape && y > 200 && x > EXIT.left - 16 && x < EXIT.right) return;
-        this.add.image(x, y, 'tile', frame('edge')).setOrigin(0);
-        this.add.image(x, y - 16, 'tile', frame('top')).setOrigin(0);
-      };
-      for (let y = 16; y < 272; y += 16) for (const x of [0, 16, 448, 464]) tree(x, y);
-      for (let x = 32; x < 448; x += 16) for (const y of [16, 32, 256]) tree(x, y);
+      const tree = (x: number, y: number, i: number) =>
+        this.add.image(x, y, ['tree1', 'tree2', 'tree3'][i % 3]).setOrigin(0.5, 1).setDepth(y > 230 ? 19 : 2 + y * 0.001);
+      for (let i = 0; i < 17; i++) tree(i * 30, 50 + (i % 2) * 4, i);
+      for (let i = 0; i < 7; i++) for (const x of [2, 478]) tree(x + (i % 2 ? 7 : -5) * (x < 240 ? 1 : -1), 82 + i * 28, i + (x < 240 ? 0 : 1));
+      for (let i = 0; i < 17; i++) {
+        const x = i * 30;
+        if (!this.config.canEscape || x < EXIT.left - 14 || x > EXIT.right + 14) tree(x, 292 + (i % 2) * 5, i + 1);
+      }
     }
     if (this.config.canEscape) {
-      this.add.tileSprite(EXIT.left, 238, EXIT.right - EXIT.left, 34, 'tile', 2).setOrigin(0);
+      this.add.tileSprite(EXIT.left, 238, EXIT.right - EXIT.left, 34, 'tile', frame(TILE.path)).setOrigin(0);
       addText(this, 240, 256, 'RUN v', '#5a3a24').setOrigin(0.5);
     }
+    addAir(this, this.config.arena);
   }
 
   // ---- Ending ----

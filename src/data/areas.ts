@@ -13,6 +13,7 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
+  mood: 'village' | 'forest' | 'cave';
   music: string;
   /** Food can only be eaten in dungeons. */
   dungeon?: boolean;
@@ -21,15 +22,16 @@ export interface AreaConfig {
 }
 
 export const AREAS: Record<AreaId, AreaConfig> = {
-  village: { title: 'Baryo', music: 'village' },
+  village: { title: 'Baryo', mood: 'village', music: 'village' },
   forest: {
     title: 'Whispering Forest',
+    mood: 'forest',
     music: 'forest',
     encounters: { graceSteps: 80, chance: 0.01, battles: ['forest-aswang', 'forest-tiyanak', 'forest-pair'] },
   },
-  'cave-entrance': { title: 'Cave of Lost Paths', music: 'cave', dungeon: true },
-  'cave-hall': { title: 'Echoing Hall', music: 'cave', dungeon: true },
-  'cave-puzzle': { title: 'Room of Three Flames', music: 'cave', dungeon: true },
-  'cave-treasure': { title: 'Crystal Chamber', music: 'cave', dungeon: true },
-  'cave-boss': { title: "Tikbalang's Den", music: 'cave', dungeon: true },
+  'cave-entrance': { title: 'Cave of Lost Paths', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-hall': { title: 'Echoing Hall', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-puzzle': { title: 'Room of Three Flames', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-treasure': { title: 'Crystal Chamber', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-boss': { title: "Tikbalang's Den", mood: 'cave', music: 'cave', dungeon: true },
 };

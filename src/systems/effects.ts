@@ -1,0 +1,75 @@
+import * as Phaser from 'phaser';
+
+const DARK = { w: 1040, h: 620 };
+
+/** Makes the soft light, shadow and dust pictures once, at the start. */
+export function addLightTextures(scene: Phaser.Scene) {
+  const draw = (key: string, w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) => {
+    const texture = scene.textures.createCanvas(key, w, h);
+    if (!texture) return;
+    paint(texture.getContext());
+    texture.refresh();
+  };
+  // Rings instead of a smooth fade, so light also looks like pixel art.
+  draw('glow', 128, 128, (c) => {
+    for (const [radius, alpha] of [[62, 0.05], [54, 0.05], [46, 0.06], [38, 0.07], [30, 0.08], [22, 0.09], [14, 0.1]]) {
+      c.fillStyle = `rgba(255,170,80,${alpha})`;
+      c.beginPath();
+      c.arc(64, 64, radius, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+  draw('darkness', DARK.w, DARK.h, (c) => {
+    c.fillStyle = 'rgba(10,6,24,0.62)';
+    c.fillRect(0, 0, DARK.w, DARK.h);
+    c.globalCompositeOperation = 'destination-out';
+    for (const radius of [150, 125, 100, 75]) {
+      c.fillStyle = 'rgba(0,0,0,0.34)';
+      c.beginPath();
+      c.arc(DARK.w / 2, DARK.h / 2, radius, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+  draw('shadow', 16, 6, (c) => {
+    c.fillStyle = 'rgba(20,10,30,0.32)';
+    c.beginPath();
+    c.ellipse(8, 3, 8, 3, 0, 0, Math.PI * 2);
+    c.fill();
+  });
+  draw('dust', 2, 2, (c) => {
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, 2, 2);
+  });
+}
+
+export function addGlow(scene: Phaser.Scene, x: number, y: number, strength = 1, scale = 1) {
+  const glow = scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(27).setScale(scale).setAlpha(strength);
+  scene.tweens.add({ targets: glow, scale: scale * 1.08, alpha: strength * 0.8, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+}
+
+export function addFire(scene: Phaser.Scene, x: number, y: number, depth: number, strength = 1) {
+  scene.add.sprite(x, y, 'fire').setDepth(depth).play('fire');
+  addGlow(scene, x, y, strength);
+}
+
+/** Darkness with a bright circle in the middle. Keep it centered on the player. */
+export function addDarkness(scene: Phaser.Scene) {
+  return scene.add.image(0, 0, 'darkness').setDepth(25);
+}
+
+export type Mood = 'village' | 'forest' | 'cave';
+
+/** Small things floating in the air: petals, leaves and fireflies, or cave dust. */
+export function addAir(scene: Phaser.Scene, mood: Mood) {
+  const drift = (tint: number[], extra: object) =>
+    scene.add.particles(0, 0, 'dust', {
+      x: { min: -20, max: 500 }, y: { min: -10, max: 270 }, tint, lifespan: 6000, frequency: 420,
+      alpha: { start: 0.9, end: 0 }, ...extra,
+    }).setScrollFactor(0).setDepth(28);
+  if (mood === 'village') drift([0xffd9e0, 0xfff6e0], { speedX: { min: -16, max: -6 }, speedY: { min: 5, max: 12 }, frequency: 700 });
+  if (mood === 'forest') {
+    drift([0xa3d86a, 0xd9c25a], { speedX: { min: -20, max: -8 }, speedY: { min: 10, max: 20 }, frequency: 650 });
+    drift([0xf6ff9a], { speedX: { min: -8, max: 8 }, speedY: { min: -8, max: 4 }, lifespan: 3200, frequency: 380 });
+  }
+  if (mood === 'cave') drift([0xb9a8e6], { speedX: { min: -4, max: 4 }, speedY: { min: -7, max: -2 }, scale: 0.5, frequency: 500 });
+}

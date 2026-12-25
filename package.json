@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "placeholders": "node tools/make-placeholders.mjs",
+    "art": "node tools/make-art.mjs",
     "maps": "node tools/make-maps.mjs"
   },
   "dependencies": {

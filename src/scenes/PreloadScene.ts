@@ -3,6 +3,8 @@ import * as Phaser from 'phaser';
 import { AREAS } from '../data/areas';
 import { VILLAGERS } from '../data/text';
 import { PLAYER_FRAME } from '../entities/Player';
+import { addLightTextures } from '../systems/effects';
+import { SCENERY_IMAGES } from '../systems/scenery';
 import { FONT } from '../ui/text';
 
 export class PreloadScene extends Phaser.Scene {
@@ -17,6 +19,9 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet('tile', 'tiles/placeholder.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('things', 'sprites/things.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('items', 'sprites/items.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('fringe', 'tiles/fringe.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('fire', 'sprites/props/fire.png', { frameWidth: 16, frameHeight: 20 });
+    for (const name of SCENERY_IMAGES) this.load.image(name, `sprites/props/${name}.png`);
     this.load.image('slash', 'sprites/slash.png');
     for (const person of ['player', ...Object.keys(VILLAGERS)]) {
       this.load.spritesheet(person, `sprites/${person}.png`, PLAYER_FRAME);
@@ -28,6 +33,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   create() {
+    addLightTextures(this);
+    this.anims.create({ key: 'fire', frames: this.anims.generateFrameNumbers('fire', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
     this.scene.start('MainMenu');
   }
 }

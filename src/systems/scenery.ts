@@ -1,0 +1,121 @@
+import * as Phaser from 'phaser';
+import { TILE as T } from '../data/tiles';
+import { addFire } from './effects';
+
+/** Large pictures from sprites/props. */
+export const SCENERY_IMAGES = [
+  'tree1', 'tree2', 'tree3', 'palm', 'bamboo', 'banana', 'bush', 'pot', 'well', 'mound', 'rock', 'crystal',
+  'campfire', 'sign', 'boat', 'hut1', 'hut2', 'hut3', 'stall', 'counter',
+];
+
+interface Piece {
+  /** One is picked for each place. */
+  images: string[];
+  /** Moves the picture, in pixels from the middle of the tile's bottom edge. */
+  dx?: number;
+  dy?: number;
+  /** Only draw for the first tile in a row of the same kind. */
+  firstOnly?: boolean;
+  /** Moves the line that decides what is in front, without moving the picture. */
+  front?: number;
+}
+
+// Maps are drawn with simple tiles in Tiled. The game hides those and shows these pictures instead.
+const PIECES: Record<number, Piece> = {
+  [T.trunk]: { images: ['tree1', 'tree2', 'tree1', 'tree3', 'tree2'] },
+  [T.bamboo]: { images: ['bamboo'] },
+  [T.palmTrunk]: { images: ['palm'] },
+  [T.banana]: { images: ['banana'] },
+  [T.bush]: { images: ['bush'], dy: 1 },
+  [T.pot]: { images: ['pot'] },
+  [T.well]: { images: ['well'], dy: 3 },
+  [T.mound]: { images: ['mound'], dy: 3 },
+  [T.rock]: { images: ['rock'], dy: 1 },
+  [T.crystal]: { images: ['crystal'] },
+  [T.campfire]: { images: ['campfire'], dy: 2 },
+  [T.sign]: { images: ['sign'] },
+  [T.boatL]: { images: ['boat'], dx: 8, dy: 4 },
+  [T.door]: { images: ['hut1', 'hut2', 'hut3'], dx: 8, dy: 3, front: -3 },
+  [T.awning]: { images: ['stall'], dx: 32, dy: 32, front: -20, firstOnly: true },
+  [T.counter]: { images: ['counter'], dx: 32, firstOnly: true },
+};
+const HIDDEN = new Set<number>([
+  ...Object.keys(PIECES).map(Number), T.leaves, T.bambooTop, T.palm1, T.palm2, T.palm3, T.palm4, T.palm5, T.palm6,
+  T.roof, T.roofL, T.roofR, T.wall, T.window, T.boatR, T.goods,
+]);
+
+const GRASS = new Set<number>([T.grass, T.grass2, T.flowers]);
+const FOREST = new Set<number>([T.forest, T.forest2, T.forestFlowers, T.tallGrass]);
+const WATER = new Set<number>([T.water, T.water2, T.water3]);
+const SOFT = new Set<number>([T.path, T.path2, T.sand, T.rice]);
+const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const CORNERS = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+const FRINGE_COLUMNS = 8;
+const WATER_MS = 380;
+
+export interface Scenery {
+  /** Makes trees and roofs see-through while the player is behind them. */
+  update(player: { x: number; y: number }): void;
+}
+
+type Layer = Phaser.Tilemaps.TilemapLayer;
+
+/** Draws the scenery for a map. `x` and `y` move everything, like the layers' own position. */
+export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, above: Layer, x = 0, y = 0): Scenery {
+  const tall: Phaser.GameObjects.Image[] = [];
+  const at = (layer: Layer, tx: number, ty: number) => layer.getTileAt(tx, ty)?.index ?? 0;
+
+  for (const layer of [solid, above]) {
+    layer.forEachTile((tile) => {
+      if (!HIDDEN.has(tile.index)) return;
+      tile.setVisible(false);
+      const piece = PIECES[tile.index];
+      if (!piece || (piece.firstOnly && [T.counter, T.goods, T.awning].some((t) => t === at(layer, tile.x - 1, tile.y)))) return;
+      const name = piece.images[(tile.x * 7 + tile.y * 13) % piece.images.length];
+      const baseX = x + tile.x * 16 + 8;
+      const baseY = y + tile.y * 16 + 16;
+      const depth = 10 + (tile.y * 16 + 16 + (piece.dy ?? 0) + (piece.front ?? 0)) * 0.001;
+      const image = scene.add.image(baseX + (piece.dx ?? 0), baseY + (piece.dy ?? 0), name).setOrigin(0.5, 1).setDepth(depth);
+      if (image.height > 40 && name !== 'stall') tall.push(image);
+      if (name === 'campfire') addFire(scene, baseX, baseY - 9, depth + 0.0001, at(ground, tile.x, tile.y) >= T.caveFloor && at(ground, tile.x, tile.y) <= T.rock ? 1 : 0.35); // weaker in daylight
+    });
+  }
+  addFringe(scene, ground, at, x, y);
+  scene.time.addEvent({
+    delay: WATER_MS, loop: true,
+    callback: () => ground.forEachTile((tile) => {
+      if (WATER.has(tile.index)) tile.index = tile.index === T.water ? T.water2 : tile.index === T.water2 ? T.water3 : T.water;
+    }),
+  });
+
+  return {
+    update(player) {
+      for (const image of tall) {
+        const behind = player.y < image.y - 4 && player.y > image.y - image.height + 14 && Math.abs(player.x - image.x) < image.width / 2 - 4;
+        image.alpha += ((behind ? 0.45 : 1) - image.alpha) * 0.2;
+      }
+    },
+  };
+}
+
+/** Grass grows over the edges of paths and shores. */
+function addFringe(scene: Phaser.Scene, ground: Layer, at: (l: Layer, x: number, y: number) => number, x: number, y: number) {
+  const fringe = scene.add.blitter(x, y, 'fringe').setDepth(0.5);
+  ground.forEachTile((tile) => {
+    const wet = WATER.has(tile.index);
+    if (!wet && !SOFT.has(tile.index)) return;
+    const row = (dx: number, dy: number) => {
+      const next = at(ground, tile.x + dx, tile.y + dy);
+      if (GRASS.has(next)) return wet ? 2 : 0;
+      if (FOREST.has(next)) return wet ? 3 : 1;
+      return wet && next === T.sand ? 4 : -1;
+    };
+    const place = (r: number, column: number) => fringe.create(tile.x * 16, tile.y * 16, r * FRINGE_COLUMNS + column);
+    const sides = SIDES.map(([dx, dy]) => row(dx, dy));
+    sides.forEach((r, i) => { if (r >= 0) place(r, i); });
+    CORNERS.forEach(([dx, dy], i) => {
+      const r = row(dx, dy);
+      if (r >= 0 && sides[dy < 0 ? 0 : 2] < 0 && sides[dx > 0 ? 1 : 3] < 0) place(r, 4 + i);
+    });
+  });
+}

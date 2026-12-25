@@ -1,8 +1,10 @@
 import * as Phaser from 'phaser';
 import { audio } from '../systems/audio';
 import { GameState } from '../systems/GameState';
+import { addAir } from '../systems/effects';
 import { InputController } from '../systems/InputController';
 import { load, session } from '../systems/SaveManager';
+import { addScenery } from '../systems/scenery';
 import { addPanel, addText } from '../ui/text';
 
 export class MainMenuScene extends Phaser.Scene {
@@ -35,15 +37,16 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     this.drawBackground();
-    this.add.rectangle(0, 0, 480, 270, 0x14141f, 0.45).setOrigin(0);
-    addText(this, 240, 58, 'Filipino Folklore', '#f9dc5c', 24).setOrigin(0.5).setStroke('#2a1d2b', 6);
-    addText(this, 240, 88, 'SURVIVAL RPG', '#ffffff', 16).setOrigin(0.5).setStroke('#2a1d2b', 6);
-    addText(this, 240, 110, '(working title)', '#c9d3ea').setOrigin(0.5);
+    this.add.rectangle(0, 0, 480, 270, 0x14141f, 0.35).setOrigin(0).setDepth(40);
+    addAir(this, 'village');
+    addText(this, 240, 58, 'Filipino Folklore', '#f9dc5c', 24).setDepth(50).setOrigin(0.5).setStroke('#2a1d2b', 6);
+    addText(this, 240, 88, 'SURVIVAL RPG', '#ffffff', 16).setDepth(50).setOrigin(0.5).setStroke('#2a1d2b', 6);
+    addText(this, 240, 110, '(working title)', '#c9d3ea').setDepth(50).setOrigin(0.5);
 
-    addPanel(this, 120, 136, 240, 24 + this.options.length * 18);
-    this.rows = this.options.map((_, i) => addText(this, 136, 150 + i * 18, ''));
-    addText(this, 240, 228, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setOrigin(0.5);
-    addText(this, 240, 246, 'Dodge: Shift    Bag: B    Sound on/off: M', '#c9d3ea').setOrigin(0.5);
+    addPanel(this, 120, 136, 240, 24 + this.options.length * 18).setDepth(49);
+    this.rows = this.options.map((_, i) => addText(this, 136, 150 + i * 18, '').setDepth(50));
+    addText(this, 240, 228, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setDepth(50).setOrigin(0.5);
+    addText(this, 240, 246, 'Dodge: Shift    Bag: B    Sound on/off: M', '#c9d3ea').setDepth(50).setOrigin(0.5);
   }
 
   update() {
@@ -59,8 +62,9 @@ export class MainMenuScene extends Phaser.Scene {
   private drawBackground() {
     const map = this.make.tilemap({ key: 'village' });
     const tiles = map.addTilesetImage('placeholder', 'tiles')!;
-    for (const name of ['ground', 'solid', 'above']) map.createLayer(name, tiles);
-    // Show the huts and the sea behind the title.
-    for (const layer of this.children.list as Phaser.Tilemaps.TilemapLayer[]) layer.setPosition(-40, -120);
+    // Move the map, so the huts and the sea are behind the title.
+    const [x, y] = [-40, -100];
+    const [ground, solid, above] = ['ground', 'solid', 'above'].map((name) => map.createLayer(name, tiles, x, y) as Phaser.Tilemaps.TilemapLayer);
+    addScenery(this, ground, solid, above, x, y);
   }
 }

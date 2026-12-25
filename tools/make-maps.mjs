@@ -29,10 +29,10 @@ class MapBuilder {
       this.fill('above', x - 1 + i, y - 1, 1, 1, `palm${n + 3}`);
     });
   }
-  /** A bahay kubo. The top roof row is drawn over the player, so you can walk behind it. */
+  /** A bahay kubo, 8 tiles wide with the door on the 4th tile. The game draws one large picture over it. */
   hut(x, y, w, doorX) {
     for (let j = 0; j < 3; j++) {
-      const layer = j ? 'solid' : 'above';
+      const layer = 'solid';
       this.fill(layer, x, y + j, w, 1, 'roof');
       this.fill(layer, x, y + j, 1, 1, 'roofL');
       this.fill(layer, x + w - 1, y + j, 1, 1, 'roofR');
@@ -51,6 +51,7 @@ class MapBuilder {
     });
   }
   save(name) {
+    this.ground = this.ground.map((id, i) => (id === T.path && (i * 37) % 5 === 0 ? T.path2 : id));
     const path = new URL(`../public/assets/maps/${name}.tmj`, import.meta.url);
     if (existsSync(path) && !force) return console.log(`Kept ${name}`);
     const { w, h } = this;
@@ -75,6 +76,7 @@ class MapBuilder {
 {
   const m = new MapBuilder(48, 36, 'grass');
   for (let i = 0; i < 48 * 36; i++) if ((i * 7919) % 19 === 0) m.ground[i] = T.flowers;
+  for (let i = 0; i < 48 * 36; i++) if (m.ground[i] === T.grass && (i * 31) % 7 < 2) m.ground[i] = T.grass2;
   // Sea and dock on the west side.
   m.fill('ground', 0, 0, 5, 36, 'water');
   m.fill('ground', 5, 0, 2, 36, 'sand');
@@ -89,7 +91,7 @@ class MapBuilder {
   // Homes.
   m.hut(10, 10, 8, 13);
   m.hut(35, 12, 8, 38);
-  m.hut(20, 7, 7, 23);
+  m.hut(20, 7, 8, 23);
   m.fill('ground', 23, 11, 1, 6, 'path');
   // Market stall: the seller stands behind the counter.
   m.fill('solid', 29, 12, 5, 2, 'roof');
@@ -130,6 +132,7 @@ class MapBuilder {
   const m = new MapBuilder(56, 40, 'forest');
   const roads = [[0, 20, 19, 2], [17, 8, 2, 13], [17, 8, 20, 2], [35, 8, 2, 19], [35, 25, 14, 2], [47, 6, 2, 20]];
   for (let i = 0; i < 56 * 40; i++) if ((i * 7919) % 11 === 0) m.ground[i] = T.tallGrass;
+  for (let i = 0; i < 56 * 40; i++) if (m.ground[i] === T.forest) { if ((i * 31) % 7 < 2) m.ground[i] = T.forest2; else if ((i * 17) % 29 === 0) m.ground[i] = T.forestFlowers; }
   for (const [x, y, w, h] of [[4, 25, 8, 4], [21, 14, 4, 8], [39, 29, 9, 5], [5, 7, 7, 5]]) m.fill('ground', x, y, w, h, 'tallGrass');
   m.fill('ground', 26, 0, 3, 40, 'water');
   for (const [x, y, w, h] of roads) m.fill('ground', x, y, w, h, 'path');
@@ -185,7 +188,7 @@ class MapBuilder {
 // ---- Dungeon: five rooms, each about one screen ----
 function room(openings) {
   const m = new MapBuilder(30, 17, 'caveFloor');
-  for (let i = 0; i < 30 * 17; i++) if ((i * 7919) % 17 === 0) m.ground[i] = T.rubble;
+  for (let i = 0; i < 30 * 17; i++) if ((i * 7919) % 17 === 0) m.ground[i] = T.rubble; else if ((i * 31) % 9 === 0) m.ground[i] = T.cave2;
   m.fill('solid', 0, 0, 30, 1, 'caveTop'); m.fill('solid', 0, 1, 30, 1, 'caveWall');
   m.fill('solid', 0, 16, 30, 1, 'caveTop');
   m.fill('solid', 0, 0, 1, 17, 'caveTop'); m.fill('solid', 29, 0, 1, 17, 'caveTop');

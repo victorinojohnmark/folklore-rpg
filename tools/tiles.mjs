@@ -1,6 +1,6 @@
 // Tile numbers shared by the art script and the map script.
 export const COLS = 8;
-export const ROWS = 6;
+export const ROWS = 7;
 const names = [
   'grass', 'flowers', 'path', 'water', 'trunk', 'leaves', 'fence', 'wall',
   'roof', 'rice', 'bridge', 'door', 'counter', 'awning', 'well', 'sand',
@@ -8,10 +8,12 @@ const names = [
   'palm1', 'palm2', 'palm3', 'roofL', 'roofR', 'boatL', 'boatR', 'campfire',
   'palm4', 'palm5', 'palm6', 'goods', 'forest', 'tallGrass', 'bamboo', 'bambooTop',
   'caveFloor', 'caveWall', 'caveTop', 'caveDoor', 'crystal', 'mural', 'rubble', 'rock',
+  'water2', 'water3', 'grass2', 'path2', 'forest2', 'cave2', 'forestFlowers', 'riceEdge',
 ];
 export const T = Object.fromEntries(names.map((name, i) => [name, i + 1]));
 export const SOLID = [
   'water', 'trunk', 'fence', 'wall', 'roof', 'door', 'counter', 'awning', 'well', 'palmTrunk',
   'window', 'mound', 'sign', 'pot', 'bush', 'banana', 'roofL', 'roofR', 'boatL', 'boatR',
   'campfire', 'goods', 'bamboo', 'caveWall', 'caveTop', 'crystal', 'mural', 'rock',
+  'water2', 'water3',
 ].map((name) => T[name]);

@@ -10,11 +10,14 @@ const FRAMES_PER_ROW = 3; // stand, step, step
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: Facing = 'down';
+  private readonly shadow: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player', 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
+
+    this.shadow = scene.add.image(x, y, 'shadow').setDepth(9);
 
     // Only the feet collide, so the head can overlap walls behind the player.
     (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(7, 23);
@@ -33,6 +36,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         repeat: -1,
       });
     });
+  }
+
+  preUpdate(time: number, delta: number) {
+    super.preUpdate(time, delta);
+    this.shadow.setPosition(this.x, this.y + FEET + 4);
   }
 
   /** Where the feet touch the ground. The sprite itself is drawn above this point. */

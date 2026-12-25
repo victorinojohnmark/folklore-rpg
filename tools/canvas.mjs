@@ -12,7 +12,8 @@ export function canvas(w, h) {
   return {
     /** Drawing tools limited to one cell of the sheet, so frames never overlap. */
     cell(cx, cy, cw, ch) {
-      const dot = (x, y, c) => {
+      const dot = (px, py, c) => {
+        const x = Math.round(px), y = Math.round(py);
         if (x >= 0 && y >= 0 && x < cw && y < ch) set(cx + x, cy + y, c);
       };
       const rect = (x, y, rw, rh, c) => {
@@ -28,6 +29,36 @@ export function canvas(w, h) {
         for (let k = 0; k <= n; k++)
           rect(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), size, size, c);
       };
+      const get = (x, y) => (x >= 0 && y >= 0 && x < cw && y < ch && filled(cx + x, cy + y)
+        ? px.readUInt32BE(((cy + y) * w + cx + x) * 4) >>> 8 : null);
+      const tone = (rgb, k) => [16, 8, 0]
+        .map((s) => Math.max(0, Math.min(255, Math.round(((rgb >> s) & 255) * k))).toString(16).padStart(2, '0')).join('');
+      /** Lights the top-left edges and darkens the bottom-right ones. */
+      const shade = (light = 1.18, dark = 0.76) => {
+        const edits = [];
+        for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+          const rgb = get(i, j);
+          if (rgb === null) continue;
+          if (get(i, j + 1) === null || get(i + 1, j) === null) edits.push([i, j, tone(rgb, dark)]);
+          else if (get(i, j - 1) === null || get(i - 1, j) === null) edits.push([i, j, tone(rgb, light)]);
+        }
+        for (const [i, j, c] of edits) dot(i, j, c);
+      };
+      /** A round clump of leaves. Colors go from dark to light. */
+      const leaves = (x, y, rx, ry, colors, rand, size = 3) => {
+        oval(x, y, rx, ry, colors[0]);
+        const count = Math.round((rx * ry) / (size * 1.1));
+        const spots = Array.from({ length: count }, () => {
+          const a = rand() * Math.PI * 2, d = Math.sqrt(rand());
+          return [x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d];
+        }).sort((a, b) => b[1] - a[1]);
+        for (const [sx, sy] of spots) {
+          const lit = 0.5 - (sy - y) / ry / 2 - (sx - x) / rx / 5 + (rand() - 0.5) * 0.35;
+          const level = Math.max(1, Math.min(colors.length - 1, Math.floor(lit * colors.length)));
+          oval(sx, sy + 1, size, size * 0.7, colors[level - 1]);
+          oval(sx, sy, size * 0.8, size * 0.55, colors[level]);
+        }
+      };
       const outline = (c) => {
         const edge = [];
         for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
@@ -38,7 +69,7 @@ export function canvas(w, h) {
         }
         for (const [i, j] of edge) dot(i, j, c);
       };
-      return { dot, rect, oval, line, outline };
+      return { dot, rect, oval, line, outline, shade, leaves };
     },
     save(path) {
       const raw = Buffer.alloc((w * 4 + 1) * h);
@@ -59,5 +90,14 @@ export function canvas(w, h) {
         chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0)),
       ]));
     },
+  };
+}
+
+/** Random numbers that are the same every run, so the art does not change by itself. */
+export function seeded(seed) {
+  let n = seed;
+  return () => {
+    n = (n * 1664525 + 1013904223) >>> 0;
+    return n / 4294967296;
   };
 }

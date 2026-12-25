@@ -11,12 +11,14 @@ import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { addToBag, BAG_SLOTS, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
+import { addAir, addDarkness, addFire } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { equip, hitsLeft, useWorkbench } from '../systems/gear';
 import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import type { Direction } from '../systems/movement';
 import { session } from '../systems/SaveManager';
+import { addScenery, type Scenery } from '../systems/scenery';
 import { TorchPuzzle } from '../systems/TorchPuzzle';
 import { addText } from '../ui/text';
 import type { BattleResult } from './BattleScene';
@@ -58,6 +60,8 @@ export class ExplorationScene extends Phaser.Scene {
   private readonly encounters = new EncounterTracker();
   /** True while the scene is changing: no walking, saving or using things. */
   private leaving = false;
+  private scenery!: Scenery;
+  private darkness: Phaser.GameObjects.Image | null = null;
 
   constructor() {
     super('Exploration');
@@ -85,13 +89,16 @@ export class ExplorationScene extends Phaser.Scene {
     const tiles = map.addTilesetImage('placeholder', 'tiles');
     if (!tiles) throw new Error(`Map "${area}" has no "placeholder" tileset`);
     const layer = (name: string, depth: number) => {
-      const result = map.createLayer(name, tiles);
+      const result = map.createLayer(name, tiles) as Phaser.Tilemaps.TilemapLayer | null;
       if (!result) throw new Error(`Map "${area}" has no "${name}" layer`);
       return result.setDepth(depth);
     };
     const ground = layer('ground', 0);
     const solid = layer('solid', 1);
-    layer('above', 20); // treetops and roofs, drawn over the player
+    const above = layer('above', 20); // drawn over the player
+    this.scenery = addScenery(this, ground, solid, above);
+    addAir(this, AREAS[area].mood);
+    this.darkness = AREAS[area].dungeon ? addDarkness(this) : null;
 
     const objects = map.getObjectLayer('things')?.objects ?? [];
     const pointAt = (name: string) => {
@@ -140,6 +147,8 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   update() {
+    this.scenery.update(this.player.feet);
+    this.darkness?.setPosition(Math.round(this.player.x), Math.round(this.player.y));
     if (this.leaving) return this.player.move({ x: 0, y: 0 });
     const action = this.controls.actionPressed();
     if (this.ui.talking) {
@@ -257,7 +266,9 @@ export class ExplorationScene extends Phaser.Scene {
   private addPlant(item: ItemId, x: number, y: number) {
     const id = `${session.state.data.area}:${x},${y}`;
     if (session.state.data.picked.includes(id)) return;
-    const plant = this.add.image(x, y, 'items', ITEMS[item].icon).setDepth(5);
+    const plant = this.add.image(x, y, 'items', ITEMS[item].icon).setDepth(19); // in front of trees, so it is never hidden
+    // A pale spot on the ground makes plants easy to notice.
+    this.add.image(x, y + 2, 'glow').setDepth(18).setName(id).setScale(0.24).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.8);
     this.tweens.add({ targets: plant, y: y - 2, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const usable: Usable = {
       x, y,
@@ -269,6 +280,7 @@ export class ExplorationScene extends Phaser.Scene {
         Phaser.Utils.Array.Remove(this.usables, usable);
         this.tweens.killTweensOf(plant);
         plant.destroy();
+        this.children.getByName(id)?.destroy();
         audio.sfx.pick();
         this.floatText(`+1 ${ITEMS[item].name}`);
         if (!session.state.has('learned-gathering')) {
@@ -473,7 +485,8 @@ export class ExplorationScene extends Phaser.Scene {
     const solved = session.state.has('torches-lit');
     const torch = this.addSolid(x, y, solved ? 3 : 2);
     this.torches.set(name, torch);
-    addText(this, x, y - 16, TORCHES[name].mark, '#c9b8e6').setOrigin(0.5).setDepth(5);
+    if (solved) addFire(this, x, y - 6, 11);
+    addText(this, x, y - 16, TORCHES[name].mark, '#c9b8e6').setOrigin(0.5).setDepth(29);
     if (solved) return;
     this.usables.push({ x, y, use: () => this.lightTorch(name) });
   }
@@ -491,6 +504,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (result === 'solved') {
       session.state.set('torches-lit');
       audio.sfx.gate();
+      this.torches.forEach((lit) => addFire(this, lit.x, lit.y - 6, 11));
       this.ui.say('Torch', [TORCH_TEXT.solved]);
     }
   }

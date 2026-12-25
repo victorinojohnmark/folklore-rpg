@@ -1,4 +1,7 @@
-// Draws all placeholder art. Run with: npm run placeholders
+// Draws all the art. Run with: npm run art
+import { mkdirSync } from 'node:fs';
+import { drawProps } from './art-props.mjs';
+import { drawFringe, drawGround } from './art-tiles.mjs';
 import { canvas } from './canvas.mjs';
 import { COLS, ROWS, T } from './tiles.mjs';
 
@@ -124,11 +127,17 @@ tile('rock', (r, c) => { c.oval(7.5, 9, 7, 6, '3a3054'); c.oval(6.5, 7.5, 5, 4, 
     c.oval(21 - ox, 20 - oy, 3, 3, '6b4426'); c.oval(27 - ox, 20 - oy, 3, 3, '6b4426');
   }));
 }
+drawGround(tile);
 sheet.save(out('tiles/placeholder.png'));
+drawFringe(out('tiles/fringe.png'));
+mkdirSync(out('sprites/props'), { recursive: true });
+drawProps((name) => out(`sprites/props/${name}.png`));
 
 // ---- People (3 frames x 4 directions, 24x32) ----
 const EYES = '2b2336', SHOE = '5a3a24';
 function person(file, { hair, skin = 'f0b98a', shirt, scarf, pants, hat, bun }) {
+  const mix = (hex, k) => [0, 2, 4].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k + (k > 1 ? 14 : 0)))).toString(16).padStart(2, '0')).join('');
+  const hairLight = mix(hair, 1.45), shirtDark = mix(shirt, 0.78), scarfDark = scarf && mix(scarf, 0.7);
   const img = canvas(72, 128);
   ['down', 'left', 'right', 'up'].forEach((dir, row) => {
     for (let f = 0; f < 3; f++) {
@@ -140,15 +149,23 @@ function person(file, { hair, skin = 'f0b98a', shirt, scarf, pants, hat, bun }) 
       b(7, 17, 10, 7, shirt); b(7, 23, 10, 1, SHOE);
       b(5, 18, 2, 5, skin); b(17, 18, 2, 5, skin); b(5, 18, 2, 2, shirt); b(17, 18, 2, 2, shirt);
       b(4, 4, 16, 11, hair); b(6, 2, 12, 14, hair);
-      if (bun) b(9, 1, 6, 3, hair);
+      if (bun) { b(9, 0, 6, 3, hair); b(10, 0, 3, 1, hairLight); }
+      if (!bun && !hat) { b(5, 3, 2, 2, hair); b(9, 1, 3, 2, hair); b(15, 2, 4, 2, hair); b(3, 8, 1, 4, hair); b(20, 8, 1, 4, hair); }
+      const cheek = 'e58f78', skinDark = 'd6946a';
       if (dir === 'down') {
-        b(6, 9, 12, 7, skin); b(8, 11, 2, 3, EYES); b(14, 11, 2, 3, EYES); b(9, 8, 3, 2, hair); b(14, 8, 2, 2, hair);
-        b(8, 11, 1, 1, 'ffffff'); b(14, 11, 1, 1, 'ffffff');
+        b(6, 8, 12, 8, skin); b(6, 15, 12, 1, skinDark);
+        for (const x of [8, 14]) { b(x, 10, 2, 4, EYES); b(x, 10, 1, 2, 'ffffff'); }
+        b(6, 13, 2, 1, cheek); b(16, 13, 2, 1, cheek); b(11, 14, 2, 1, skinDark);
+        b(6, 7, 3, 3, hair); b(9, 7, 4, 2, hair); b(13, 7, 2, 1, hair); b(15, 7, 3, 3, hair); // fringe
       }
-      if (dir === 'left') { b(5, 9, 8, 7, skin); b(7, 11, 2, 3, EYES); }
-      if (dir === 'right') { b(11, 9, 8, 7, skin); b(15, 11, 2, 3, EYES); }
-      if (scarf) { b(7, 16, 10, 2, scarf); if (dir === 'down') b(11, 18, 3, 2, scarf); }
-      if (hat) { b(1, 6, 22, 2, 'b98645'); b(4, 4, 16, 2, 'dfb46c'); b(7, 2, 10, 2, 'dfb46c'); b(10, 1, 4, 1, 'dfb46c'); }
+      if (dir === 'left') { b(5, 8, 9, 8, skin); b(5, 15, 9, 1, skinDark); b(7, 10, 2, 4, EYES); b(7, 10, 1, 2, 'ffffff'); b(6, 13, 1, 1, cheek); b(5, 7, 8, 2, hair); b(11, 8, 3, 3, hair); }
+      if (dir === 'right') { b(10, 8, 9, 8, skin); b(10, 15, 9, 1, skinDark); b(15, 10, 2, 4, EYES); b(16, 10, 1, 2, 'ffffff'); b(17, 13, 1, 1, cheek); b(11, 7, 8, 2, hair); b(10, 8, 3, 3, hair); }
+      b(8, 3, 5, 1, hairLight); b(6, 4, 3, 1, hairLight); b(7, 5, 1, 1, hairLight);
+      if (dir === 'up') { b(8, 8, 1, 4, hairLight); b(14, 9, 1, 4, hairLight); }
+      if (dir === 'down' || dir === 'up') { b(7, 21, 1, 2, shirtDark); b(16, 18, 1, 5, shirtDark); b(9, 22, 6, 1, shirtDark); }
+      b(7, 23, 10, 1, SHOE); if (dir === 'down') b(11, 23, 2, 1, 'f2b63d');
+      if (scarf) { b(7, 16, 10, 2, scarf); b(7, 17, 10, 1, scarfDark); if (dir === 'down') { b(11, 18, 3, 3, scarf); b(13, 19, 1, 2, scarfDark); } if (dir === 'up') b(9, 18, 2, 3, scarfDark); }
+      if (hat) { b(1, 6, 22, 2, '9a6c34'); b(2, 6, 20, 1, 'c4924e'); b(4, 4, 16, 2, 'dfb46c'); b(7, 2, 10, 2, 'e8c486'); b(10, 1, 4, 1, 'f7dca0'); b(6, 5, 12, 1, 'b98645'); }
       c.outline('2a1d2b');
     }
   });
@@ -189,7 +206,7 @@ things.save(out('sprites/things.png'));
 
 // ---- Items (16x16 frames in one row, same order as src/data/items.ts) ----
 const items = canvas(16 * 13, 16);
-const item = (i, draw) => { const c = items.cell(i * 16, 0, 16, 16); draw(c.rect, c); c.outline('2a1d2b'); };
+const item = (i, draw) => { const c = items.cell(i * 16, 0, 16, 16); draw(c.rect, c); c.shade(); c.outline('2a1d2b'); };
 const bowl = (r, c, soup) => { c.oval(7.5, 9, 6.5, 5, 'a8502f'); c.oval(7.5, 7, 6.5, 3, 'cf7245'); c.oval(7.5, 7, 5, 2, soup); r(5, 13, 6, 1, '7d3820'); };
 item(0, (r, c) => { c.line(3, 11, 10, 3, 3, '7fae3f'); c.line(3, 11, 10, 3, 1, 'b4d466'); r(6, 8, 3, 1, '4f7a2c'); });
 item(1, (r, c) => { c.oval(7.5, 8, 6, 6, '6b4426'); c.oval(6, 6, 3, 3, '8f6036'); r(8, 5, 1, 1, '2a1d2b'); r(11, 5, 1, 1, '2a1d2b'); r(9, 8, 1, 1, '2a1d2b'); });
@@ -224,6 +241,7 @@ function creature(file, size, draw) {
   for (let f = 0; f < 4; f++) {
     const c = img.cell(f * size, 0, size, size);
     draw(c, f);
+    c.shade(1.25, 0.72);
     c.outline('1a1020');
   }
   img.save(out(`sprites/${file}.png`));

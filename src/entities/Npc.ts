@@ -9,6 +9,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     (this.body as Phaser.Physics.Arcade.StaticBody).setSize(12, 8).setOffset(6, 23);
+    scene.add.image(x, y + 4, 'shadow').setDepth(9);
     this.setDepth(10 + y * 0.001);
   }
 
