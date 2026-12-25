@@ -113,6 +113,7 @@ class MapBuilder {
   for (const [x, y] of [[9, 23], [17, 23], [30, 23], [36, 23], [21, 14], [25, 6], [25, 27]]) fix('lamps', 'road-lamp', x + 0.5, y + 1, [x, y, 1, 1]);
   fix('garden', 'garden-bed', 34.5, 5.6);
   for (const [item, x] of [['herbs', 32.8], ['tamarind', 34.5], ['herbs', 36.2]]) m.add('crop', item, x, 4.6);
+  m.add('find', 'tsinelas', 31.2, 4.6); // the dog brings it here: src/data/promises.ts
   fix('kalesa', 'kalesa', 40.9, 25.1, [39, 24, 4, 1]); m.add('look', 'kalesa', 41, 24.5); m.add('point', 'kalesa', 41, 23.4);
   fix('fiesta', 'banderitas', 23.5, 25, [20, 24, 1, 1], [26, 24, 1, 1]);
   m.add('look', 'village-board', 26, 17.5);

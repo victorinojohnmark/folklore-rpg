@@ -213,3 +213,11 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - Lamps keep night monsters out of the village. The garden gives enough for one sinigang after each trip.
 - The kalesa is the fast travel. It only goes to places the story already took the player to, so exploring still comes first. The way home is a whistle at a campfire outside, never from inside a dungeon. A ride to the forest starts a new trip, so the forest changes as usual.
 - On the map, objects of type `repair` have two pictures: `name-old` before and `name` after.
+
+## Promises: side quests for the same morning (2026-12-26)
+
+- A promise is a small trouble that the player can solve because they know how the morning goes. All steps and texts are in `src/data/promises.ts`: who, which hours, what it needs, and the reward.
+- Nothing can be missed. When the hour is wrong, the next morning is the same. Steps stay done when the moon turns back.
+- The story always comes first: a villager with story news says that before a promise.
+- A yellow "!" shows who needs the player right now. The Promises page in the pause menu and the bag says what to do next.
+- "Hold the mutya" at home repeats the morning by choice, after the first fall. It does the same as falling, so nobody has to lose a fight for a promise.

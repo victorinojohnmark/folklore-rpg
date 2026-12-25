@@ -30,6 +30,7 @@ import { greeting, nowKnows, turnBack } from '../systems/memory';
 import { CHAPTERS, TURNED_BACK } from '../data/story';
 import { ALL_FIXED, REPAIRS, type RepairId } from '../data/repairs';
 import { isFixed, repair, ridesFor } from '../systems/repairs';
+import { finish, promisesMade, turnFor } from '../systems/promises';
 import { touch } from '../systems/touch';
 import { readMoonPuzzle, type MoonPuzzle } from '../systems/MoonPuzzle';
 import { session } from '../systems/SaveManager';
@@ -105,6 +106,11 @@ export class ExplorationScene extends Phaser.Scene {
   private lantern: Phaser.GameObjects.Image | null = null;
   private darkness: Phaser.GameObjects.Image | null = null;
   /** Places in the wild land, by name. */
+  /** Villagers with a mark over their head while they need the player for a promise. */
+  private marks: { who: string; mark: Phaser.GameObjects.Text }[] = [];
+  /** The dog with the tsinelas. It is only there in the morning. */
+  private thief: { usable: Usable; dog: Phaser.GameObjects.Sprite } | null = null;
+  private dogs: Phaser.GameObjects.Sprite[] = [];
   /** Lights of the repaired road lamps. */
   private roadLights: Phaser.GameObjects.Image[] = [];
   private landmarks = new Map<string, Direction>();
@@ -153,6 +159,9 @@ export class ExplorationScene extends Phaser.Scene {
     this.puzzle = new TorchPuzzle(Object.keys(TORCHES).sort((a, b) => TORCHES[a].order - TORCHES[b].order));
     this.leaving = false;
     this.roadLights = [];
+    this.marks = [];
+    this.dogs = [];
+    this.thief = null;
     this.landmarks.clear();
     this.regions = [];
     this.zone = area;
@@ -247,7 +256,8 @@ export class ExplorationScene extends Phaser.Scene {
       this.warnAboutWeapon(at);
       if (state.has('won-bakunawa') && !state.has('the-end')) this.talk(AFTER_BATTLE.bakunawa); // the game was closed before the ending
     }
-    for (const { x, y } of AREAS[area].dogs ?? []) this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog');
+    for (const { x, y } of AREAS[area].dogs ?? []) this.dogs.push(this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog'));
+    this.showPromises();
     if (area === 'cave-entrance') state.set('found-cave');
     this.saveNow();
     this.time.addEvent({ delay: SAVE_EVERY_MS, loop: true, callback: () => this.saveNow() });
@@ -325,6 +335,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.sky?.set(dark, timeless ? (night ? 0.9 : 0.45) : undefined);
     this.scenery.setNight(dark);
     for (const light of this.roadLights) light.setAlpha(dark);
+    this.showPromises();
     this.lantern?.setAlpha(dark * 0.5);
   }
 
@@ -359,6 +370,7 @@ export class ExplorationScene extends Phaser.Scene {
       if (away && session.state.has(away[0]) && !session.state.has(away[1])) return;
       const npc = new Npc(this, x, y, look);
       this.physics.add.collider(this.player, npc);
+      this.marks.push({ who: name, mark: addText(this, x, y - (name === 'totoy' ? 38 : 46), '!', '#16213a').setOrigin(0.5, 1).setDepth(27).setPadding(3, 3, 2, 2).setBackgroundColor('#f9dc5c').setVisible(false) });
       this.usables.push({
         x, y,
         use: () => {
@@ -372,6 +384,9 @@ export class ExplorationScene extends Phaser.Scene {
       this.addPlant(name as ItemId, x, y);
     } else if (type === 'crop') {
       if (isFixed(session.state, 'garden')) this.addPlant(name as ItemId, x, y);
+    } else if (type === 'find') {
+      const dog = this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog').setVisible(false);
+      this.thief = { dog, usable: { x, y, use: () => this.takeTsinelas() } };
     } else if (type === 'repair') {
       this.addRepair(prop<RepairId>('repair')!, name, x, y);
     } else if (type === 'fight') {
@@ -414,18 +429,24 @@ export class ExplorationScene extends Phaser.Scene {
     const first = villager ? greeting(session.state, villager, speaker) : [];
     const usual = session.state.pick(speaker.talks);
     const news = usual.sets && !session.state.has(usual.sets); // the story does not wait until morning
-    const talk = speaker.night && !news && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
+    const turn = villager && !news ? turnFor(session.state, villager) : null;
+    const talk = turn ? { pages: turn.step.pages } as typeof usual : speaker.night && !news && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
     this.ui.say(speaker.name, [...first, ...talk.pages, ...extraPages].map((page) => this.fillDirections(page)), {
       portrait: portrait ?? speaker.portrait,
       onDone: () => {
         if (villager) nowKnows(session.state, villager, speaker);
+        if (turn && finish(session.state, turn)) {
+          (turn.step.hint ? audio.sfx.pick : audio.sfx.find)();
+          this.floatText(turn.step.hint ? 'New promise note' : 'Promise kept!');
+          this.showPromises();
+        }
         if (talk.sets === 'quest-done' || talk.sets === AMULET) audio.sfx.find();
         if (talk.sets) {
           session.state.set(talk.sets);
           this.openGates(); // some roads open because of a talk
         }
         this.saveNow();
-        if (speaker.shop) this.openShop(speaker.shop);
+        if (speaker.shop && !turn) this.openShop(speaker.shop);
         if (talk.choices) this.choose(speaker.name, talk.choices);
         if (talk.goes) this.goTo(talk.goes.to, talk.goes.at);
         if (talk.ending) this.end();
@@ -664,9 +685,15 @@ export class ExplorationScene extends Phaser.Scene {
     this.ui.openMenu('Your story', () => CHAPTERS.slice(0, now + 1).map(({ title, about }, i) => ({ label: `${i + 1}. ${title}`, about, run: () => {} })).reverse());
   }
 
+  private openPromises() {
+    const made = promisesMade(session.state).sort((a, b) => Number(a.kept) - Number(b.kept));
+    this.ui.openMenu('Promises', () => made.map(({ name, kept, hint }) => ({ label: `${name}${kept ? ': kept' : ''}`, about: kept ? 'You kept this promise.' : hint, run: () => {} })));
+  }
+
   private openPause() {
     this.ui.openPause([
       { label: 'Your story', about: 'Read the chapters so far.', run: () => this.openJournal() },
+      ...(promisesMade(session.state).length ? [{ label: 'Promises', about: 'Small things you said you would do for people.', run: () => this.openPromises() }] : []),
       { label: 'Save and quit', about: 'Back to the title. You continue from here.', run: () => this.quit() },
     ]);
   }
@@ -704,6 +731,7 @@ export class ExplorationScene extends Phaser.Scene {
       })),
       ...(data.charms.length ? [{ label: 'Charms', icon: CHARMS[data.charm ?? data.charms[0]].icon, about: data.charm ? `You wear: ${CHARMS[data.charm].name}.` : 'You wear none.', run: () => this.openCharms() }] : []),
       { label: 'Journal', icon: 18, about: `Now: ${session.state.pick(GOALS).text || 'Enjoy the new morning.'}`, run: () => this.openJournal() },
+      ...(promisesMade(session.state).length ? [{ label: 'Promises', icon: 18, about: 'Small things you said you would do for people.', run: () => this.openPromises() }] : []),
     ], { grid: true });
   }
 
@@ -875,6 +903,7 @@ export class ExplorationScene extends Phaser.Scene {
           this.ui.say('Home', [moved ? `You stored ${moved} materials at home.` : 'You have no materials in your bag.']);
         },
       },
+      ...(session.state.data.loops && !session.state.has('the-end') ? [{ label: 'Hold the mutya', about: 'The moon turns back, and this morning starts again. You keep everything you have.', run: () => this.repeatMorning() }] : []),
     ]);
   }
 
@@ -1451,19 +1480,23 @@ export class ExplorationScene extends Phaser.Scene {
     });
   }
 
+  private startMorningAgain() {
+    const { state } = session;
+    state.heal();
+    state.data.time = MORNING;
+    state.data.world = null; // the forest forgets its shape too
+    if (!state.has('the-end')) turnBack(state);
+    state.data.area = 'village';
+    state.data.position = null;
+    session.save();
+    this.scene.restart({ at: 'home', fainted: true });
+  }
+
   private onBattleEnd(_systems: unknown, { id, outcome }: BattleResult) {
     this.controls.reset();
     this.encounters.reset();
     if (outcome === 'faint') {
-      session.state.heal();
-      session.state.data.time = MORNING;
-      session.state.data.world = null; // the forest forgets its shape too
-      if (!session.state.has('the-end')) turnBack(session.state);
-      session.state.data.area = 'village';
-      session.state.data.position = null;
-      session.save();
-      this.scene.restart({ at: 'home', fainted: true });
-      return;
+      return this.startMorningAgain();
     }
     this.leaving = false;
     this.cameras.main.fadeIn(250);
@@ -1487,6 +1520,41 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   // ---- The village: repairs and the kalesa ----
+
+  /** Marks who needs the player now, and shows the dog in the garden while it is there. */
+  private showPromises() {
+    const { state } = session;
+    for (const { who, mark } of this.marks) mark.setVisible(!!turnFor(state, who));
+    if (!this.thief) return;
+    const { dog, usable } = this.thief, here = !!turnFor(state, 'find');
+    for (const other of this.dogs) other.setVisible(!here); // there is only one dog
+    if (dog.visible === here) return;
+    dog.setVisible(here);
+    if (here) this.usables.push(usable);
+    else Phaser.Utils.Array.Remove(this.usables, usable);
+  }
+
+  private takeTsinelas() {
+    const turn = turnFor(session.state, 'find');
+    if (!turn) return;
+    this.ui.say('Dog', turn.step.pages, {
+      onDone: () => {
+        finish(session.state, turn);
+        audio.sfx.find();
+        this.floatText('New promise note');
+        this.showPromises();
+        this.saveNow();
+      },
+    });
+  }
+
+  /** The same as falling, but by choice. Nobody has to lose a fight to see the morning again. */
+  private repeatMorning() {
+    this.ui.closeMenu();
+    this.leaving = true;
+    this.cameras.main.fadeOut(500);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.startMorningAgain());
+  }
 
   private addRepair(id: RepairId, picture: string, x: number, y: number) {
     const done = isFixed(session.state, id), flat = id === 'garden';
