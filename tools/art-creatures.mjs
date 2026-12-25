@@ -101,6 +101,23 @@ export function drawCreatures(out) {
     c.rect(15, 21 + y, 17, f === TIRED ? 3 : 5, '4a1020'); for (let x = 16; x < 31; x += 3) { c.rect(x, 21 + y, 2, 2, WHITE); if (f !== TIRED) c.rect(x + 1, 25 + y, 1, 1, WHITE); }
   });
 
+  // Her lower half, left standing. The same cloth, waist and size as the upper half. Second frame: just hit.
+  const LEGS = ['a8644e', 'e2a07c', 'ffcfa8'], CLOTH = ['5e1226', 'a02438', 'd84a50'], HEM = 'f0c04a';
+  const legs = canvas(64, 40);
+  for (let f = 0; f < 2; f++) {
+    const c = legs.cell(f * 32, 0, 32, 40), r = c.rect, sway = f * 2;
+    for (const x of [10, 17]) { r(x, 30, 4, 7, LEGS[1]); r(x, 30, 1, 7, LEGS[2]); r(x + 3, 30, 1, 7, LEGS[0]); r(x - 1, 36, 6, 2, LEGS[1]); r(x - 1, 37, 6, 1, LEGS[0]); }
+    for (let y = 6; y < 32; y++) {
+      const k = (y - 6) / 26, w = Math.round(6 + Math.sin(Math.min(1, k * 1.5) * Math.PI * 0.5) * 3.5), x = 16 - w + Math.round(sway * (1 - k));
+      r(x, y, w * 2, 1, CLOTH[1]); r(x, y, 3, 1, CLOTH[2]); r(x + w * 2 - 5, y, 5, 1, CLOTH[0]); if (k > 0.2) r(x + w - 2, y, 1, 1, CLOTH[0]);
+    }
+    for (const y of [24, 29]) { r(7, y, 18, 1, HEM); for (let x = 8; x < 24; x += 3) r(x, y + 1, 1, 1, HEM); }
+    c.oval(15.5 + sway, 6, 6.5, 2.4, 'f07a68'); c.oval(15.5 + sway, 6, 5.2, 1.5, '2a0a16'); r(10 + sway, 9, 12, 1, HEM); // open waist, dark inside
+    if (f) for (const [x, y] of [[4, 4], [27, 3], [15, 1]]) r(x, y, 2, 2, HEM);
+    c.outline('1a1020');
+  }
+  legs.save(out('manananggal-legs'));
+
   // A ball of ghost fire with a worried face.
   creature('santelmo', 48, (c, f, step) => {
     const y = f === TIRED ? 5 : step, big = [0, 2, -1, -3][f];

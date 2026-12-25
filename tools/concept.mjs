@@ -1,7 +1,7 @@
 // Cuts characters and items out of docs/concept.png and prepares them for the game.
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { canvas } from './canvas.mjs';
+import { canvas, gap } from './canvas.mjs';
 
 /** Reads an 8-bit RGB PNG. Returns [r, g, b] for a pixel. */
 export function readPng(path) {
@@ -119,7 +119,7 @@ export function stamp(c, pic, x, bottom, bend = (px, py) => [px, py]) {
 
 // Villagers share the hero's body. Colors go from dark to light.
 export const VILLAGERS = {
-  'aling-rosa': { size: 76, hair: ['6d6a86', 'aba8c0', 'e6e4f2'], scarf: ['a3875a', 'e0cc98', 'fff3cf'], shirt: ['23503f', '3f7d62', '6cb08d'], skirt: ['432c57', '6a4785', '9470b2'], bun: true },
+  'aling-rosa': { size: 76, hair: ['85839c', 'c4c3d3', 'f4f3f8'], scarf: ['a3875a', 'e0cc98', 'fff3cf'], shirt: ['2f5a24', '56913a', '8cc45a'], skirt: ['432c57', '6a4785', '9470b2'], bun: true },
   'mang-tomas': { size: 82, hair: ['221612', '3d2a1c', '61432c'], skin: 0.84, scarf: ['a5a5b6', 'dedee8', 'ffffff'], shirt: ['4c6a2c', '7ba046', 'b0cd74'], pants: ['4b3421', '755637', '9c7a52'], hat: true },
   'aling-nena': { size: 78, hair: ['17101e', '33243a', '5e4465'], scarf: ['b5762a', 'f2b63d', 'ffe08a'], shirt: ['9c4218', 'e06c28', 'ffa65c'], skirt: ['651a28', '96293b', 'c2505e'], apron: true, band: true, tail: true },
   totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
@@ -175,12 +175,91 @@ export function dress(pic, look, view) {
   return trim(Array.from({ length: H }, (_, j) => Array.from({ length: W }, (_, i) => { const k = (j * W + i) * 4; return img.px[k + 3] ? [...img.px.subarray(k, k + 3)] : null; })));
 }
 
+/** Resizes without blur: each new pixel is the real color closest to the average. */
+export function fit(pic, k) {
+  const H = Math.round(pic.length * k), W = Math.round(pic[0].length * k);
+  return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
+    const found = []; let all = 0;
+    for (let j = Math.floor(y / k); j < (y + 1) / k; j++) for (let i = Math.floor(x / k); i < (x + 1) / k; i++) { all++; if (pic[j]?.[i]) found.push(pic[j][i]); }
+    if (found.length * 2 < all) return null;
+    const mean = [0, 1, 2].map((c) => found.reduce((n, p) => n + p[c], 0) / found.length);
+    // Dark lines matter most in pixel art, so they win when they fill enough of the space.
+    const ink = found.filter((p) => light(p) < 45);
+    if (ink.length * 2.6 >= found.length) return ink[0];
+    return found.reduce((a, b) => (gap(b, mean) < gap(a, mean) ? b : a));
+  }));
+}
+
+/** Lifts Aling Rosa's head off the dark blue dialogue box. */
+function rosaFace(get) {
+  const pic = Array.from({ length: 51 }, (_, y) => Array.from({ length: 47 }, (_, x) => get(501 + x, 697 + y)));
+  const blue = (p) => p && p[2] - p[0] > 12 && light(p) < 105, todo = [];
+  for (let y = 0; y < pic.length; y++) for (const x of [0, 1, 45, 46]) todo.push([x, y]);
+  for (let x = 0; x < 47; x++) todo.push([x, 0]);
+  const seen = new Set();
+  while (todo.length) {
+    const [x, y] = todo.pop(), p = pic[y]?.[x];
+    if (!p || seen.has(y * 99 + x) || !blue(p)) continue;
+    seen.add(y * 99 + x); pic[y][x] = null;
+    todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  keepBiggest(pic);
+  for (const x0 of [19, 34]) for (let y = 30; y < 37; y++) for (let x = x0; x < x0 + 4; x++) pic[y][x] = [30, 21, 34]; // clear eyes at a small size
+  return fit(trim(pic), 0.88);
+}
+
 export function drawFromConcept(out) {
   const get = readPng(new URL('../docs/concept.png', import.meta.url));
 
-  const lady = trim(cut(get, 344, 826, 58, 108, { size: 84, clean: 1 }));
+  // ---- Hero and villagers: 5 frames (stand, step, step, attack, stand) x 4 directions, 64x88 ----
+  const legs = { holes: 0.8 };
+  const front = trim(cut(get, 24, 624, 52, 88, legs)), right = trim(cut(get, 88, 624, 50, 88, legs)), back = trim(cut(get, 145, 624, 50, 88, legs));
+  for (const [name, look] of [['player', {}], ...Object.entries(VILLAGERS)]) {
+    const sheet = canvas(64 * 5, 88 * 4, { hd: true });
+    const [down, side, up] = [[front, 'front'], [right, 'side'], [back, 'back']].map(([pic, view]) => dress(pic, look, view));
+    if (name === 'aling-rosa') { // the concept shows her face, so it goes on her body
+      const face = rosaFace(get), neck = Math.round(down.length * 0.53), pad = Math.floor((down[0].length - face[0].length) / 2);
+      const wide = face.map((row) => Array.from({ length: down[0].length }, (_, x) => row[x - pad] ?? null));
+      down.splice(0, neck, ...wide);
+    }
+    [[down, 0], [mirror(side), -1], [side, 1], [up, 0]].forEach(([pic, way], row) => {
+      const knee = -Math.round(pic.length * 0.24);
+      for (let f = 0; f < 5; f++) {
+        const step = f === 1 ? 1 : f === 2 ? -1 : 0;
+        stamp(sheet.cell(f * 64, row * 88, 64, 88), pic, 32, 84, (x, y) => {
+          if (y < knee || look.skirt) return [x + (f === 3 ? Math.round(way * 3 * (-y / 80)) : 0), y + (step && y < knee ? 2 : 0)];
+          if (!step) return [x, y];
+          return way ? [x + (x < 0 ? -1 : 1) * Math.round(step * 3 * (1 - y / knee)), y] : [x, (x < 0) === (step > 0) ? Math.max(knee, y - 5) : y];
+        });
+      }
+    });
+    sheet.save(out(name));
+  }
 
-  // ---- Engkantada's face for the dialogue box: the White Lady's shape with golden hair, a green dress and a crown ----
+  // ---- White Lady: she floats, so every frame is the same but higher or lower ----
+  const lady = trim(cut(get, 344, 826, 58, 108, { size: 84, clean: 1 }));
+  /** Straight to game size, with the small face drawn again so it stays clear. */
+  const floating = (name, pic, [shade, skin], iris, mouth, more) => {
+    const small = fit(pic, 0.5), sheet = canvas(32 * 5, 44 * 4);
+    for (let row = 0; row < 4; row++) for (let f = 0; f < 5; f++) {
+      const c = sheet.cell(f * 32, row * 44, 32, 44), top = 43 - small.length - (f === 4 ? 1 : 0), flip = row === 2;
+      const r = (x, y, w, h, color) => c.rect(flip ? 32 - x - w : x, top + y, w, h, color);
+      stamp(c, flip ? mirror(small) : small, 16, top + small.length);
+      const mid = 16 - Math.floor(small[0].length / 2) + Math.round(small[0].length / 2) - 1;
+      if (row === 3) { // from behind: only hair
+        const hair = more.hair; for (let y = 3; y < 17; y++) { r(mid - 6, y, 13, 1, hair[1]); r(mid - 6 + (y % 3), y, 1, 1, hair[0]); r(mid - 2, y, 1, 1, hair[0]); r(mid + 3, y, 1, 1, hair[0]); } r(mid - 4, 4, 5, 1, hair[2]);
+      } else {
+        r(mid - 1, 6, 3, 1, skin); r(mid - 2, 7, 5, 1, skin); r(mid - 3, 8, 8, 5, skin); r(mid - 2, 13, 6, 1, skin); r(mid - 1, 14, 4, 1, shade); r(mid + 4, 9, 1, 4, shade);
+        for (const x of [mid - 2, mid + 2]) { if (f === 4) r(x, 11, 2, 1, '1d1420'); else { r(x, 9, 2, 1, '1d1420'); r(x, 10, 2, 2, iris); r(x + 1, 10, 1, 2, '1d1420'); } }
+        r(mid, 13, 2, 1, mouth);
+      }
+      more.draw?.(r, mid);
+    }
+    sheet.save(out(name), 28);
+  };
+  floating('white-lady', lady, ['a9b2dc', 'eef1ff'], 'e08a3c', '6a4a6a', { hair: ['14121f', '2b2740', '4a4466'] });
+
+  // ---- Engkantada: the same shape with golden hair, a green dress and a crown ----
   const queen = lady.map((row, y) => row.map((p, x) => {
     if (!p || light(p) < 34) return p;
     const l = light(p), at = y / lady.length, middle = Math.abs(x - row.length / 2) < row.length * 0.2;
@@ -194,6 +273,9 @@ export function drawFromConcept(out) {
     stamp(c, row === 2 ? mirror(queen) : queen, 32, 86);
     c.rect(24, top + 5, 17, 3, 'd9a441'); for (const [x, h] of [[24, 4], [28, 6], [32, 8], [36, 6], [40, 4]]) c.line(x, top + 5, x, top + 6 - h, 1, 'ffe08a'); c.rect(31, top + 5, 3, 2, 'e8505b');
   }
+  floating('engkantada', queen, ['dba27c', 'ffdcb8'], '3f9a68', 'c0504a', { hair: ['9a6420', 'd8a03a', 'ffe08a'], draw: (r, mid) => {
+    r(mid - 4, 2, 9, 1, 'd9a441'); for (const [x, h] of [[-4, 1], [-2, 2], [0, 3], [2, 2], [4, 1]]) r(mid + x, 2 - h, 1, h, 'ffe08a'); r(mid, 2, 1, 1, 'e8505b');
+  } });
   const face = canvas(56, 56), fc = face.cell(0, 0, 56, 56);
   fc.rect(0, 0, 56, 56, '1b2947'); fc.rect(0, 40, 56, 16, '16213c');
   for (let y = 0; y < 56; y++) for (let x = 0; x < 56; x++) { const k = ((y - 3 + 88 - lady.length - 6) * fairy.w + x + 4) * 4; if (k >= 0 && fairy.px[k + 3]) fc.dot(x, y, hex([...fairy.px.subarray(k, k + 3)])); }

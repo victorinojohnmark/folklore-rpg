@@ -1,24 +1,9 @@
 // Cuts scenery, creatures, faces and the logo out of docs/concept.png, already at game size.
-import { canvas, gap } from './canvas.mjs';
-import { cut, dress, hex, keepBiggest, light, mirror, readPng, stamp, trim, VILLAGERS } from './concept.mjs';
+import { canvas } from './canvas.mjs';
+import { cut, dress, fit, hex, keepBiggest, light, mirror, ramp, readPng, stamp, trim, VILLAGERS } from './concept.mjs';
 
 /** The hero in the village scene is 66 pixels tall and 42 in the game. */
 const SCENE = 42 / 66;
-
-/** Resizes without blur: each new pixel is the real color closest to the average. */
-export function fit(pic, k) {
-  const H = Math.round(pic.length * k), W = Math.round(pic[0].length * k);
-  return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
-    const found = []; let all = 0;
-    for (let j = Math.floor(y / k); j < (y + 1) / k; j++) for (let i = Math.floor(x / k); i < (x + 1) / k; i++) { all++; if (pic[j]?.[i]) found.push(pic[j][i]); }
-    if (found.length * 2 < all) return null;
-    const mean = [0, 1, 2].map((c) => found.reduce((n, p) => n + p[c], 0) / found.length);
-    // Dark lines matter most in pixel art, so they win when they fill enough of the space.
-    const ink = found.filter((p) => light(p) < 45);
-    if (ink.length * 2.6 >= found.length) return ink[0];
-    return found.reduce((a, b) => (gap(b, mean) < gap(a, mean) ? b : a));
-  }));
-}
 
 const GROUND = {
   lawn: ([r, g, b]) => g > 128 && r > 78 && b < g * 0.66 && g > r * 1.02,
@@ -80,6 +65,25 @@ export function drawScenes(out) {
     return [x, Math.round(y + lift_ + [0, -3, 2, 4, 1][f])];
   };
   sheet('aswang', fit(trim(cut(get, 90, 840, 84, 82)), 0.68), 64, flying(8));
+
+  // The concept's Manananggal in dark red cloth. Everything below her waist is taken away: she is only half a body.
+  const lady = trim(cut(get, 174, 830, 104, 92)), WAIST = Math.round(lady.length * 0.66);
+  const half = lady.map((row, y) => row.map((p, x) => {
+    if (!p) return null;
+    const off = Math.abs(x - row.length / 2 + 1), at = y / lady.length;
+    if (y >= WAIST && off < row.length * 0.13) return null;
+    return off < row.length * 0.085 && at > 0.43 && light(p) > 62 && p[0] > p[2] * 1.25 && p[1] > p[0] * 0.4 ? ramp(['5a1224', '8e1f33', 'c23a4c'], (light(p) - 60) / 150) : p;
+  }));
+  const small = fit(half, 0.85), img = canvas(96 * 5, 96);
+  for (let f = 0; f < 5; f++) {
+    const c = img.cell(f * 96, 0, 96, 96), top = 48 - Math.round(small.length / 2), waist = top + Math.round(WAIST * 0.85) + [0, -3, 2, 4, 1][f];
+    stamp(c, small, 48, top + small.length, flying(12)(f));
+    const mouth = waist - 19; // open, with two fangs
+    c.rect(47, mouth, 5, 2, '5e1226'); c.rect(47, mouth, 1, 2, 'fffaf0'); c.rect(51, mouth, 1, 2, 'fffaf0');
+    c.rect(40, waist - 1, 14, 1, 'f0c04a'); c.rect(40, waist, 14, 2, '2a0a16'); // gold hem, then the dark open waist
+    for (const [x, len] of [[40, 5], [43, 3], [46, 6], [49, 3], [52, 5]]) { c.rect(x, waist + 1, 2, len, 'a02438'); c.rect(x + 1, waist + 1, 1, len - 1, '5e1226'); c.rect(x, waist + 1 + len, 2, 1, '1d1420'); }
+  }
+  img.save(out('manananggal'), 40);
 
   // ---- Faces for the dialogue box, 56x56, at the concept's full detail ----
   save('hud-head', fit(trim(cut(get, 24, 624, 52, 88, { holes: 0.8 })).slice(0, 50), 0.72), 24);
