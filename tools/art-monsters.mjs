@@ -1,0 +1,207 @@
+// The Tikbalang, Aswang and Manananggal. Original drawings; the concept image only gave the idea.
+// Five frames each: 0 calm, 1 warning, 2 attack, 3 tired, 4 calm (second pose).
+import { canvas, seeded } from './canvas.mjs';
+
+const INK = '1a1020', WHITE = 'fff8ea', GOLD = 'f7c64a';
+const [CALM, WARN, ATTACK, TIRED] = [0, 1, 2, 3];
+const SKIN = ['8a4a44', 'c47a5e', 'eba982', 'fbcfa4', 'ffe6c4'], HAIR = ['150e1c', '2a1e30', '423046', '5e4660', '80647c'];
+// Faces are flatter than bodies, or they look like shiny balls.
+const FACE = ['d99a78', 'f0b48c', 'fbcfa4', 'fbcfa4', 'ffe0ba'], BACK = ['150e1c', '1d1424', '2a1e30', '3a2a40', '4e3a52'];
+
+/** Draws one part on its own sheet and outlines it, so parts stay readable where they overlap. */
+function part(c, draw, ink = INK, S = 100) {
+  const sheet = canvas(S, S), t = sheet.cell(0, 0, S, S);
+  draw(t);
+  if (ink) t.outline(ink);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = (y * S + x) * 4; if (sheet.px[k + 3]) c.dot(x, y, sheet.px.subarray(k, k + 3).toString('hex')); }
+}
+/** Points on a smooth curve through [x, y, half width]. */
+function curve(points) {
+  const all = [];
+  if (points.length === 1) return points;
+  for (let i = 0; i < points.length - 1; i++) for (let s = 0; s <= 1; s += 0.03) {
+    const [a, b, d, e] = [points[i - 1] ?? points[i], points[i], points[i + 1], points[i + 2] ?? points[i + 1]];
+    all.push([0, 1, 2].map((k) => 0.5 * (2 * b[k] + (d[k] - a[k]) * s + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * s * s + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * s ** 3)));
+  }
+  return all;
+}
+/** Round body parts, lit from the top left. `strands` adds hair or fur lines. */
+function flesh(t, shapes, ramp, strands = 0) {
+  const best = new Map();
+  for (const shape of shapes) for (const [x, y, w0] of curve(shape)) {
+    const w = Math.max(0.5, w0);
+    for (let v = Math.floor(y - w); v <= y + w; v++) for (let u = Math.floor(x - w); u <= x + w; u++) {
+      const nx = (u - x) / w, ny = (v - y) / w, d = nx * nx + ny * ny;
+      if (d > 1) continue;
+      const z = Math.sqrt(1 - d) * w, key = v * 1000 + u, old = best.get(key);
+      if (!old || z > old[0]) best.set(key, [z, -0.5 * nx - 0.65 * ny + 0.5 * Math.sqrt(1 - d)]);
+    }
+  }
+  for (const [key, [, lit]] of best) {
+    const v = Math.floor(key / 1000), u = key - v * 1000, line = strands ? (Math.sin(u * 1.7 + v * 0.45) * 0.5 + Math.sin(u * 0.75 - v * 0.3 + 1) * 0.6) * strands : 0;
+    t.dot(u, v, ramp[Math.max(0, Math.min(4, Math.floor((lit + 0.55 + line) * 3.4)))]);
+  }
+}
+const body = (c, shapes, ramp, strands, ink) => part(c, (t) => flesh(t, shapes, ramp, strands), ink);
+
+/** A bat wing: an arm from shoulder to wrist, and skin stretched between long fingers. */
+function wing(c, S, W, tips, root, [bone, boneLight, dark, mid, light, bright]) {
+  const pull = (a, b, k) => Array.from({ length: 9 }, (_, i) => { const s = i / 8, m = [(a[0] + b[0]) / 2 * (1 - k) + W[0] * k, (a[1] + b[1]) / 2 * (1 - k) + W[1] * k]; return [0, 1].map((n) => (1 - s) ** 2 * a[n] + 2 * s * (1 - s) * m[n] + s * s * b[n]); });
+  const ends = [...tips, root];
+  part(c, (t) => {
+    ends.slice(1).forEach((b, i) => {
+      const a = ends[i], angle = ([x, y]) => Math.atan2(y - W[1], x - W[0]), a0 = angle(a);
+      let turn = angle(b) - a0; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      const shape = [W, ...pull(a, b, 0.42)], inside = canvas(100, 100), probe = inside.cell(0, 0, 100, 100);
+      if (i === ends.length - 2) shape.push(S);
+      probe.poly(shape, 'ffffff');
+      for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) {
+        if (!inside.px[(y * 100 + x) * 4 + 3]) continue;
+        let s = angle([x, y]) - a0; s = Math.atan2(Math.sin(s), Math.cos(s)) / turn;
+        const far = Math.hypot(x - W[0], y - W[1]) / Math.hypot(a[0] - W[0], a[1] - W[1]);
+        const v = Math.sin(Math.PI * Math.max(0, Math.min(1, s * 0.85 + 0.05))) * 0.75 + far * 0.5 - (s > 0.7 ? 0.35 : 0) + Math.sin(s * 19) * 0.08;
+        t.dot(x, y, v < 0.45 ? dark : v < 0.8 ? mid : v < 1.08 ? light : bright);
+      }
+    });
+    for (const tip of tips) { t.line(...W, ...tip, 1, bone); }
+  });
+  part(c, (t) => { flesh(t, [[[...S, 2.2], [...W, 1.5]]], [bone, bone, boneLight, boneLight, bright]); });
+  c.line(W[0], W[1] - 1, W[0] + (W[0] < S[0] ? 1 : -1), W[1] - 4, 1, WHITE);
+}
+const mirrored = (points) => points.map(([x, y]) => [-x, y]);
+
+export function drawMonsters(out) {
+  const creature = (name, size, draw) => {
+    const img = canvas(size * 5, size);
+    for (let f = 0; f < 5; f++) draw(img.cell(f * size, 0, size, size), f === 4 ? CALM : f, f === 4 ? 1 : 0);
+    img.save(out(name), 48);
+  };
+
+  // ---- Tikbalang: tall, half man and half horse. It faces right ----
+  const FUR = ['3a1c18', '5e2f22', '86482e', 'a8643c', 'c98a55'], FAR = ['28131a', '42211d', '5e3224', '78432d', '8f5638'], MANE = ['140c14', '21141e', '34212c', '4c3240', '6a4a58'], HOOF = ['15101a', '2a2230', '453a4c', '6a5c70', '8d7e92'];
+  const horse = (c, X, Y, k, f, step) => { // head at any size, so the dialogue face matches the body
+    const p = (x, y, r) => (r === undefined ? [X + x * k, Y + y * k] : [X + x * k, Y + y * k, r * k]), big = k > 1.4, open = f === WARN || f === ATTACK;
+    const box = (x, y, w, h, color) => c.rect(Math.round(X + x * k), Math.round(Y + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), color);
+    const blow = f === ATTACK ? -6 : step * 2;
+    body(c, [[p(-2, -8, 3), p(-9, -4, 4), p(-13 + blow, 6, 3.4), p(-13 + blow, 16, 0.6)], [p(-4, -4, 4), p(-10, 5, 4), p(-12 + blow, 15, 2.6), p(-10 + blow, 24, 0.5)]], MANE, 0.35);
+    part(c, (t) => t.poly([p(4, -5), p(9, -14), p(10, -3)], FAR[3]));
+    if (open) { body(c, [[p(4, 7, 4), p(12, 12, 2.8)]], FAR); part(c, (t) => t.poly([p(6, 5), p(16, 9), p(12, 12)], '6e1f28'), null); for (const x of [9, 11.5]) box(x, 8.5 + (x - 9) * 0.4, 1, 1.4, WHITE); }
+    body(c, [[p(0, 0, 8), p(3, 1, 7.4), p(9, 4, 5.6), p(15, 7, 5)]], FUR, big ? 0.05 : 0);
+    part(c, (t) => flesh(t, [[p(14.5, 7, 4.4), p(16, 8, 4)]], ['5b3430', '835048', 'a8746a', 'c99a8a', 'e6c0ac']), null); // soft nose
+    box(17, 5.5, 1.6, 1.6, INK); if (!open) c.line(...p(9, 9.4), ...p(17, 10.4), big ? 2 : 1, '2a1218');
+    if (open) for (const x of [10, 12.5, 15]) box(x, 9.6 + (x - 10) * 0.18, 1.2, 1.8, WHITE);
+    if (f === TIRED) { box(4, 0, 5, 1, INK); box(5, 1, 3, 1, FUR[0]); }
+    else { part(c, (t) => t.poly([p(3.4, -2), p(9.4, -0.4), p(8.4, 2.6), p(4.4, 2.2)], f === CALM ? 'f04a34' : 'ff6a3c'), INK); box(6, -0.4, 1.4, 1.8, f === ATTACK ? 'fff2a8' : 'ffd766'); c.line(...p(2.4, -3.6), ...p(9.6, -1.4), big ? 3 : 1, INK); }
+    body(c, [[p(-4, -7, 3), p(1, -8, 2.4), p(5, -6, 1.6), p(6.5, -2.5 + step * 0.6, 0.4)]], MANE, 0.35); // forelock
+    part(c, (t) => { t.poly([p(-2, -6), p(0.5, -17), p(5.5, -7)], FUR[3]); t.poly([p(0, -8), p(1.2, -13.5), p(3.6, -8)], 'c98a7a'); }); // near ear
+    for (const d of [0, 3, 6]) c.line(...p(-6 - d * 0.5, -5 + d), ...p(-15 + blow - d * 0.3, 5 + d * 1.6), big ? 2 : 1, d === 3 ? 'ffe08a' : 'd9a441'); // the three golden hairs
+  };
+  creature('tikbalang', 80, (c, f, step) => {
+    const lean = [0, -4, 7, 1][f], low = [step, 1, 4, 9][f], P = (x, y, r, k = 1) => [x + lean * k, y + low, r];
+    const hip = [36, 50 + low * 0.7];
+    const legs = f === ATTACK ? { near: [[27, 61, 4.4], [19, 64, 2.8], [14, 71, 2.5]], far: [[50, 58, 4.2], [51, 66, 2.6], [57, 72, 2.4]] } : { near: [[37, 61 + low / 2, 4.8], [30, 67 + low / 5, 2.8], [32, 73, 2.5]], far: [[49, 60 + low / 2, 4.2], [44, 67 + low / 5, 2.6], [47, 72, 2.4]] };
+    const arms = [
+      { near: [[25, 44], [30, 53]], far: [[57, 43], [59, 52]] }, { near: [[19, 32], [13, 20]], far: [[58, 29], [64, 17]] },
+      { near: [[46, 47], [60, 47]], far: [[62, 37], [72, 32]] }, { near: [[26, 53], [31, 65]], far: [[55, 53], [56, 65]] },
+    ][f];
+    const leg = ([knee, hock, foot], x, ramp) => { body(c, [[[x, hip[1], 7], knee, hock, foot]], ramp); part(c, (t) => { t.poly([[foot[0] - 3, 73], [foot[0] + 3, 73], [foot[0] + 5, 78], [foot[0] - 3, 78]], HOOF[2]); t.rect(Math.round(foot[0] - 2), 73, 2, 4, HOOF[3]); }); body(c, [[[foot[0] - 1, foot[1] - 0.5, 2.8], [foot[0] + 1, foot[1], 2.4]]], MANE, 0.3); };
+    const arm = ([[ex, ey], [hx, hy]], sx, ramp) => {
+      body(c, [[P(sx, 34, 5), [ex, ey, 3.7], [hx, hy, 2.8]]], ramp);
+      body(c, [[[hx, hy, 3.6]]], ramp);
+      const up = f === WARN ? -1 : 1; for (const d of [-3, 0, 3]) if (f === ATTACK) c.rect(Math.round(hx + 3), Math.round(hy + d), 3, 1, WHITE); else c.rect(Math.round(hx + d), Math.round(up > 0 ? hy + 3 : hy - 5), 1, 3, WHITE);
+    };
+    body(c, [[[29, hip[1] - 2, 2], [18 - lean * 0.6, hip[1] - 1, 3.4], [12 - lean * 0.6 + step, hip[1] + 7, 3.4], [15 - lean * 0.8 + step * 2, hip[1] + 17, 0.6]]], MANE, 0.35);
+    leg(legs.far, 41, FAR); arm(arms.far, 47, FAR);
+    leg(legs.near, 34, FUR);
+    body(c, [[[hip[0], hip[1], 8], P(37, 42, 8.4, 0.6), P(39, 36, 10.6)]], FUR, 0.07);
+    part(c, (t) => flesh(t, [[P(43, 36, 5), [hip[0] + 4 + lean * 0.4, hip[1] - 7, 3.6]]], ['8f5638', 'a8643c', 'c98a55', 'dfb07a', 'efcb98']), null); // lighter chest
+    c.rect(Math.round(43 + lean), 32 + Math.round(low), 1, 7, FUR[2]); c.rect(Math.round(40 + lean), 41 + Math.round(low), 6, 1, FUR[2]);
+    part(c, (t) => { const y = Math.round(hip[1]); t.poly([[31, y + 2], [43, y + 2], [42, y + 13], [37, y + 15], [32, y + 12]], 'b43240'); t.rect(32, y + 4, 2, 8, 'e0524c'); for (let i = 0; i < 3; i++) t.rect(33 + i * 3, y + 9, 2, 2, GOLD); t.rect(27, y - 1, 19, 4, 'b43240'); t.rect(27, y - 1, 19, 1, 'f58a72'); for (let x = 28; x < 45; x += 4) t.rect(x, y + 1, 2, 1, GOLD); }); // woven cloth
+    const hx = 43 + lean * 1.4, hy = [17, 17, 24, 22][f] + low;
+    body(c, [[P(39, 34, 8), [(39 + lean + hx) / 2 - 1, (34 + low + hy) / 2, 6.8], [hx, hy + 1, 6.6]]], FUR, 0.07);
+    horse(c, hx, hy, 1, f, step);
+    arm(arms.near, 31, FUR);
+  });
+  const face = canvas(56, 56), fc = face.cell(0, 0, 56, 56);
+  fc.rect(0, 0, 56, 56, '1b2947'); fc.rect(0, 40, 56, 16, '16213c');
+  body(fc, [[[20, 62, 17], [21, 46, 12], [23, 32, 11]]], FUR, 0.07);
+  horse(fc, 24, 26, 1.55, CALM, 0);
+  face.save(out('portraits/tikbalang'), 32);
+
+  /** Two wings around the middle. Points are for the right wing. */
+  const wings = (c, X, Y, f, step, [S, W, tips, root], colors) => {
+    const k = [0, 1, -0.5, -0.8][f] + step * -0.35;
+    const move = ([x, y]) => [x * (f === TIRED ? 0.9 : 1), y - k * Math.max(0, x - 8) * 0.38];
+    const [s, w, r] = [S, W, root].map(move), t = tips.map(move);
+    for (const flip of [(q) => q, mirrored]) { const at = (q) => flip([q]).map(([x, y]) => [Math.round(X + x), Math.round(Y + y)])[0]; wing(c, at(s), at(w), t.map(at), at(r), colors); }
+  };
+  const claw = (c, x, y, side, f, color) => { for (const d of [0, 1, 2]) c.line(x + side * (d - 0.5) * 1.6, y + 2, x + side * (d * 1.8 + (f === ATTACK ? 0.5 : 0)), y + 5, 1, color); };
+
+  // ---- Aswang: small and quick, with horns, wings and a pale face ----
+  creature('aswang', 64, (c, f, step) => {
+    const X = 31.5, y = [0, -2, 3, 4][f] + step, PALE = ['6e6480', '988ca8', 'c4b8ce', 'e4dbe6', 'fbf6f8'], COAT = ['1d1528', '322540', '4c3a5c', '6b5478', '8c7496'];
+    wings(c, X, 34 + y, f, step, [[7, 0], [15, -22], [[30, -4], [23, 3], [15, 5]], [6, 7]], ['2e1230', '7a3a68', '5a1c48', '7e2a5c', 'a03c70', 'c45a88']);
+    body(c, [[[X + 5, 49 + y, 2.4], [X + 9 + step, 54 + y, 1.6], [X + 14, 52 + y, 0.6]]], COAT); // tail
+    for (const s of [-1, 1]) { const kick = f === ATTACK ? 3 : 0; body(c, [[[X + s * 3.5, 48 + y, 3.4], [X + s * 5.5 - kick, 54 + y, 2.4]]], COAT); for (const d of [-2, 0, 2]) c.rect(Math.round(X + s * 5.5 - kick + d), 57 + y, 1, 2, WHITE); }
+    body(c, [[[X, 42 + y, 5.6], [X, 48 + y, 6]]], COAT, 0.25);
+    part(c, (t) => flesh(t, [[[X, 43 + y, 2.6], [X, 48 + y, 3.4]]], PALE), null);
+    for (const s of [-1, 1]) {
+      const [e, h] = [[[10, 44], [12, 49]], [[12, 38], [14, 31]], [[11, 45], [7, 53]], [[8, 47], [10, 53]]][f];
+      body(c, [[[X + s * 5, 40 + y, 2.4], [X + s * e[0], e[1] + y, 2], [X + s * h[0], h[1] + y, 2.2]]], COAT);
+      if (f === WARN) for (const d of [-2, 0, 2]) c.rect(Math.round(X + s * h[0] + d), h[1] + y - 5, 1, 3, WHITE); else claw(c, X + s * h[0], h[1] + y, s, f, WHITE);
+    }
+    const hy = 28 + y;
+    for (const s of [-1, 1]) { part(c, (t) => t.poly([[X + s * 8, hy], [X + s * 16, hy - 5], [X + s * 9, hy + 5]], PALE[2])); c.line(X + s * 10, hy, X + s * 13, hy - 2, 1, 'b06a80'); }
+    body(c, [[[X, hy - 3, 11], [X, hy, 10.6]]], HAIR, 0.3);
+    body(c, [[[X, hy + 1, 9.4], [X, hy + 3, 8.2]]], ['a79ab4', 'c4b8ce', 'e4dbe6', 'e4dbe6', 'f6eff4']);
+    for (const s of [-1, 1]) body(c, [[[X + s * 7, hy - 9, 2.6], [X + s * 11, hy - 14, 2], [X + s * 9.5, hy - 19, 0.5]]], ['7a4a1c', 'b0742a', 'e0a83c', 'f7cf62', 'fff0b0']); // horns
+    part(c, (t) => { t.poly([[X - 10, hy - 1], [X - 9, hy - 9], [X, hy - 13], [X + 9, hy - 9], [X + 10, hy - 1], [X + 7, hy - 5], [X + 5, hy - 1], [X + 2, hy - 6], [X - 1, hy + 1], [X - 4, hy - 6], [X - 7, hy - 1]], HAIR[1]); for (const [a, b] of [[-6, -8], [-2, -10], [3, -9]]) t.line(X + a, hy + b, X + a - 1, hy + b + 3, 1, HAIR[3]); }, null);
+    for (const s of [-1, 1]) {
+      const ex = Math.round(X + s * 4.5 - 1.5);
+      if (f === TIRED) { c.rect(ex, hy + 3, 4, 1, INK); continue; }
+      c.rect(ex, hy, 4, 5, INK); c.rect(ex + (s > 0 ? 0 : 1), hy + 1, 3, 4, f === CALM ? 'e8622c' : 'ff3d2e'); c.rect(ex + 1 + (s > 0 ? 0 : 1), hy + 2, 1, 2, INK); c.dot(ex + (s > 0 ? 0 : 1), hy + 1, 'ffe9a0');
+      c.line(X + s * 2, hy, X + s * 7, hy - 2, 1, INK);
+    }
+    const wide = f === WARN || f === ATTACK; c.rect(28, hy + 7, 8, wide ? 4 : 1, '5e1226'); if (wide) c.rect(30, hy + 9, 4, 2, 'd0506a'); for (const x of [29, 34]) c.rect(x, hy + 7, 1, 2, WHITE);
+  });
+
+  // ---- Manananggal: a woman with long hair, fangs and wide bat wings. Her body ends at the waist ----
+  creature('manananggal', 96, (c, f, step) => {
+    const X = 47.5, y = [2, 0, 5, 7][f] + step, rand = seeded(5);
+    wings(c, X, 44 + y, f, step, [[8, 0], [24, -25], [[45, 1], [35, 13], [23, 15]], [8, 13]], ['3a0f1c', '8a3038', '7c1c2a', 'a82c34', 'd2463e', 'f07050']);
+    const sway = f === ATTACK ? 5 : step * 2, long = [[13, 8], [16, 1], [15, 9], [12, 11]][f];
+    for (const s of [-1, 1]) body(c, [[[X + s * 7, 24 + y, 6], [X + s * 13, 36 + y, 5], [X + s * long[0], 48 + y - (f === WARN ? 4 : 0), 3.6], [X + s * (long[0] + 4) + sway, 54 + long[1] / 2 + y - (f === WARN ? 8 : 0), 0.5]], [[X + s * 5, 26 + y, 6], [X + s * 9, 42 + y, 4.4], [X + s * 9 + sway, 55 + y, 0.5]]], BACK, 0.35);
+    // Torn hem and dark, empty space below the waist. No blood.
+    for (const [x, len] of [[-7, 7], [-4, 11], [-1, 8], [2, 12], [5, 7]]) part(c, (t) => { const w = f === ATTACK ? 2 : 0; for (let i = 0; i < len; i++) t.rect(Math.round(X + x + Math.sin(i / 3 + x + step * 2) * 1.2 - (w * i) / len), 61 + y + i, i > len - 3 ? 1 : 3, 1, i < 2 ? '4a1020' : i % 4 === 3 ? '7c1f30' : 'a02838'); });
+    const RED = ['5a1224', '8e1f33', 'b83244', 'd9525a', 'f08a80'];
+    body(c, [[[X, 47 + y, 8], [X, 53 + y, 6.4], [X, 58 + y, 7]]], RED, 0.1);
+    part(c, (t) => t.poly([[X - 5, 42 + y], [X + 5, 42 + y], [X + 1, 48 + y], [X - 1, 48 + y]], SKIN[3]), null); // neck
+    c.line(X - 6, 43 + y, X, 49 + y, 1, GOLD); c.line(X + 6, 43 + y, X, 49 + y, 1, GOLD);
+    part(c, (t) => { t.rect(40, 60 + y, 16, 3, GOLD); t.rect(40, 62 + y, 16, 1, 'a8742a'); for (let x = 41; x < 55; x += 3) t.rect(x, 61 + y, 1, 1, '8e1f33'); });
+    for (const s of [-1, 1]) {
+      const [e, h] = [[[15, 53], [22, 58]], [[17, 45], [22, 34]], [[14, 55], [11, 67]], [[12, 57], [15, 67]]][f];
+      body(c, [[[X + s * 7, 46 + y, 3.4], [X + s * (7 + e[0]) / 2, (46 + e[1]) / 2 + y, 3.2]]], RED);
+      body(c, [[[X + s * (e[0] - 2), e[1] - 2 + y, 2.2], [X + s * e[0], e[1] + y, 2], [X + s * h[0], h[1] + y, 2.1]]], SKIN);
+      const up = f === WARN ? -1 : 1; // hand with long red nails
+      part(c, (t) => { t.oval(X + s * h[0], h[1] + y, 2.4, 2.2, SKIN[3]); for (const d of [-2, 0, 2]) { const fx = X + s * h[0] + d, tx = fx + d * 0.6 + (up > 0 ? s : 0); t.line(fx, h[1] + y + up, tx, h[1] + y + up * 4, 1, SKIN[2]); t.line(tx, h[1] + y + up * 5, tx + (d > 0 ? 1 : d < 0 ? -1 : 0), h[1] + y + up * 7, 1, 'e0483e'); } });
+    }
+    const hy = 28 + y;
+    body(c, [[[X, hy - 4, 14], [X, hy, 13]]], HAIR, 0.3);
+    for (const s of [-1, 1]) part(c, (t) => t.poly([[X + s * 10, hy + 1], [X + s * 17, hy - 2], [X + s * 11, hy + 7]], SKIN[3]));
+    body(c, [[[X, hy + 2, 11], [X, hy + 5, 9.4]]], FACE);
+    part(c, (t) => { // parted hair, longer at the sides
+      t.poly([[X, hy - 15], [X + 9, hy - 12], [X + 13, hy - 4], [X + 13, hy + 13], [X + 10, hy + 9], [X + 9.5, hy + 2], [X + 7, hy - 1], [X + 3, hy - 3], [X, hy - 9], [X - 3, hy - 3], [X - 7, hy - 1], [X - 9.5, hy + 2], [X - 10, hy + 9], [X - 13, hy + 13], [X - 13, hy - 4], [X - 9, hy - 12]], HAIR[1]);
+      for (let i = 0; i < 26; i++) { const a = rand() * 2 - 1, x = X + a * 11, top = hy - 13 + a * a * 7; t.line(x, top + 1, x + a * 2, top + 4 + rand() * 2, 1, rand() < 0.55 ? HAIR[2] : HAIR[3]); }
+      t.rect(47, hy - 14, 1, 6, HAIR[0]);
+    }, null);
+    c.line(X - 8, hy - 9, X - 4, hy - 11, 1, HAIR[4]); c.line(X + 3, hy - 11, X + 6, hy - 10, 1, HAIR[4]);
+    for (const s of [-1, 1]) {
+      const ex = Math.round(X + s * 5 - 2);
+      if (f === TIRED) { c.rect(ex, hy + 5, 5, 1, INK); c.dot(s < 0 ? ex - 1 : ex + 5, hy + 4, INK); continue; }
+      c.rect(ex, hy + 1, 4, 6, INK); c.rect(ex + (s < 0 ? 1 : 0), hy + 3, 3, 4, f === CALM ? 'a02838' : 'ff3d2e'); c.rect(ex + 1, hy + 4, 2, 2, INK); c.rect(ex + (s < 0 ? 1 : 0), hy + 2, 1, 2, WHITE);
+      c.line(X + s * 3, hy - 1, X + s * 8, hy - 2 - (f === CALM ? 0 : 1), 1, HAIR[0]);
+      c.rect(ex + (s < 0 ? -1 : 2), hy + 8, 2, 1, 'f0947e');
+    }
+    const open = f === WARN || f === ATTACK; c.rect(45, hy + 10, 6, open ? 4 : 2, '5e1226'); if (open) c.rect(46, hy + 12, 4, 2, 'd0506a'); for (const x of [45, 50]) c.rect(x, hy + 10, 1, open ? 3 : 2, WHITE);
+  });
+}

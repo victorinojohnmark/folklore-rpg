@@ -288,21 +288,6 @@ export function drawFromConcept(out) {
   for (let y = 0; y < 56; y++) for (let x = 0; x < 56; x++) { const k = ((y - 3 + 88 - lady.length - 6) * fairy.w + x + 4) * 4; if (k >= 0 && fairy.px[k + 3]) fc.dot(x, y, hex([...fairy.px.subarray(k, k + 3)])); }
   face.save(out('portraits/engkantada'), 32);
 
-  // ---- Tikbalang: calm, warning, attack, tired, calm. It faces right in the game ----
-  const horse = grow(mirror(trim(cut(get, 14, 818, 74, 122, { dropShadow: true, holes: 0.7 }))), 150);
-  const boss = canvas(160 * 5, 160, { hd: true });
-  for (let f = 0; f < 5; f++) {
-    const c = boss.cell(f * 160, 0, 160, 160);
-    stamp(c, horse, 80, 156, (x, y) => {
-      const up = -y / 150;
-      if (f === 1) return [x - up * 14, y * 0.97];
-      if (f === 2) return [x + up * 30, y * 0.9 + 2];
-      if (f === 3) return [x, y * 0.8];
-      return [x + (f === 4 && y < -80 ? 1 : 0), y + (f === 4 && y < -55 ? 1 : 0)];
-    });
-  }
-  boss.save(out('tikbalang'));
-
   // ---- Dog: 2 frames ----
   const pup = trim(cut(get, 290, 654, 56, 60));
   const dog = canvas(64 * 2, 64, { hd: true });

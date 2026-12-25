@@ -15,62 +15,12 @@ export function drawCreatures(out) {
     img.save(out(name));
   };
 
-  /** A bat wing. `side` is -1 or 1, `lift` moves the tip up. */
-  const wing = (c, x, y, side, span, lift, [bone, skin, light]) => {
-    const p = (dx, dy) => [x + side * dx, y + dy];
-    const tip = p(span, -lift), ends = [p(span * 1.02, 10 - lift * 0.4), p(span * 0.72, 15 - lift * 0.2), p(span * 0.38, 16)];
-    const elbow = p(span * 0.5, -lift - 5);
-    c.poly([p(0, 0), elbow, tip, ends[0], p(span * 0.84, 9 - lift * 0.3), ends[1], p(span * 0.53, 9), ends[2], p(span * 0.2, 10), p(0, 9)], skin);
-    c.poly([p(0, 0), elbow, p(span * 0.8, 1 - lift * 0.6), p(span * 0.35, 4)], light);
-    for (const end of ends) c.line(...elbow, ...end, 1, bone);
-    c.line(...p(0, 0), ...elbow, 2, bone); c.line(...elbow, ...tip, 2, bone);
-    c.rect(tip[0], tip[1] - 2, 1, 2, WHITE);
-  };
   const eyes = (c, xs, y, f, w = 3, h = 4) => {
     for (const x of xs) {
       if (f === TIRED) { c.rect(x, y + 2, w, 1, '2a1626'); c.dot(x - 1, y + 1, '2a1626'); c.dot(x + w, y + 1, '2a1626'); continue; }
       c.rect(x, y, w, h, f === CALM ? GOLD : RED); c.rect(x + 1, y + 1, 1, h - 1, '2a1020'); c.dot(x, y, WHITE);
     }
   };
-  const fangs = (c, x, y, w, open) => {
-    c.rect(x, y, w, open ? 4 : 2, '4a1020'); if (open) c.rect(x + 2, y + 3, w - 4, 1, 'e0566a');
-    c.rect(x + 1, y, 1, 2, WHITE); c.rect(x + w - 2, y, 1, 2, WHITE);
-  };
-
-  // Looks like a thin person with long hair, but moves on all fours and has claws and a long tongue.
-  creature('aswang', 64, (c, f, step) => {
-    const skin = ['56506e', '8b86a3', 'c0bcd0'], hair = ['0f0c16', '221c2e', '40364f'], cloth = ['3d2230', '65384a', '8f5866'];
-    const y = [step, 5, -4, 7][f], M = 31.5;
-    const claws = (x, cy, up) => { for (const d of [-3, -1, 1, 3]) c.line(x + d, cy, x + d * 1.5, cy + (up ? -5 : 4), 1, WHITE); };
-    // Bent back legs.
-    for (const s of [-1, 1]) {
-      const kx = M + s * (f === ATTACK ? 12 : 15), ky = 36 + y;
-      c.limb(M + s * 6, 42 + y, kx, ky, 4, 3, skin); c.limb(kx, ky, M + s * (f === ATTACK ? 9 : 13), f === ATTACK ? 54 : 54, 2.8, 2, skin);
-      c.ball(M + s * (f === ATTACK ? 9 : 13), 55, 3.6, 2, skin);
-    }
-    c.ball(M, 38 + y, 9, 9, cloth); for (let i = 0; i < 6; i++) c.line(M - 7 + i * 2.8, 44 + y, M - 8 + i * 3, 49 + y + (i % 2) * 2, 2, cloth[i % 2]);
-    // Long hair down the back.
-    for (const s of [-1, 1]) for (const [dx, len] of [[10, 20], [6, 26]]) c.limb(M + s * dx, 18 + y, M + s * (dx + 3) + (step ? 1 : 0), 20 + len + y, 4, 1, hair);
-    // Arms: on the ground, raised, or reaching.
-    const [ex, ey, hx, hy] = [[13, 40, 9, 54], [17, 28, 20, 14], [17, 32, 22, 42], [14, 44, 17, 55]][f];
-    for (const s of [-1, 1]) {
-      const up = f === WARN, base = f === CALM || f === TIRED ? 0 : y;
-      c.limb(M + s * 7, 31 + y, M + s * ex, ey + base, 3, 2.3, skin); c.limb(M + s * ex, ey + base, M + s * hx, hy + base, 2.3, 1.9, skin);
-      c.ball(M + s * hx, hy + base, 2.8, 2.2, skin); claws(M + s * hx, hy + base, up);
-    }
-    // Head and messy hair.
-    c.ball(M, 20 + y, 11.5, 11.5, hair); c.ball(M, 23 + y, 8, 9, skin);
-    c.poly([[M - 11, 27 + y], [M - 11, 14 + y], [M - 4, 8 + y], [M + 5, 8 + y], [M + 11, 14 + y], [M + 11, 27 + y], [M + 7, 20 + y], [M + 5, 25 + y], [M + 2, 16 + y], [M - 1, 21 + y], [M - 4, 16 + y], [M - 7, 26 + y]], hair[1]);
-    for (const [a, b, d, e] of [[-7, 15, -3, 10], [-3, 13, 2, 9], [4, 13, 7, 14]]) c.line(M + a, b + y, M + d, e + y, 1, hair[2]);
-    for (const s of [-1, 1]) {
-      const x = s < 0 ? M - 6 : M + 3;
-      if (f === TIRED) { c.rect(x, 24 + y, 4, 1, hair[0]); continue; }
-      c.oval(x + 1.5, 23.5 + y, 2.8, 2.4, '2a2236'); c.rect(x, 22 + y, 3, 3, f === CALM ? GOLD : RED); c.dot(x + 1, 23 + y, hair[0]); c.dot(x, 22 + y, WHITE);
-    }
-    const wide = f === ATTACK || f === WARN;
-    c.rect(M - 4, 28 + y, 9, wide ? 4 : 2, '4a1020'); for (const x of [-4, -1, 1, 4]) c.rect(M + x, 28 + y, 1, 2, WHITE);
-    if (wide) { c.limb(M, 31 + y, M + 3, 39 + y, 1.6, 1, ['8e1f3a', 'd84a68', 'ff8fa0']); } // long tongue
-  });
 
   creature('tiyanak', 48, (c, f, step) => {
     const skin = ['71825a', 'a3b581', 'cfdba4'], cloth = ['a88a55', 'dcc48c', 'f7eac2'];
@@ -118,7 +68,6 @@ export function drawCreatures(out) {
   }
   legs.save(out('manananggal-legs'));
 
-  // A ball of ghost fire with a worried face.
   // ---- Santelmo: a skull made of fire, with angry eyes, a stitched mouth and small flames around it ----
   const FIRE = { // outside to inside
     calm: ['c2471f', 'ee8a2a', 'f7b638', 'ffd45e', 'ffe994'], hot: ['8e1f22', 'd63f24', 'f4742a', 'ffa63c', 'ffd766'],
@@ -180,38 +129,4 @@ export function drawCreatures(out) {
   const ember = canvas(16, 16); // one of the small flames, thrown at the player
   { const c = ember.cell(0, 0, 16, 16); blaze(c, 16, [wisp(7.3, 10.5, 1.25, 1)], FIRE.hot); c.oval(7.3, 10.8, 1.5, 1.5, 'fffbe0'); c.outline('4a1a1a'); }
   ember.save(out('ember'));
-
-  creature('tikbalang', 80, (c, f, step) => {
-    const fur = ['4a2a1c', '7d4c2e', 'ab7446'], deep = ['331c16', '583322', '7d4c2e'], mane = ['17101c', '32243a', '54405c'], nose = ['7d5440', 'b5866a', 'd9b094'];
-    const lean = [0, -5, 9, 1][f], low = [step, 4, 6, 12][f];
-    const hoof = (x, y) => { c.poly([[x - 3, y], [x + 4, y], [x + 5, y + 5], [x - 4, y + 5]], mane[1]); c.rect(x - 3, y, 6, 1, mane[2]); };
-    // Tail and long back-bent legs.
-    c.limb(30, 44 + low, 17 - lean / 2, 56 + low / 2, 2.4, 3.4, mane);
-    for (const [hip, knee, foot, pal] of [[43, f === ATTACK ? 56 : 48, f === ATTACK ? 50 : 45, deep], [33, f === ATTACK ? 25 : 31, f === ATTACK ? 17 : 31, fur]]) {
-      c.limb(hip, 46 + low, knee, 58 + low / 3, 5.4, 3.4, pal); c.limb(knee, 58 + low / 3, foot, 70, 3, 2.3, pal);
-      c.ball(foot, 70, 4, 3, mane); hoof(foot, 72);
-    }
-    // Far arm, chest, woven sash, near arm.
-    const [ax, ay] = [[14, 56], [18, 30], [22, 46], [13, 66]][f];
-    const hand = (x, y, pal) => { c.ball(x, y, 3.6, 3.4, pal); for (const d of [-3, 0, 3]) c.rect(x + d, y + 3, 1, 2, WHITE); };
-    c.limb(47 + lean, 32 + low, 40 + lean + ax, ay, 4.4, 3, deep); hand(40 + lean + ax, ay, deep);
-    c.limb(39, 47 + low, 39 + lean * 0.7, 34 + low, 9, 11, fur); c.ball(41 + lean * 0.7, 35 + low, 7, 7, ['7d4c2e', 'ab7446', 'cf9a66']);
-    c.rect(41 + lean * 0.7, 32 + low, 1, 7, fur[0]);
-    c.ball(39, 47 + low, 9.5, 4, ['7a1f2c', 'c23a42', 'ee7a68']); for (let x = 31; x < 48; x += 4) c.rect(x, 47 + low, 2, 2, GOLD);
-    c.poly([[34, 49 + low], [42, 49 + low], [40, 58 + low], [35, 57 + low]], 'c23a42');
-    const nx = f === WARN ? 14 : 38 + lean - ax;
-    c.limb(30 + lean, 32 + low, nx, ay, 4.8, 3.2, fur); hand(nx, ay, fur);
-    // Neck, flowing mane, and the horse head facing right.
-    const hx = 40 + lean + (f === ATTACK ? 7 : 0), hy = 14 + low + (f === ATTACK ? 7 : f === TIRED ? 5 : 0);
-    c.limb(38 + lean, 30 + low, hx, hy + 2, 8, 6, fur);
-    for (const [dx, dy, len] of [[-3, -5, 9], [-5, 0, 12], [-6, 6, 13], [-6, 12, 12]]) c.limb(hx + dx, hy + dy, hx + dx - len + step * 2, hy + dy + (f === ATTACK ? 1 : 7), 4, 1, mane);
-    c.poly([[hx - 3, hy - 5], [hx - 4, hy - 14], [hx + 2, hy - 7]], fur[1]); c.poly([[hx + 3, hy - 6], [hx + 5, hy - 14], [hx + 8, hy - 5]], fur[2]);
-    c.limb(hx + 2, hy, hx + 14, hy + 6, 7, 4.6, fur); c.ball(hx + 15, hy + 7, 5, 4.4, nose);
-    c.rect(hx + 17, hy + 5, 2, 2, mane[0]); c.line(hx + 11, hy + 10, hx + 18, hy + 10, 1, mane[0]);
-    if (f === WARN || f === ATTACK) for (const x of [12, 15, 17]) c.rect(hx + x, hy + 10, 1, 2, WHITE);
-    c.limb(hx, hy - 7, hx + 7, hy - 3, 3, 1.4, mane);
-    if (f === TIRED) c.rect(hx + 4, hy, 4, 1, mane[0]); else { c.rect(hx + 4, hy - 1, 4, 3, f === CALM ? GOLD : RED); c.rect(hx + 6, hy - 1, 1, 3, mane[0]); }
-    // The three golden hairs.
-    for (const d of [0, 3, 6]) c.line(hx - 6 - d / 2, hy + d, hx - 15 - d / 3 + step * 2, hy + 8 + d, 1, GOLD);
-  });
 }
