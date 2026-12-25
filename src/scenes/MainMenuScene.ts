@@ -6,7 +6,6 @@ import { InputController } from '../systems/InputController';
 import { load, session } from '../systems/SaveManager';
 import { addScenery } from '../systems/scenery';
 import { addPanel, addText } from '../ui/text';
-import { setView } from '../ui/view';
 
 export class MainMenuScene extends Phaser.Scene {
   private controls!: InputController;
@@ -19,7 +18,6 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create() {
-    setView(this);
     this.controls = new InputController(this);
     const saved = load(localStorage);
     const start = (state: GameState) => {

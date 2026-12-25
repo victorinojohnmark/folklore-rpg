@@ -6,6 +6,7 @@ import { addFire, addNightLight } from './effects';
 export const SCENERY_IMAGES = [
   'tree1', 'tree2', 'tree3', 'palm', 'bamboo', 'banana', 'bush', 'pot', 'well', 'mound', 'rock', 'crystal',
   'campfire', 'mangrove1', 'mangrove2', 'sign', 'boat', 'hut1', 'hut2', 'hut3', 'stall', 'counter', 'cave-mouth',
+  'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 
 interface Piece {
@@ -38,6 +39,11 @@ const PIECES: Record<number, Piece> = {
   [T.boatL]: { images: ['boat'], dx: 8, dy: 4 },
   [T.door]: { images: ['hut1', 'hut2', 'hut3'], dx: 8, dy: 3, front: -3 },
   [T.awning]: { images: ['stall'], dx: 32, dy: 32, front: -20, firstOnly: true },
+  [T.balete]: { images: ['balete'], dy: 4 },
+  [T.silverTree]: { images: ['silver-tree'] },
+  [T.lamp]: { images: ['lamp'], dy: 1 },
+  [T.feast]: { images: ['feast'], dy: 3 },
+  [T.palace]: { images: ['palace'], dx: 8, dy: 8, front: -6 },
   [T.counter]: { images: ['counter'], dx: 32, firstOnly: true },
 };
 const HIDDEN = new Set<number>([
@@ -86,8 +92,11 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
       const baseY = y + tile.y * 16 + 16;
       const depth = 10 + (tile.y * 16 + 16 + (piece.dy ?? 0) + (piece.front ?? 0)) * 0.001;
       const image = scene.add.image(baseX + (piece.dx ?? 0), baseY + (piece.dy ?? 0), name).setOrigin(0.5, 1).setDepth(depth);
-      if (image.height > 40 && name !== 'stall') tall.push(image);
+      if (image.height > 40 && name !== 'stall' && name !== 'palace') tall.push(image);
       if (name.startsWith('hut')) for (const side of [-41, 33]) lights.push(addNightLight(scene, image.x + side, image.y - 27, 0.5));
+      if (name === 'lamp') lights.push(addNightLight(scene, image.x, image.y - 28, 0.8));
+      if (name === 'palace') lights.push(addNightLight(scene, image.x, image.y - 24, 1.3));
+      if (name === 'balete') lights.push(addNightLight(scene, image.x, image.y - 16, 0.7));
       if (name === 'stall') lights.push(addNightLight(scene, image.x, image.y - 12, 0.9));
       if (name === 'campfire') addFire(scene, baseX, baseY - 9, depth + 0.0001, at(ground, tile.x, tile.y) >= T.caveFloor && at(ground, tile.x, tile.y) <= T.rock ? 1 : 0.35); // weaker in daylight
     });
@@ -122,11 +131,11 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
 /** Ferns, flowers and stones on open grass. Only for looks: the player walks over them. */
 function addPlants(scene: Phaser.Scene, ground: Layer, others: Layer[], at: (l: Layer, x: number, y: number) => number, x: number, y: number) {
   ground.forEachTile((tile) => {
-    const forest = FOREST.has(tile.index) && tile.index !== T.tallGrass;
-    if ((!forest && !GRASS.has(tile.index)) || others.some((l) => at(l, tile.x, tile.y))) return;
+    const forest = FOREST.has(tile.index) && tile.index !== T.tallGrass, garden = tile.index === T.garden;
+    if ((!forest && !garden && !GRASS.has(tile.index)) || others.some((l) => at(l, tile.x, tile.y))) return;
     const pick = (Math.imul(tile.x + 11, 73856093) ^ Math.imul(tile.y + 5, 19349663)) >>> 0;
     if (pick % 100 >= (forest ? 9 : 12)) return;
-    const frame = forest ? [4, 4, 5, 3][(pick >>> 8) % 4] : [0, 1, 2, 1, 2, 3][(pick >>> 8) % 6];
+    const frame = garden ? [5, 5, 2][(pick >>> 8) % 3] : forest ? [4, 4, 5, 3][(pick >>> 8) % 4] : [0, 1, 2, 1, 2, 3][(pick >>> 8) % 6];
     scene.add.image(x + tile.x * 16 + 8, y + tile.y * 16 + 6, 'decor', frame).setDepth(1.5);
   });
 }

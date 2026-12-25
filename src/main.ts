@@ -5,20 +5,19 @@ import { MainMenuScene } from './scenes/MainMenuScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { UIScene } from './scenes/UIScene';
 import { audio } from './systems/audio';
-import { DETAIL, VIEW } from './ui/view';
 
-/** The biggest size that fits, in half steps of real screen pixels, so the art stays sharp. */
+/** The biggest size that fits, in whole steps of real screen pixels, so every art pixel has the same size. */
 function bestZoom() {
   const dots = window.devicePixelRatio || 1;
-  const fit = Math.min(window.innerWidth / (VIEW.w * DETAIL), window.innerHeight / (VIEW.h * DETAIL)) * dots;
-  return Math.max(0.5, Math.floor(fit * 2) / 2) / dots;
+  const fit = Math.min(window.innerWidth / 480, window.innerHeight / 270) * dots;
+  return Math.max(1, Math.floor(fit)) / dots;
 }
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,
   parent: 'game',
-  width: VIEW.w * DETAIL,
-  height: VIEW.h * DETAIL,
+  width: 480,
+  height: 270,
   pixelArt: true,
   backgroundColor: '#14141f',
   scale: {

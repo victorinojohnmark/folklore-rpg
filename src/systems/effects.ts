@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser';
-import { SCREEN } from '../ui/view';
 
 const DARK = { w: 1040, h: 620 };
 
@@ -63,7 +62,7 @@ export function addFog(scene: Phaser.Scene, amount: number) {
     texture.refresh();
   }
   for (const [speed, depth] of [[9000, 22], [14000, 23]]) {
-    const fog = scene.add.tileSprite(SCREEN.x - 4, SCREEN.y - 4, 490, 282, 'fog').setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(amount);
+    const fog = scene.add.tileSprite(-4, -4, 490, 282, 'fog').setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(amount);
     scene.tweens.add({ targets: fog, tilePositionX: depth === 22 ? 256 : -256, duration: speed * 2, repeat: -1 });
   }
 }
@@ -88,7 +87,7 @@ const NIGHT = 0x0b1445;
 
 /** A color over the whole screen for evening and night. */
 export function addSky(scene: Phaser.Scene) {
-  const sky = scene.add.rectangle(SCREEN.x - 4, SCREEN.y - 4, 490, 282, NIGHT, 0).setOrigin(0).setScrollFactor(0).setDepth(24);
+  const sky = scene.add.rectangle(-4, -4, 490, 282, NIGHT, 0).setOrigin(0).setScrollFactor(0).setDepth(24);
   return {
     /** `dark` goes from 0 (day) to 1 (night). */
     set(dark: number, strength = 0.58) {
@@ -105,12 +104,12 @@ export function addNightLight(scene: Phaser.Scene, x: number, y: number, scale: 
   return scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(26).setScale(scale).setAlpha(0);
 }
 
-export type Mood = 'village' | 'forest' | 'cave' | 'swamp';
+export type Mood = 'village' | 'forest' | 'cave' | 'swamp' | 'hidden';
 
 /** Small things floating in the air: petals, leaves and fireflies, or cave dust. */
 export function addAir(scene: Phaser.Scene, mood: Mood) {
   const drift = (tint: number[], extra: object) =>
-    scene.add.particles(SCREEN.x, SCREEN.y, 'dust', {
+    scene.add.particles(0, 0, 'dust', {
       x: { min: -20, max: 500 }, y: { min: -10, max: 270 }, tint, lifespan: 6000, frequency: 420,
       alpha: { start: 0.9, end: 0 }, ...extra,
     }).setScrollFactor(0).setDepth(28);
@@ -120,5 +119,6 @@ export function addAir(scene: Phaser.Scene, mood: Mood) {
     drift([0xf6ff9a], { speedX: { min: -8, max: 8 }, speedY: { min: -8, max: 4 }, lifespan: 3200, frequency: 380 });
   }
   if (mood === 'swamp') drift([0x7fffd4, 0xb8ffe0], { speedX: { min: -5, max: 5 }, speedY: { min: -10, max: -3 }, lifespan: 4000, frequency: 260 });
+  if (mood === 'hidden') drift([0xffe9a0, 0xe2c8ff, 0xffffff], { speedX: { min: -5, max: 5 }, speedY: { min: -12, max: -4 }, lifespan: 4500, frequency: 150 });
   if (mood === 'cave') drift([0xb9a8e6], { speedX: { min: -4, max: 4 }, speedY: { min: -7, max: -2 }, scale: 0.5, frequency: 500 });
 }

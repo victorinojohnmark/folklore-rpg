@@ -1,3 +1,4 @@
+import type { AreaId } from './areas';
 import type { ItemId } from './items';
 
 /** One thing someone says. The last entry whose `when` flag is set is used. */
@@ -6,18 +7,43 @@ export interface Talk {
   pages: string[];
   /** Flag to set when the talk ends. */
   sets?: string;
+  /** Moves the player when the talk ends. */
+  goes?: { to: AreaId; at: string };
+  /** Asked when the talk ends. `result` is a key in OUTCOMES; leave it out to do nothing. */
+  choices?: { label: string; about: string; result?: string }[];
 }
 export interface Speaker {
   name: string;
   talks: Talk[];
   /** A picture from sprites/portraits. Villagers use their own name. */
   portrait?: string;
+  /** Uses another villager's pictures. */
+  look?: string;
+  /** Not here from the first flag until the second one. */
+  away?: [from: string, until: string];
   /** Given for free whenever the player has none in the bag, so there is always some food. */
   gift?: { item: ItemId; page: string };
   /** Said at night instead of the usual talks. */
   night?: string[];
   /** Opens the shop after talking. */
   shop?: boolean;
+}
+
+/** One of the three children. Only one of them is real. */
+function totoyInGarden(line: string, result = 'wrong-totoy'): Speaker {
+  return {
+    name: 'Totoy?', look: 'totoy',
+    talks: [
+      { pages: ['He is chasing fireflies, and does not hear you. Maybe the lady at the palace can help.'] },
+      {
+        when: 'met-engkantada', pages: [line],
+        choices: [
+          { label: 'Keep looking', about: 'You are not sure yet.' },
+          { label: 'You are the real Totoy!', about: 'Take his hand and bring him home.', result },
+        ],
+      },
+    ],
+  };
 }
 
 /** Keep each page under 150 characters, so it fits the dialogue box. */
@@ -53,7 +79,21 @@ export const VILLAGERS: Record<string, Speaker> = {
         ],
       },
       { when: 'quest-done', pages: ['The swamp path is in the south of the forest. If a lady in white calls you, listen first. Not every spirit is cruel.'] },
-      { when: 'anting-anting', pages: ['The boats came home last night! They followed a light in the bakawan.', 'That anting-anting suits you. You have a good heart, anak. Rest now. There will be other adventures.'] },
+      {
+        when: 'anting-anting', sets: 'totoy-taken',
+        pages: [
+          'The boats came home! But anak, Totoy is gone. He was playing by the old balete, in the southeast of the forest.',
+          'The engkanto live in such trees. We see a tree, but to them it is a palace. Sometimes they take people into their world.',
+          'Greet the balete, and it may let you in. But listen: do NOT eat their black rice. Whoever eats it forgets the way home.',
+          'You will know their food. It is never salted. Bring our Totoy back!',
+        ],
+      },
+      { when: 'totoy-taken', pages: ['Totoy is inside the old balete, southeast in the forest. Do not eat the black rice! And remember, their food has no salt.'] },
+      {
+        when: 'totoy-home', sets: 'story-done',
+        pages: ['Totoy! You are home! Oh, anak, thank you.', 'The engkanto are not all cruel. But their world is theirs, and ours is ours.', 'Come, eat with us. With plenty of salt!', 'THE END of this adventure, for now. Thank you for playing! You can keep exploring.'],
+      },
+      { when: 'story-done', pages: ['Totoy tells everyone about the golden palace. Nobody believes him, except us.'] },
     ],
   },
   'aling-nena': {
@@ -92,7 +132,7 @@ export const VILLAGERS: Record<string, Speaker> = {
           'You found them all... Look, the lantern shines again. The fog is lifting.',
           'Take this anting-anting. He wore it at sea. It will protect you, as it could not protect him.',
           'You received the ANTING-ANTING! In every fight, it blocks the first hit.',
-          'THE END of this adventure, for now. Thank you for playing! You can keep exploring.',
+          'Now go home. I hear someone crying in the village.',
         ],
       },
       { when: 'anting-anting', pages: ['Three boats passed safely last night. Thank you, kind one.'] },
@@ -100,11 +140,54 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   totoy: {
     name: 'Totoy',
+    away: ['anting-anting', 'totoy-home'],
     night: ['Lola says something with wings flies at night. I am not scared! ...Will you walk me home?'],
     talks: [
       { pages: ['My lola says when you are lost, wear your shirt inside out. Then the Tikbalang cannot trick you!'] },
       { when: 'won-tikbalang', pages: ['You met a real Tikbalang? Was it as tall as a coconut tree?'] },
+      { when: 'totoy-home', pages: ['The palace was all gold! But the rice had no taste, so I knew. Lola always says: no salt, no eating!'] },
     ],
+  },
+  engkantada: {
+    name: 'Engkantada',
+    talks: [
+      {
+        sets: 'met-engkantada',
+        pages: [
+          'A visitor who said "tabi-tabi po"! How rare. Welcome to our city. Humans see only a tree.',
+          'You came for the boy? He laughed so brightly that I invited him in. I did not think anyone would miss him.',
+          'Three children play in my garden. Two are only dreams of mine. Find the real one, and I will let him go.',
+          'Choose a dream, and you will wake up outside. Now, are you hungry? The table is ready...',
+        ],
+      },
+      { when: 'met-engkantada', pages: ['Three children: two in the west, one in the east. Listen to what they say about home, and about food.'] },
+    ],
+  },
+  'totoy-west': totoyInGarden('This black rice is the best thing I ever ate! Did you try it? You should eat too. Eat, eat!'),
+  'totoy-south': totoyInGarden('Home? What home? I have always lived here, in the garden. Come and play with me forever!'),
+  'totoy-east': totoyInGarden('You came! I am so hungry, but I did not eat. The rice smelled wrong. No salt! And see, my shirt is inside out.', 'found-totoy'),
+};
+
+/** What happens after a choice. */
+export const OUTCOMES: Record<string, { name: string; portrait?: string; pages: string[]; sets?: string; heart?: boolean; goes: { to: AreaId; at: string } }> = {
+  'wrong-totoy': {
+    name: 'Engkantada', portrait: 'engkantada',
+    pages: ['The boy laughs, and breaks into a cloud of fireflies.', '"That was only a dream," says a soft voice. "Wake up, and try again."'],
+    goes: { to: 'forest', at: 'from-balete' },
+  },
+  'ate-rice': {
+    name: 'Feast',
+    pages: ['The rice is soft and sweet, but it has no salt at all. Your eyes feel heavy...', 'Your head clears in time. You wake up under the balete, with leaves in your hair.'],
+    goes: { to: 'forest', at: 'from-balete' },
+  },
+  'found-totoy': {
+    name: 'Engkantada', portrait: 'engkantada', sets: 'totoy-home', heart: true,
+    pages: [
+      'You listened well. Yes, this is the real boy. A promise is a promise.',
+      'I was lonely, and I forgot that he has a family. Forgive me. I will not call him again.',
+      'Take my blessing for the road. You gained one more heart!',
+    ],
+    goes: { to: 'forest', at: 'from-balete' },
   },
 };
 
@@ -128,6 +211,28 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
   'village-sign': { name: 'Sign', talks: [{ pages: ['EAST: Whispering Forest. Travelers, please be careful.'] }] },
   'forest-sign': { name: 'Sign', talks: [{ pages: ['WEST: Baryo.  EAST: bridge and cave.', 'Someone wrote below: "Be polite to the mound in the south."'] }] },
   'cave-sign': { name: 'Old sign', talks: [{ pages: ['The words are faded. You can only read "...paths" and "...lost".'] }] },
+  'old-balete': {
+    name: 'Old Balete',
+    talks: [
+      { pages: ['"Tabi-tabi po." This balete is older than the village. For a moment, you hear music from inside.'] },
+      {
+        when: 'totoy-taken', sets: 'entered-city',
+        pages: ['"Tabi-tabi po. I am looking for a boy."', 'The music grows louder. The hollow fills with golden light, and you step inside...'],
+        goes: { to: 'hidden-city', at: 'from-balete' },
+      },
+      { when: 'totoy-home', pages: ['"Tabi-tabi po." The leaves shake softly, as if someone waved at you.'] },
+    ],
+  },
+  feast: {
+    name: 'Feast',
+    talks: [{
+      pages: ['A table of golden plates. In the middle is a tall bowl of BLACK RICE. It smells wonderful.'],
+      choices: [
+        { label: 'Do not eat', about: 'Aling Rosa warned you about this.' },
+        { label: 'Eat the black rice', about: 'Just one spoon...', result: 'ate-rice' },
+      ],
+    }],
+  },
   'swamp-sign': { name: 'Sign', talks: [{ pages: ['SOUTH: the bakawan. Fishermen, do not follow the lights!'] }] },
   'swamp-post': { name: 'Old sign', talks: [{ pages: ['Stay on the walkways. The water is deeper than it looks.'] }] },
   'swamp-campfire': { name: 'Campfire', effect: 'rest', talks: [{ pages: ['A fisherman left this fire. You rest and feel fully healed.'] }] },
@@ -206,5 +311,10 @@ export const GOALS: { when?: string; text: string }[] = [
   { when: 'quest-done', text: 'Go south, to the swamp' },
   { when: 'lady-met', text: 'Find the three lights' },
   { when: 'lights-found', text: 'Return to the White Lady' },
-  { when: 'anting-anting', text: '' },
+  { when: 'anting-anting', text: 'Go home to Aling Rosa' },
+  { when: 'totoy-taken', text: 'Greet the old balete' },
+  { when: 'entered-city', text: 'Talk to the lady at the palace' },
+  { when: 'met-engkantada', text: 'Find the real Totoy' },
+  { when: 'totoy-home', text: 'Return to Aling Rosa' },
+  { when: 'story-done', text: '' },
 ];

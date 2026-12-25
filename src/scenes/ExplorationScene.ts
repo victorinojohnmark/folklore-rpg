@@ -3,7 +3,7 @@ import { AREAS, type AreaId } from '../data/areas';
 import { BATTLES, LIGHTS } from '../data/battles';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, LIGHT_FOUND, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, LIGHT_FOUND, OUTCOMES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { PRICES, sellPrice } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -22,7 +22,6 @@ import { session } from '../systems/SaveManager';
 import { addScenery, type Scenery } from '../systems/scenery';
 import { TorchPuzzle } from '../systems/TorchPuzzle';
 import { addText } from '../ui/text';
-import { setView } from '../ui/view';
 import type { BattleResult } from './BattleScene';
 import type { MenuItem, UIScene } from './UIScene';
 
@@ -78,7 +77,6 @@ export class ExplorationScene extends Phaser.Scene {
 
   /** `at` is the name of a point on the map. Without it, the saved position is used. */
   create({ at, fainted }: { at?: string; fainted?: boolean } = {}) {
-    setView(this);
     const state = session.state;
     const area = state.data.area;
     if (!AREAS[area].dungeon) state.clear(FIRE_USED);
@@ -199,12 +197,13 @@ export class ExplorationScene extends Phaser.Scene {
 
   private playMusic() {
     const { area, time } = session.state.data;
-    audio.music(!AREAS[area].dungeon && isNight(time) ? 'night' : AREAS[area].music);
+    audio.music(!AREAS[area].dungeon && !AREAS[area].timeless && isNight(time) ? 'night' : AREAS[area].music);
   }
 
   private drawTime() {
-    const dark = darknessAt(session.state.data.time);
-    this.sky?.set(dark);
+    const { timeless } = AREAS[session.state.data.area];
+    const dark = timeless ? 0.8 : darknessAt(session.state.data.time);
+    this.sky?.set(dark, timeless ? 0.3 : undefined);
     this.scenery.setNight(dark);
     this.lantern?.setAlpha(dark * 0.5);
   }
@@ -212,7 +211,7 @@ export class ExplorationScene extends Phaser.Scene {
   /** Returns true if something opened because of the time. */
   private passTime(ms: number): boolean {
     const { state } = session;
-    if (AREAS[state.data.area].dungeon) return false;
+    if (AREAS[state.data.area].dungeon || AREAS[state.data.area].timeless) return false;
     const before = isNight(state.data.time);
     state.data.time = addTime(state.data.time, ms);
     this.drawTime();
@@ -236,13 +235,15 @@ export class ExplorationScene extends Phaser.Scene {
     if (type === 'exit') {
       this.triggers.push({ area, run: () => this.goTo(prop<AreaId>('to')!, prop<string>('at')!) });
     } else if (type === 'npc') {
-      const npc = new Npc(this, x, y, name);
+      const { away, look = name } = VILLAGERS[name];
+      if (away && session.state.has(away[0]) && !session.state.has(away[1])) return;
+      const npc = new Npc(this, x, y, look);
       this.physics.add.collider(this.player, npc);
       this.usables.push({
         x, y,
         use: () => {
           npc.lookAt(this.player.feet);
-          this.talk(VILLAGERS[name], name, this.takeGift(VILLAGERS[name]));
+          this.talk(VILLAGERS[name], look, this.takeGift(VILLAGERS[name]));
         },
       });
     } else if (type === 'look') {
@@ -272,8 +273,26 @@ export class ExplorationScene extends Phaser.Scene {
         if (talk.sets) session.state.set(talk.sets);
         this.saveNow();
         if (speaker.shop) this.openShop();
+        if (talk.choices) this.choose(speaker.name, talk.choices);
+        if (talk.goes) this.goTo(talk.goes.to, talk.goes.at);
       },
     });
+  }
+
+  private choose(title: string, choices: NonNullable<Talk['choices']>) {
+    this.ui.openMenu(title, () => choices.map(({ label, about, result }) => ({
+      label, about,
+      run: () => {
+        this.ui.closeMenu();
+        if (!result) return;
+        const { name, portrait, pages, sets, heart, goes } = OUTCOMES[result];
+        if (sets) session.state.set(sets);
+        if (heart) session.state.addHeart();
+        if (sets) audio.sfx.find();
+        else audio.sfx.wrong();
+        this.ui.say(name, pages, { portrait, onDone: () => this.goTo(goes.to, goes.at) });
+      },
+    })));
   }
 
   private usePlace(name: string) {

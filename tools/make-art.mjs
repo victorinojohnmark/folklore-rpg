@@ -133,10 +133,14 @@ tile('rock', (r, c) => { c.oval(7.5, 9, 7, 6, '3a3054'); c.oval(6.5, 7.5, 5, 4, 
   }));
 }
 drawGround(tile);
-canvas(sheet.w, sheet.h, { hd: true, px: sheet.px }).save(out('tiles/placeholder.png')); // kept for editing the maps in Tiled
+// Simple marks for the hidden city; the game shows large pictures instead.
+for (const [name, color] of [['marble', 'e6def2'], ['marble2', 'd8cdea'], ['garden', '3a5f78'], ['silverTree', 'c9b8e6'], ['balete', '1f5e42'], ['palace', 'f2c14e'], ['lamp', 'ffe9ae'], ['feast', '8e1f2b']]) {
+  tile(name, (r) => { r(0, 0, 16, 16, color); r(2, 2, 12, 1, 'ffffff'); });
+}
+sheet.save(out('tiles/placeholder.png')); // kept for editing the maps in Tiled
 const hdSheet = sheet.doubled();
 drawHdGround(hdSheet);
-hdSheet.save(out('tiles/ground.png'));
+hdSheet.save(out('tiles/ground.png'), 96);
 drawHdFringe(out('tiles/fringe.png'));
 mkdirSync(out('sprites/props'), { recursive: true });
 drawProps((name) => out(`sprites/props/${name}.png`));
@@ -216,5 +220,5 @@ const hdItems = items.doubled();
   c.clear();
   conceptItem(c, name);
 });
-hdItems.save(out('sprites/items.png'));
+hdItems.save(out('sprites/items.png'), 64);
 console.log('Art written.');

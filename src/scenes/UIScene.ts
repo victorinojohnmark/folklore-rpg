@@ -8,7 +8,6 @@ import { DialogueSession } from '../systems/DialogueSession';
 import { hitsLeft } from '../systems/gear';
 import { session } from '../systems/SaveManager';
 import { addPanel, addText } from '../ui/text';
-import { setView } from '../ui/view';
 
 export interface MenuItem {
   label: string;
@@ -46,7 +45,6 @@ export class UIScene extends Phaser.Scene {
   }
 
   create() {
-    setView(this);
     this.hearts = [];
     this.dialogue = null;
     this.menu = null;

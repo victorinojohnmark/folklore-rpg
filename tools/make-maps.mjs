@@ -144,7 +144,7 @@ class MapBuilder {
   m.fill('solid', 47, 4, 2, 2, null);
   m.fill('ground', 47, 4, 2, 2, 'caveDoor');
   // Things to keep clear of trees: [x, y, w, h].
-  const clear = [...roads, [25, 0, 5, 40], [37, 11, 9, 9], [41, 0, 15, 9], [9, 31, 7, 6], [43, 9, 5, 4]];
+  const clear = [...roads, [25, 0, 5, 40], [37, 11, 9, 9], [41, 0, 15, 9], [9, 31, 7, 6], [43, 9, 5, 4], [47, 27, 7, 10]];
   const isClear = (x, y) => clear.some(([a, b, w, h]) => x >= a - 1 && x <= a + w && y >= b - 1 && y <= b + h);
   for (let y = 3; y < 38; y += 3) for (let x = 2; x < 54; x += 3) {
     const tx = x + ((x * 7 + y * 5) % 2), ty = y + ((x * 3 + y * 11) % 2);
@@ -188,6 +188,9 @@ class MapBuilder {
   m.add('look', 'campfire', 45.5, 9.5);
   m.add('fight', 'first-fight', 25, 7, { w: 1, h: 4 });
   m.add('event', 'tikbalang-sighting', 32, 15, { w: 9, h: 1, showX: 41 * 16, showY: 15 * 16 });
+  // The old balete in the southeast: the door to the hidden city.
+  m.put(50, 33, 'balete'); m.put(49, 33, 'wall'); m.put(51, 33, 'wall');
+  m.add('look', 'old-balete', 50.5, 33.5); m.add('point', 'from-balete', 50.5, 35.2);
   m.save('forest');
 }
 
@@ -217,6 +220,28 @@ class MapBuilder {
   for (const [item, spots] of Object.entries({ capiz: [[7, 21], [43, 20], [27, 31], [20, 6]], crab: [[4, 20], [38, 19], [29, 29], [21, 28]] }))
     for (const [x, y] of spots) { m.put(x, y, null); m.add('gather', item, x + 0.5, y + 0.5); }
   m.save('swamp');
+}
+
+// ---- The hidden city of the engkanto ----
+{
+  const m = new MapBuilder(36, 28, 'garden');
+  m.fill('ground', 10, 11, 16, 8, 'marble');
+  for (const [x, y, w, h] of [[17, 19, 2, 9], [4, 13, 6, 2], [26, 13, 6, 2], [4, 13, 2, 9], [30, 13, 2, 9]]) m.fill('ground', x, y, w, h, 'marble');
+  for (let y = 12; y < 19; y += 2) for (let x = 11; x < 26; x += 2) m.fill('ground', x, y, 1, 1, 'marble2');
+  m.fill('solid', 13, 7, 10, 3, 'wall'); m.put(17, 9, 'palace');
+  for (const [x, y] of [[10, 11], [25, 11], [10, 18], [25, 18], [16, 22], [19, 22], [3, 16], [32, 16]]) m.put(x, y, 'lamp');
+  m.put(22, 15, 'feast'); m.put(21, 15, 'wall'); m.put(23, 15, 'wall');
+  for (let x = 0; x < 36; x += 2) { m.put(x, 1, 'silverTree'); if (x < 16 || x > 19) m.put(x, 27, 'silverTree'); m.fill('solid', x + 1, 0, 1, 1, 'wall'); m.fill('solid', x + 1, 1, 1, 1, 'wall'); if (x < 16 || x > 19) m.fill('solid', x + 1, 27, 1, 1, 'wall'); }
+  for (let y = 3; y < 27; y += 2) for (const x of [0, 35]) { m.put(x, y, 'silverTree'); m.put(x, y - 1, 'wall'); }
+  for (const x of [0, 35]) m.put(x, 26, 'wall');
+  m.put(16, 27, 'wall'); m.put(19, 27, 'wall');
+  for (const [x, y] of [[4, 5], [8, 8], [28, 6], [31, 9], [8, 22], [13, 24], [23, 24], [27, 21], [7, 17], [28, 17]]) m.put(x, y, 'silverTree');
+  m.add('point', 'spawn', 18, 24.5); m.add('point', 'from-balete', 18, 24.5);
+  m.add('exit', 'to-forest', 17, 27.2, { w: 2, h: 0.8, to: 'forest', at: 'from-balete' });
+  m.add('npc', 'engkantada', 18, 12.4);
+  m.add('npc', 'totoy-west', 5.5, 10.6); m.add('npc', 'totoy-south', 5.5, 23.4); m.add('npc', 'totoy-east', 30.5, 23.4);
+  m.add('look', 'feast', 22.5, 15.5);
+  m.save('hidden-city');
 }
 
 // ---- Dungeon: five rooms, each about one screen ----

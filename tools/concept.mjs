@@ -204,6 +204,22 @@ export function drawFromConcept(out) {
   for (let row = 0; row < 4; row++) for (let f = 0; f < 5; f++) stamp(ghost.cell(f * 64, row * 88, 64, 88), row === 2 ? mirror(lady) : lady, 32, 86 - (f === 4 ? 1 : 0));
   ghost.save(out('white-lady'));
 
+  // ---- Engkantada: the same shape with golden hair, a green dress and a crown ----
+  const queen = lady.map((row, y) => row.map((p, x) => {
+    if (!p || light(p) < 34) return p;
+    const l = light(p), at = y / lady.length, middle = Math.abs(x - row.length / 2) < row.length * 0.2;
+    if (l < 100) return ramp(['6e4416', 'c98f2e', 'ffe08a'], (l - 34) / 60);
+    if (at > 0.33) return middle || at > 0.6 ? ramp(['1f5e42', '4fae78', 'd8ffe0'], (l - 100) / 140) : [Math.min(255, p[0] * 1.08), p[1] * 0.92, p[2] * 0.78];
+    return [Math.min(255, p[0] * 1.1), p[1] * 0.95, p[2] * 0.8];
+  }));
+  const fairy = canvas(64 * 5, 88 * 4, { hd: true });
+  for (let row = 0; row < 4; row++) for (let f = 0; f < 5; f++) {
+    const c = fairy.cell(f * 64, row * 88, 64, 88), top = 85 - lady.length;
+    stamp(c, row === 2 ? mirror(queen) : queen, 32, 86);
+    c.rect(24, top + 5, 17, 3, 'd9a441'); for (const [x, h] of [[24, 4], [28, 6], [32, 8], [36, 6], [40, 4]]) c.line(x, top + 5, x, top + 6 - h, 1, 'ffe08a'); c.rect(31, top + 5, 3, 2, 'e8505b');
+  }
+  fairy.save(out('engkantada'));
+
   // ---- Tikbalang: calm, warning, attack, tired, calm. It faces right in the game ----
   const horse = grow(mirror(trim(cut(get, 14, 818, 74, 122, { dropShadow: true, holes: 0.7 }))), 150);
   const boss = canvas(160 * 5, 160, { hd: true });

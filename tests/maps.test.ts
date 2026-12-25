@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AREAS } from '../src/data/areas';
 import { BATTLES } from '../src/data/battles';
 import { ITEMS } from '../src/data/items';
-import { CHESTS, EVENTS, GATES, PLACES, TORCHES, VILLAGERS } from '../src/data/text';
+import { CHESTS, EVENTS, GATES, OUTCOMES, PLACES, TORCHES, VILLAGERS } from '../src/data/text';
 
 interface Thing { type: string; name: string; x: number; y: number; width: number; height: number; properties: { name: string; value: unknown }[] }
 const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, gate: GATES, torch: TORCHES, event: EVENTS, fight: BATTLES, gather: ITEMS };
@@ -67,5 +67,15 @@ describe.each(Object.keys(AREAS))('map: %s', (area) => {
 
 it('keeps every page of text short enough for the dialogue box', () => {
   const speakers = [...Object.values(VILLAGERS), ...Object.values(PLACES)];
+  for (const { pages } of Object.values(OUTCOMES)) for (const page of pages) expect(page.length, page).toBeLessThan(150);
   for (const s of speakers) for (const t of s.talks) for (const page of t.pages) expect(page.length, page).toBeLessThan(150);
+});
+
+it('has one real Totoy, and every choice leads to a real place', () => {
+  const results = [...Object.values(VILLAGERS), ...Object.values(PLACES)].flatMap((s) => s.talks).flatMap((t) => t.choices ?? []).flatMap((c) => c.result ?? []);
+  for (const result of results) {
+    const { goes } = OUTCOMES[result];
+    expect(read(goes.to).points.map((p) => p.name)).toContain(goes.at);
+  }
+  expect(results.filter((r) => OUTCOMES[r].sets === 'totoy-home')).toHaveLength(1);
 });

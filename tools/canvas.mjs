@@ -3,8 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
 /**
- * Art is drawn small and doubled when saved, with smooth diagonal edges (the Scale2x method).
- * Use `hd: true` for art that is already drawn at full size.
+ * Everything is saved at game size: one art pixel is one game pixel.
+ * Use `hd: true` for art drawn at twice the size. It is made small and gets few colors when saved, for the 16-bit look.
  */
 export function canvas(w, h, { hd = false, px = Buffer.alloc(w * h * 4) } = {}) {
   const cells = [];
@@ -124,8 +124,23 @@ export function canvas(w, h, { hd = false, px = Buffer.alloc(w * h * 4) } = {}) 
       }
       return canvas(w * 2, h * 2, { hd: true, px: big });
     },
-    save(path) {
-      if (!hd) return this.doubled().save(path);
+    /** Halves the size and limits the colors of each frame. */
+    retro(colors) {
+      const W = Math.ceil(w / 2), H = Math.ceil(h / 2), small = Buffer.alloc(W * H * 4);
+      const at = (x, y) => (inside(x, y) && px[(y * w + x) * 4 + 3] ? [...px.subarray((y * w + x) * 4, (y * w + x) * 4 + 3)] : null);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const four = [at(x * 2, y * 2), at(x * 2 + 1, y * 2), at(x * 2, y * 2 + 1), at(x * 2 + 1, y * 2 + 1)].filter(Boolean);
+        if (four.length < 2) continue;
+        // Take the real color nearest to the average, not the average itself, so nothing gets blurry.
+        const mean = [0, 1, 2].map((c) => four.reduce((sum, p) => sum + p[c], 0) / four.length);
+        const best = four.reduce((a, b) => (gap(b, mean) < gap(a, mean) ? b : a));
+        small.set([...best, 255], (y * W + x) * 4);
+      }
+      limitColors(small, colors);
+      return canvas(W, H, { px: small });
+    },
+    save(path, colors = 28) {
+      if (hd) return this.retro(colors).save(path);
       const raw = Buffer.alloc((w * 4 + 1) * h);
       for (let y = 0; y < h; y++) px.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4);
       const chunk = (type, data) => {
@@ -145,6 +160,34 @@ export function canvas(w, h, { hd = false, px = Buffer.alloc(w * h * 4) } = {}) 
       ]));
     },
   };
+}
+
+const gap = (a, b) => (a[0] - b[0]) ** 2 * 0.3 + (a[1] - b[1]) ** 2 * 0.59 + (a[2] - b[2]) ** 2 * 0.11;
+
+/** Repaints a picture with only a few colors, chosen from the picture itself. */
+function limitColors(px, count) {
+  const seen = new Map();
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3]) { const key = px.readUInt32BE(i); seen.set(key, (seen.get(key) ?? 0) + 1); }
+  const all = [...seen].map(([key, n]) => ({ key, n, c: [key >>> 24, (key >>> 16) & 255, (key >>> 8) & 255] }));
+  if (all.length <= count) return;
+  // Start with the most used color, then add colors that are far from the ones already chosen.
+  const picked = [all.reduce((a, b) => (b.n > a.n ? b : a)).c];
+  const far = all.map((p) => gap(p.c, picked[0]));
+  while (picked.length < count) {
+    const i = all.reduce((best, p, k) => (far[k] * Math.sqrt(p.n) > far[best] * Math.sqrt(all[best].n) ? k : best), 0);
+    picked.push(all[i].c);
+    all.forEach((p, k) => (far[k] = Math.min(far[k], gap(p.c, all[i].c))));
+  }
+  const nearest = (c) => picked.reduce((best, p, k) => (gap(c, p) < gap(c, picked[best]) ? k : best), 0);
+  for (let round = 0; round < 4; round++) {
+    const sums = picked.map(() => [0, 0, 0, 0]);
+    for (const { c, n } of all) { const s = sums[nearest(c)]; c.forEach((v, k) => (s[k] += v * n)); s[3] += n; }
+    sums.forEach((s, k) => { if (s[3]) picked[k] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+  }
+  // 16-bit consoles had 32 steps for red, green and blue.
+  const final = picked.map((c) => c.map((v) => Math.min(255, Math.round(v / 8.226) * 8.226)));
+  const lookup = new Map(all.map(({ key, c }) => [key, final[nearest(c)]]));
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3]) px.set(lookup.get(px.readUInt32BE(i)).map(Math.round), i);
 }
 
 /** Random numbers that are the same every run, so the art does not change by itself. */

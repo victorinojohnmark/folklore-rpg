@@ -7,4 +7,5 @@ export const TILE = {
   bambooTop: 40, caveFloor: 41, caveWall: 42, caveTop: 43, caveDoor: 44, crystal: 45, rubble: 47, rock: 48,
   water2: 49, water3: 50, grass2: 51, path2: 52, forest2: 53, cave2: 54, forestFlowers: 55,
   mud: 57, mud2: 58, bog: 59, bog2: 60, bog3: 61, lily: 62, reeds: 63, mangrove: 64,
+  marble: 65, marble2: 66, garden: 67, silverTree: 68, balete: 69, palace: 70, lamp: 71, feast: 72,
 } as const;

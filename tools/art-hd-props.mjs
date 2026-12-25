@@ -206,4 +206,55 @@ export function drawHdProps(out) {
     for (const [x, p] of [[10, ['8e1f2b', 'e04a4a', 'ffb0a0']], [122, ['a8651e', 'f2a83d', 'ffe9a0']]]) { for (let i = 0; i < 4; i++) c.ball(x + 5 + i * 8, 6, 4.6, 4.6, p); r(x - 2, 8, 38, 6, BARK[0]); r(x - 1, 8, 36, 4, BARK[3]); for (let i = 0; i < 36; i += 4) r(x + i, 8, 1, 4, BARK[4]); }
     for (let i = 0; i < 3; i++) c.ball(68 + i * 15, 8, 6.5, 4, ['9a6a30', 'e8bd6d', 'fde9b8']);
   });
+
+  // ---- The engkanto's world ----
+  prop('balete', 176, 184, (c) => { // very old, with a glowing hollow like a door
+    const rand = seeded(63);
+    trunk(c, 88, 84, 182, 62, rand);
+    for (const [x0, x1, w] of [[58, 40, 7], [70, 60, 6], [106, 116, 6], [118, 138, 7], [50, 24, 5], [126, 154, 5]]) c.limb(x0, 84, x1, 180, w, w * 0.6, BARK.slice(1, 4));
+    c.oval(88, 150, 17, 31, '1a0f1c'); c.oval(88, 152, 14, 28, '7a5cc0'); c.oval(88, 155, 10, 23, 'c3a5f2'); c.oval(88, 159, 6, 17, 'fff1c9');
+    for (const [x, len] of [[20, 46], [32, 60], [44, 50], [132, 52], [144, 62], [157, 42]]) { c.line(x, 88, x + 1, 88 + len, 2, BARK[1]); c.line(x, 88, x + 1, 88 + len, 1, BARK[3]); }
+    foliage(c, 38, 72, 36, 27, DEEP, rand); foliage(c, 138, 72, 36, 27, DEEP, rand); foliage(c, 88, 82, 48, 21, DEEP, rand); foliage(c, 88, 42, 62, 38, DEEP, rand);
+    for (let i = 0; i < 16; i++) { const a = rand() * 6.3, d = Math.sqrt(rand()); c.oval(88 + Math.cos(a) * 62 * d, 56 + Math.sin(a) * 40 * d, 1.5, 1.5, i % 2 ? 'fff1a8' : 'c3a5f2'); }
+  });
+  const SILVER = ['4a3a6e', '6c589a', '9680c4', 'bfaae6', 'e2d3fa', 'ffffff'];
+  prop('silver-tree', 96, 112, (c) => {
+    const rand = seeded(29);
+    c.limb(48, 66, 48, 108, 6, 8, ['6d6488', 'b9b0d2', 'f1ecff']);
+    foliage(c, 26, 54, 21, 17, SILVER, rand); foliage(c, 70, 54, 21, 17, SILVER, rand); foliage(c, 48, 60, 26, 15, SILVER, rand); foliage(c, 48, 31, 32, 26, SILVER, rand);
+    for (let i = 0; i < 10; i++) c.oval(18 + rand() * 60, 14 + rand() * 52, 2, 2, 'ffd98a');
+  });
+  prop('lamp', 32, 72, (c, r) => {
+    r(13, 26, 6, 42, '8a5c1e'); r(14, 26, 2, 42, 'f2c14e'); c.ball(15.5, 67, 9, 4, ['8a5c1e', 'd9a441', 'ffe9ae']);
+    c.ball(15.5, 16, 9, 10, ['d9a441', 'ffe08a', 'fffdf0']); r(8, 4, 16, 3, 'd9a441'); r(12, 1, 8, 3, 'f2c14e'); r(9, 25, 14, 3, 'd9a441');
+  });
+  prop('feast', 112, 56, (c, r) => {
+    c.poly([[6, 18], [106, 18], [111, 52], [1, 52]], '6e1626'); c.poly([[8, 18], [104, 18], [106, 48], [5, 48]], 'a3283a'); r(5, 44, 102, 2, 'f2c14e');
+    for (let x = 12; x < 104; x += 12) c.line(x, 24, x - 1, 42, 1, '7e1c2c');
+    c.oval(56, 17, 54, 8, '6e1626'); c.oval(56, 16, 53, 7, 'c23a4c');
+    for (const [x, p] of [[20, ['8a5c1e', 'f2a83d', 'ffe9a0']], [92, ['4c2a78', '8a5cc8', 'd0b0f4']]]) { c.oval(x, 17, 11, 4, 'f2c14e'); for (const [a, b] of [[-5, 13], [5, 13], [0, 9]]) c.ball(x + a, b, 4.5, 4.5, p); }
+    c.oval(56, 18, 19, 5, 'f2c14e'); c.oval(56, 17, 17, 4, 'fff1c9'); c.oval(56, 12, 13, 7, '17121f'); c.oval(53, 9, 7, 3, '3d3450'); for (let i = 0; i < 12; i++) c.dot(46 + i * 1.8, 8 + (i * 5) % 8, '6a5c86'); // black rice
+  });
+  prop('palace', 352, 232, (c, r) => {
+    const gold = ['7a4d16', 'b87d28', 'e0a93c', 'f7d06a', 'fff0b8', 'ffffff'];
+    const roof = (x, y, w, h) => { // steep, with curved ends
+      for (let j = 0; j < h; j++) {
+        const t = j / h, half = 3 + (w / 2 - 3) * t ** 1.7;
+        for (let i = -half; i < half; i++) c.dot(x + i, y + j, gold[j % 8 === 7 ? 0 : Math.max(1, Math.min(4, Math.round(3.4 - (i / half + 0.4) * 1.5 + (j % 8 === 0 ? 1 : 0) - (Math.floor(i / 4) % 2 ? 0.4 : 0))))]);
+      }
+      for (const s of [-1, 1]) { c.line(x + s * (w / 2 - 2), y + h - 1, x + s * (w / 2 + 7), y + h - 9, 4, gold[2]); c.oval(x + s * (w / 2 + 8), y + h - 10, 2.5, 2.5, gold[4]); }
+      r(x - 1, y - 12, 3, 13, gold[2]); c.oval(x, y - 13, 3.5, 3.5, gold[4]);
+    };
+    const wall = (x, y, w, h) => { r(x, y, w, h, 'e6def2'); r(x, y, w * 0.3, h, 'f8f4ff'); r(x + w * 0.8, y, w * 0.2, h, 'c3b6dd'); for (let k = y + 14; k < y + h; k += 16) r(x, k, w, 1, 'cfc3e4'); r(x, y, w, 5, '8d7fb0'); };
+    const pane = (x, y, w, h) => { r(x - 2, y - 2, w + 4, h + 4, gold[1]); r(x, y, w, h, 'ffdf8e'); r(x, y, w, h * 0.4, 'fff5cf'); for (let i = 5; i < w; i += 6) r(x + i, y, 1, h, gold[1]); for (let j = 6; j < h; j += 7) r(x, y + j, w, 1, gold[1]); };
+    wall(136, 72, 80, 60); wall(34, 104, 60, 120); wall(258, 104, 60, 120); wall(84, 136, 184, 88);
+    roof(176, 16, 124, 58); roof(64, 54, 88, 52); roof(288, 54, 88, 52);
+    for (let i = 74; i < 278; i++) for (let j = 0; j < 14; j++) c.dot(i, 126 + j, gold[j === 13 ? 0 : j < 3 ? 4 : Math.floor(i / 5) % 2 ? 2 : 3]);
+    pane(164, 86, 24, 28); pane(144, 88, 12, 24); pane(196, 88, 12, 24);
+    for (const x of [48, 272]) { pane(x, 122, 32, 26); pane(x, 170, 32, 30); }
+    for (const x of [100, 226]) pane(x, 160, 26, 34);
+    for (const x of [138, 206]) { r(x, 140, 9, 82, gold[1]); r(x + 1, 140, 3, 82, gold[4]); r(x - 2, 138, 13, 5, gold[3]); r(x - 2, 216, 13, 7, gold[2]); }
+    c.oval(176, 176, 25, 26, gold[1]); r(151, 176, 51, 46, gold[1]); c.oval(176, 176, 21, 22, 'fff1c9'); r(155, 176, 43, 46, 'fff1c9'); c.oval(176, 184, 12, 18, 'ffffff'); r(164, 184, 25, 38, 'ffffff');
+    r(24, 216, 304, 5, '8d7fb0'); for (const [i, y] of [[0, 219], [1, 225]]) r(134 - i * 8, y, 85 + i * 16, 6, i ? 'cfc3e4' : 'f8f4ff');
+  });
 }

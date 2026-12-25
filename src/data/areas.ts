@@ -1,5 +1,5 @@
 export type AreaId =
-  | 'village' | 'forest' | 'swamp'
+  | 'village' | 'forest' | 'swamp' | 'hidden-city'
   | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss';
 
 export interface EncounterConfig {
@@ -13,12 +13,14 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
-  mood: 'village' | 'forest' | 'cave' | 'swamp';
+  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden';
   /** From 0 to 1. It clears when the swamp quest is done. */
   fog?: number;
   music: string;
   /** Dogs that live here. Only for looks. */
   dogs?: { x: number; y: number }[];
+  /** It is always the same soft evening here. */
+  timeless?: boolean;
   /** Food can only be eaten in dungeons. */
   dungeon?: boolean;
   /** Leave this out for safe areas. */
@@ -44,6 +46,7 @@ export const AREAS: Record<AreaId, AreaConfig> = {
     encounters: { graceSteps: 80, chance: 0.01, battles: ['swamp-santelmo', 'swamp-mixed', 'swamp-tiyanak'] },
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['swamp-mixed', 'swamp-pair', 'night-manananggal'] },
   },
+  'hidden-city': { title: 'The Hidden City', mood: 'hidden', music: 'hidden', timeless: true },
   'cave-entrance': { title: 'Cave of Lost Paths', mood: 'cave', music: 'cave', dungeon: true },
   'cave-hall': { title: 'Echoing Hall', mood: 'cave', music: 'cave', dungeon: true },
   'cave-puzzle': { title: 'Room of Three Flames', mood: 'cave', music: 'cave', dungeon: true },

@@ -9,7 +9,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - **Dungeon fights:** fixed to certain rooms, not random.
 - **Defeat:** the player wakes up in the village with full health. All progress is kept.
 - **Encounter rate:** 1% per step after 80 steps. One step = one 16px tile.
-- **Art sizes:** tiles count as 16x16 and the screen as 480x270, but every picture has twice the detail (32x32 tiles, 64x88 characters, 960x540 screen). `src/ui/view.ts` hides this from the other code.
+- **Art sizes:** 16x16 tiles, 32x44 characters, 480x270 game screen. One art pixel is always one game pixel.
 
 ## Small choices made while building (easy to change)
 
@@ -51,3 +51,13 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The hero, White Lady, Tikbalang, dog and cave entrance are cut from `docs/concept.png`. Villagers use the hero's body with other colors, hair and clothes.
 - The Aswang and Manananggal are our own designs: a human-like Aswang with long hair and claws, and a half-bodied Manananggal with wide wings.
 - Trees, huts, plants and ground are drawn by code in the concept's style (`tools/art-hd-*.mjs`).
+- **Retro rule:** a sharper double-size version was tried and removed, because it no longer felt like a 16-bit game. Detailed art is now halved and limited to a few colors (usually 28 per picture) by `retro()` in `tools/canvas.mjs`.
+
+## The engkanto and the hidden city
+
+- Quest after the swamp: Totoy is taken into the old balete. The player refuses the black rice, finds the real Totoy among three, and brings him home. Reward: one more heart.
+- Forgiving: a wrong choice or eating the rice only wakes the player under the balete. Nothing is lost.
+- No fights there, and time stands still.
+- Folklore used: engkanto live in balete trees that are palaces to those who can see them, and take people to their world. Black rice that traps people comes from stories of the Dalaketnon. Food without salt is a common detail. An unseen city is best known from Biringan in Samar; ours has no real place name on purpose.
+- The palace, the Engkantada and the three children are our own invention. The Dalaketnon details rest on few sources, so check them before sharing the game widely.
+- Sources: Wikipedia (Engkanto, Dalaketnon, Biringan); F. Demetrio, "The Engkanto Belief: An Essay in Interpretation" (found through search summaries, not read in full).

@@ -60,6 +60,16 @@ export function drawHdGround(sheet) {
     for (let x = 0; x < 32; x += 8) { c.rect(x, 0, 8, 32, 'b9854c'); c.rect(x, 0, 1, 32, '5a3a22'); c.rect(x + 1, 0, 1, 32, 'dcb072'); for (let i = 0; i < 5; i++) c.rect(x + 2 + Math.floor(rand() * 5), Math.floor(rand() * 26), 1, 3 + Math.floor(rand() * 5), i % 2 ? '9a6a3a' : 'cb9a5e'); c.rect(x + 4, 2, 1, 1, '3f2818'); c.rect(x + 4, 29, 1, 1, '3f2818'); }
   };
   tile('bridge', planks); tile('dock', planks);
+  // The hidden city: pale stone with gold lines, and a garden that glows.
+  const slab = (seed, gold) => (c) => {
+    const rand = seeded(seed), put = wrap(c);
+    c.rect(0, 0, 32, 32, 'ddd3ee');
+    for (let i = 0; i < 26; i++) put(Math.floor(rand() * 32), Math.floor(rand() * 32), 3 + Math.floor(rand() * 6), rand() < 0.5 ? 'd0c4e6' : 'ebe4f7');
+    c.rect(0, 0, 32, 1, 'f8f4ff'); c.rect(0, 0, 1, 32, 'f8f4ff'); c.rect(0, 31, 32, 1, 'a99bc9'); c.rect(31, 0, 1, 32, 'a99bc9');
+    if (gold) { for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { c.dot(16 + s * i, 7 + i, 'd9a441'); c.dot(16 + s * i, 25 - i, 'd9a441'); } c.oval(16, 16, 3, 3, 'f2c14e'); c.dot(15, 15, 'fff1c9'); }
+  };
+  tile('marble', slab(5, false)); tile('marble2', slab(9, true));
+  tile('garden', lawn(['243f5e', '2f5673', '386783', '4a8197', '8fd0c8'], 15, 9));
   tile('fence', (c) => {
     for (const y of [12, 22]) { c.rect(0, y, 32, 5, '3a2417'); c.rect(0, y, 32, 4, 'a06d36'); c.rect(0, y, 32, 1, 'e6bd78'); }
     for (const [x, top] of [[1, 4], [12, 6], [22, 3]]) { c.rect(x, top, 8, 28 - top + 4, '3a2417'); c.rect(x + 1, top + 1, 6, 29 - top, 'b98645'); c.rect(x + 1, top + 1, 2, 29 - top, 'e6bd78'); c.rect(x + 6, top + 1, 1, 29 - top, '8a5c2e'); c.rect(x + 1, top + 1, 6, 1, 'f6dca4'); for (const y of [13, 23]) { c.rect(x, y, 8, 2, 'efe0b8'); c.rect(x, y + 1, 8, 1, 'b59b68'); } }
@@ -106,5 +116,5 @@ export function drawHdFringe(path) {
       }
     }
   });
-  img.save(path);
+  img.save(path, 40);
 }

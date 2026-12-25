@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 
-export const PLAYER_FRAME = { frameWidth: 64, frameHeight: 88 };
+export const PLAYER_FRAME = { frameWidth: 32, frameHeight: 44 };
 
 const WALK_SPEED = 80; // pixels per second = 5 tiles per second
 export const PERSON_ROWS: Facing[] = ['down', 'left', 'right', 'up']; // sprite sheet row order

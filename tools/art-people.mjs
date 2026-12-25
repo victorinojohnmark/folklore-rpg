@@ -25,6 +25,9 @@ const PEOPLE = {
     skin: TAN, hair: ['2c1c14', '4d3220', '7a5335'], top: ['26619c', '3f8fd0', '7dbdf0'], legs: ['7a3a22', 'a8502f', 'd07a4c'],
     belt: '7a3a22', style: 'messy', child: true, bare: true,
   },
+  engkantada: {
+    skin: ['cf9a7c', 'f6d0b0', 'fff0dc'], hair: ['8a5a1e', 'd9a441', 'ffe9a0'], top: ['1f5e42', '4fae78', 'b8f0c8'], style: 'long', crown: true,
+  },
   'white-lady': {
     skin: PALE, hair: ['0f0d18', '201c30', '3f3a58'], top: ['a3aed0', 'e2e9fb', WHITE], skirt: ['a3aed0', 'e2e9fb', WHITE], style: 'long', ghost: true,
   },
@@ -72,6 +75,7 @@ function drawPortrait(c, name, o) {
   }
   if (o.band) { c.poly([[10, 18], [18, 9], [28, 6], [38, 9], [45, 18], [44, 21], [36, 13], [28, 11], [19, 13], [11, 21]], o.band); c.line(13, 16, 21, 10, 1, 'fff0b8'); }
   if (o.style === 'long') for (const s of [-1, 1]) c.limb(X + s * 14, 18, X + s * 16, 52, 4, 3.4, o.hair);
+  if (o.crown) { c.poly([[15, 13], [16, 3], [21, 9], [28, -1], [35, 9], [40, 3], [41, 13], [28, 9]], 'f2c14e'); c.line(16, 12, 40, 12, 2, 'b87d28'); c.oval(28, 7, 2, 2, 'e8505b'); }
   if (o.style === 'hat') {
     c.poly([[0, 20], [28, -4], [56, 20], [46, 24], [10, 24]], 'cf9f52'); c.poly([[3, 20], [28, -2], [26, 20]], 'eac47c'); c.poly([[56, 20], [28, -4], [40, 21]], 'a87838');
     c.oval(X, 22, 19, 3, '8a5c2a'); for (let x = 6; x < 52; x += 5) c.line(28, -2, x, 20, 1, 'b98645'); c.line(10, 13, 46, 13, 1, 'a87838');
