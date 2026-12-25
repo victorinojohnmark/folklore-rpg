@@ -22,6 +22,12 @@ const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LOOK_AHEAD = 0.4;
 /** Milliseconds for making new sounds each time the clock ticks, so the game stays smooth. */
 const MAKING = 2;
+const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/**
+ * Browsers prepare only a few thousandths of a second of sound. A phone that is busy drawing misses that, and the music crackles.
+ * So phones prepare more, and work with half the detail. The music has almost nothing above 12000 Hz, so it sounds the same.
+ */
+const PHONE_SOUND: AudioContextOptions = { latencyHint: 0.06, sampleRate: 24000 };
 /** The limiter makes everything a little louder. This takes it back. */
 const FULL = 0.85;
 const MUTE_KEY = 'folklore-rpg-muted';
@@ -48,6 +54,14 @@ export function parseNotes(text: string): Note[] {
 /** All notes of a voice. Drums only have one pitch. */
 export const notesOf = ({ notes, hits }: Voice): Note[] => (notes ? parseNotes(notes) : [...hits!].map((sign) => ({ hz: sign === 'x' ? [100] : [], beats: 1 })));
 
+function newContext() {
+  try {
+    return new AudioContext(PHONE ? PHONE_SOUND : undefined);
+  } catch {
+    return new AudioContext(); // an older phone that cannot choose
+  }
+}
+
 /** Music and sounds, made in the browser. There are no audio files. */
 class AudioManager {
   private context: AudioContext | null = null;
@@ -72,7 +86,7 @@ class AudioManager {
   unlock() {
     if (this.context) return this.wake();
     try {
-      this.context = new AudioContext();
+      this.context = newContext();
     } catch {
       return; // no audio device: the game still works
     }
@@ -94,7 +108,7 @@ class AudioManager {
     this.buses.sounds.connect(edge);
     for (const kind of ['music', 'sounds'] as const) this.buses[kind].gain.value = gainOf(kind, this.levels[kind]);
     noise(this.context); // made now, so it does not slow down the game later
-    this.echo = room(this.context);
+    this.echo = room(this.context, PHONE ? 1.2 : 1.8);
     this.echo.connect(this.buses.music);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.context?.suspend();

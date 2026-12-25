@@ -197,3 +197,7 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - Rules are in `src/data/charms.ts` and `src/systems/gear.ts`.
 - Folklore: *kabal* (skin that blades cannot cut), *tagaliwas* (shots miss) and *tagabulag* (not being seen) are real kinds of *anting-anting*. Our own invention: what they do in the game, and the market itself. We found no source for a night market of the engkanto.
 - Sources, read as search summaries: Wikipedia (Agimat); stuartxchange.com (Anting-Anting); The Aswang Project (Panday).
+
+## Sound on phones (2026-12-26)
+
+- The music crackled on a phone while walking. Browsers prepare only about 0.006 seconds of sound by default, and a busy phone misses that. Phones now prepare 0.06 seconds, work at 24000 Hz, and use a shorter echo. That is a quarter to half of the work, at nearly the same loudness. Computers keep the full quality.

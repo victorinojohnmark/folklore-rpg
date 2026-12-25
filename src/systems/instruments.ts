@@ -19,7 +19,7 @@ const STRUCK: Record<Struck, { seconds: number; attack: number; partials: Partia
 const cache = new Map<string, AudioBuffer>();
 /** Makes a sound once and keeps it. `size` is the part of the full sample rate it needs: less is faster and smaller. */
 function made(ctx: BaseAudioContext, key: string, seconds: number, fill: (data: Float32Array, rate: number) => void, size = 1) {
-  const rate = Math.max(8000, ctx.sampleRate * size), id = `${key}@${rate}`;
+  const rate = Math.min(ctx.sampleRate, Math.max(20000, ctx.sampleRate * size)), id = `${key}@${rate}`;
   let buffer = cache.get(id);
   if (!buffer) {
     buffer = ctx.createBuffer(1, Math.ceil(seconds * rate), rate);
