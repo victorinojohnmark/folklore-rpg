@@ -124,6 +124,11 @@ export const VILLAGERS = {
   'aling-nena': { size: 78, hair: ['17101e', '33243a', '5e4465'], scarf: ['b5762a', 'f2b63d', 'ffe08a'], shirt: ['9c4218', 'e06c28', 'ffa65c'], skirt: ['651a28', '96293b', 'c2505e'], apron: true, band: true, tail: true },
   totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
 };
+/** They share the hero's build too, with long hair and a gown. Their large faces come from the concept. */
+const LADIES = {
+  'white-lady': { size: 78, hair: ['14121f', '2b2740', '55507a'], face: ['8f98c4', 'dfe4f8', 'ffffff'], scarf: ['5f6ca8', '8f9cd0', 'b4c0e8'], shirt: ['8f9bd0', 'd5dcf6', 'ffffff'], skirt: ['8f9bd0', 'd5dcf6', 'ffffff'], iris: 'e08a3c', mouth: '6a4a7a', gown: true },
+  engkantada: { size: 78, hair: ['8a581c', 'd8a03a', 'ffe08a'], scarf: ['2f8a5c', '7fd0a0', 'd8ffe0'], shirt: ['2a7a56', '5cbc8a', 'c4f6d6'], skirt: ['2a7a56', '5cbc8a', 'c4f6d6'], iris: '3f9a68', mouth: 'c0504a', gown: true, crown: true },
+};
 const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const ramp = (colors, t) => {
   const k = Math.max(0, Math.min(0.999, t)) * 2, i = Math.floor(k), [a, b] = [rgb(colors[i]), rgb(colors[i + 1])];
@@ -138,6 +143,8 @@ export function dress(pic, look, view) {
     if (!p) return null;
     const [r, g, b] = p, l = light(p), at = y / h, spread = Math.max(r, g, b) - Math.min(r, g, b);
     if (l < 34) return p; // outlines and eyes
+    if (look.gown && at > 0.5 && !(r > 170 && g > b && r > b * 1.25)) return ramp(look.shirt, (l - 25) / 170); // everything but the hands
+    if (look.face && r > g && g > b && r > 120 && g > r * 0.5) return ramp(look.face, (l - 90) / 110);
     if (at > 0.42 && at < 0.8 && r > 110 && g < r * 0.5 && b < r * 0.55) return ramp(look.scarf, (l - 40) / 70);
     if (at > 0.6 && b > r * 1.2 && b > g * 1.05) return look.pants ? ramp(look.pants, (l - 34) / 75) : p;
     if (at > 0.45 && at < 0.82 && l > 120 && spread < 50) return ramp(look.shirt, (l - 110) / 140);
@@ -148,9 +155,21 @@ export function dress(pic, look, view) {
   const small = shrink(dyed, look.size), W = 64, H = 88, img = canvas(W, H, { hd: true }), c = img.cell(0, 0, W, H);
   const s = look.size / h, X = 32 + (view === 'side' ? -1 : 0), top = H - look.size, y = (part) => top + part * look.size;
   if (look.tail && view !== 'back') c.limb(view === 'side' ? 14 : 48, y(0.3), view === 'side' ? 11 : 51, y(0.68), 5, 2.5, look.hair);
+  if (look.gown) { // long wavy hair behind the shoulders
+    const dark = [look.hair[0], look.hair[0], look.hair[1]];
+    for (const side of view === 'side' ? [-1] : [-1, 1]) for (const [a, b, c1, d, r0, r1] of [[13, 0.3, 17, 0.52, 7, 6], [17, 0.52, 15, 0.7, 6, 5], [15, 0.7, 18, 0.79, 5, 2]]) c.limb(32 + side * a, y(b), 32 + side * c1, y(d), r0, r1, view === 'side' ? look.hair : dark);
+  }
   const hairline = look.hat ? Math.round(small.length * 0.27) : 0; // the hat covers everything above this
   stamp(c, small.map((row, j) => (j < hairline ? row.map(() => null) : row)), 32, H);
-  if (look.skirt) {
+  if (look.gown) {
+    const wide = view === 'side' ? 13 : 17, a = y(0.7), z = H - 2, k = look.skirt;
+    c.poly([[X - 9, a - 1], [X + 9, a - 1], [X + wide - 3, y(0.86)], [X + wide + 1, H], [X - wide - 1, H], [X - wide + 3, y(0.86)]], '1a1020');
+    c.poly([[X - 8, a], [X + 8, a], [X + wide - 4, y(0.86)], [X + wide, z], [X - wide, z], [X - wide + 4, y(0.86)]], k[1]);
+    c.poly([[X - 8, a], [X - 3, a], [X - 7, z], [X - wide, z], [X - wide + 4, y(0.86)]], k[2]);
+    c.poly([[X + 4, a], [X + 8, a], [X + wide - 4, y(0.86)], [X + wide, z], [X + 9, z]], k[0]);
+    for (const [x0, x1, tone] of [[-3, -5, 0], [1, 2, 2], [3, 6, 0]]) c.line(X + x0, a + 5, X + x1, z - 1, 2, k[tone]);
+    c.rect(X - 8, a - 1, 17, 2, look.crown ? 'ffe08a' : k[0]);
+  } else if (look.skirt) {
     const wide = view === 'side' ? 11 : 15, a = y(0.68), z = y(0.94);
     c.poly([[X - 10, a], [X + 10, a], [X + wide + 1, z + 1], [X - wide - 1, z + 1]], '1a1020');
     c.poly([[X - 9, a], [X + 9, a], [X + wide, z], [X - wide, z]], look.skirt[1]);
@@ -161,6 +180,18 @@ export function dress(pic, look, view) {
     if (look.apron && view !== 'back') { const ax = view === 'side' ? X + 4 : X; c.poly([[ax - 7, a - 3], [ax + 7, a - 3], [ax + 8, z - 4], [ax - 8, z - 4]], 'f3e7cd'); c.line(ax - 7, a - 3, ax + 6, a - 3, 1, 'cdbd9a'); c.rect(ax - 4, a + 4, 8, 5, 'dccdaa'); }
   }
   if (look.tail && view === 'back') { c.limb(32, y(0.36), 32, y(0.76), 7, 3, look.hair); c.rect(28, y(0.42), 9, 2, 'f2b63d'); }
+  if (look.gown) {
+    if (view === 'back') { // hair covers the back
+      c.poly([[17, y(0.3)], [47, y(0.3)], [48, y(0.6)], [44, y(0.76)], [38, y(0.72)], [32, y(0.78)], [26, y(0.72)], [20, y(0.76)], [16, y(0.6)]], look.hair[1]);
+      for (const [x0, x1, tone] of [[21, 20, 2], [27, 27, 0], [35, 36, 0], [42, 43, 0]]) c.line(x0, y(0.22), x1, y(0.7), 2, look.hair[tone]);
+    } else if (view === 'front') { // a lock in front of each shoulder
+      for (const side of [-1, 1]) c.limb(32 + side * 14, y(0.36), 32 + side * 12, y(0.64), 3.4, 1.8, look.hair);
+      for (const x of [24, 38]) c.rect(x, Math.round(y(0.38)), 2, 4, look.iris);
+      c.rect(30, Math.round(y(0.475)), 4, 2, look.mouth);
+    } else c.limb(26, y(0.4), 25, y(0.66), 4.5, 2.5, look.hair);
+    if (look.crown) { c.rect(21, top + 6, 23, 3, 'd9a441'); for (const [x, t] of [[21, 4], [26, 6], [31, 9], [36, 6], [41, 4]]) c.rect(x, top + 6 - t, 3, t, 'ffe08a'); if (view !== 'back') c.rect(31, top + 5, 3, 3, 'e8505b'); }
+    c.outline('1a1020'); c.outline('1a1020'); // two pixels here become one in the game
+  }
   if (look.bun) { c.ball(view === 'side' ? 24 : 32, top + 1, 9.5, 8.5, ['1a1020', '1a1020', '1a1020']); c.ball(view === 'side' ? 24 : 32, top + 1, 8.5, 7.5, look.hair); c.line(view === 'side' ? 18 : 26, top + 8, view === 'side' ? 29 : 38, top + 7, 2, 'd8393f'); }
   if (look.band) { for (let i = -15; i <= 15; i++) { const by = y(0.12) + (i * i) / 22; c.rect(32 + i, Math.round(by), 1, 4, i < -6 ? 'ffe08a' : 'f2b63d'); c.dot(32 + i, by + 4, 'a8701e'); } }
   if (look.hat) { // salakot
@@ -214,7 +245,7 @@ export function drawFromConcept(out) {
   // ---- Hero and villagers: 5 frames (stand, step, step, attack, stand) x 4 directions, 64x88 ----
   const legs = { holes: 0.8 };
   const front = trim(cut(get, 24, 624, 52, 88, legs)), right = trim(cut(get, 88, 624, 50, 88, legs)), back = trim(cut(get, 145, 624, 50, 88, legs));
-  for (const [name, look] of [['player', {}], ...Object.entries(VILLAGERS)]) {
+  for (const [name, look] of [['player', {}], ...Object.entries({ ...VILLAGERS, ...LADIES })]) {
     const sheet = canvas(64 * 5, 88 * 4, { hd: true });
     const [down, side, up] = [[front, 'front'], [right, 'side'], [back, 'back']].map(([pic, view]) => dress(pic, look, view));
     if (name === 'aling-rosa') { // the concept shows her face, so it goes on her body
@@ -226,7 +257,7 @@ export function drawFromConcept(out) {
       const knee = -Math.round(pic.length * 0.24);
       for (let f = 0; f < 5; f++) {
         const step = f === 1 ? 1 : f === 2 ? -1 : 0;
-        stamp(sheet.cell(f * 64, row * 88, 64, 88), pic, 32, 84, (x, y) => {
+        stamp(sheet.cell(f * 64, row * 88, 64, 88), pic, 32, look.gown && f === 4 ? 82 : 84, (x, y) => {
           if (y < knee || look.skirt) return [x + (f === 3 ? Math.round(way * 3 * (-y / 80)) : 0), y + (step && y < knee ? 2 : 0)];
           if (!step) return [x, y];
           return way ? [x + (x < 0 ? -1 : 1) * Math.round(step * 3 * (1 - y / knee)), y] : [x, (x < 0) === (step > 0) ? Math.max(knee, y - 5) : y];
@@ -236,30 +267,9 @@ export function drawFromConcept(out) {
     sheet.save(out(name));
   }
 
-  // ---- White Lady: she floats, so every frame is the same but higher or lower ----
+  // ---- The concept's White Lady ----
   const lady = trim(cut(get, 344, 826, 58, 108, { size: 84, clean: 1 }));
-  /** Straight to game size, with the small face drawn again so it stays clear. */
-  const floating = (name, pic, [shade, skin], iris, mouth, more) => {
-    const small = fit(pic, 0.5), sheet = canvas(32 * 5, 44 * 4);
-    for (let row = 0; row < 4; row++) for (let f = 0; f < 5; f++) {
-      const c = sheet.cell(f * 32, row * 44, 32, 44), top = 43 - small.length - (f === 4 ? 1 : 0), flip = row === 2;
-      const r = (x, y, w, h, color) => c.rect(flip ? 32 - x - w : x, top + y, w, h, color);
-      stamp(c, flip ? mirror(small) : small, 16, top + small.length);
-      const mid = 16 - Math.floor(small[0].length / 2) + Math.round(small[0].length / 2) - 1;
-      if (row === 3) { // from behind: only hair
-        const hair = more.hair; for (let y = 3; y < 17; y++) { r(mid - 6, y, 13, 1, hair[1]); r(mid - 6 + (y % 3), y, 1, 1, hair[0]); r(mid - 2, y, 1, 1, hair[0]); r(mid + 3, y, 1, 1, hair[0]); } r(mid - 4, 4, 5, 1, hair[2]);
-      } else {
-        r(mid - 1, 6, 3, 1, skin); r(mid - 2, 7, 5, 1, skin); r(mid - 3, 8, 8, 5, skin); r(mid - 2, 13, 6, 1, skin); r(mid - 1, 14, 4, 1, shade); r(mid + 4, 9, 1, 4, shade);
-        for (const x of [mid - 2, mid + 2]) { if (f === 4) r(x, 11, 2, 1, '1d1420'); else { r(x, 9, 2, 1, '1d1420'); r(x, 10, 2, 2, iris); r(x + 1, 10, 1, 2, '1d1420'); } }
-        r(mid, 13, 2, 1, mouth);
-      }
-      more.draw?.(r, mid);
-    }
-    sheet.save(out(name), 28);
-  };
-  floating('white-lady', lady, ['a9b2dc', 'eef1ff'], 'e08a3c', '6a4a6a', { hair: ['14121f', '2b2740', '4a4466'] });
-
-  // ---- Engkantada: the same shape with golden hair, a green dress and a crown ----
+  // ---- Engkantada's face for the dialogue box: the same lady with golden hair, a green dress and a crown ----
   const queen = lady.map((row, y) => row.map((p, x) => {
     if (!p || light(p) < 34) return p;
     const l = light(p), at = y / lady.length, middle = Math.abs(x - row.length / 2) < row.length * 0.2;
@@ -273,9 +283,6 @@ export function drawFromConcept(out) {
     stamp(c, row === 2 ? mirror(queen) : queen, 32, 86);
     c.rect(24, top + 5, 17, 3, 'd9a441'); for (const [x, h] of [[24, 4], [28, 6], [32, 8], [36, 6], [40, 4]]) c.line(x, top + 5, x, top + 6 - h, 1, 'ffe08a'); c.rect(31, top + 5, 3, 2, 'e8505b');
   }
-  floating('engkantada', queen, ['dba27c', 'ffdcb8'], '3f9a68', 'c0504a', { hair: ['9a6420', 'd8a03a', 'ffe08a'], draw: (r, mid) => {
-    r(mid - 4, 2, 9, 1, 'd9a441'); for (const [x, h] of [[-4, 1], [-2, 2], [0, 3], [2, 2], [4, 1]]) r(mid + x, 2 - h, 1, h, 'ffe08a'); r(mid, 2, 1, 1, 'e8505b');
-  } });
   const face = canvas(56, 56), fc = face.cell(0, 0, 56, 56);
   fc.rect(0, 0, 56, 56, '1b2947'); fc.rect(0, 40, 56, 16, '16213c');
   for (let y = 0; y < 56; y++) for (let x = 0; x < 56; x++) { const k = ((y - 3 + 88 - lady.length - 6) * fairy.w + x + 4) * 4; if (k >= 0 && fairy.px[k + 3]) fc.dot(x, y, hex([...fairy.px.subarray(k, k + 3)])); }

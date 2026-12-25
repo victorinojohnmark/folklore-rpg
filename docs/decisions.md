@@ -51,7 +51,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The concept image decides how the game looks. Characters, creatures, faces, dog, logo and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
 - Village buildings, palms, flowers, boats and other scenery are drawn at game size by `tools/art-village.mjs`, with the concept only as a guide. Cut-outs of these looked blurry and did not match each other.
 - The clock is a sun by day and a moon by night. It shrinks in eighths to show how much of the day or night is left.
-- People keep the concept's shape: a big head on a short body, about 2 heads tall. Taller bodies (3 and 3.5 heads) were tried and looked worse. Villagers use the hero's body with other clothes and hair; Aling Rosa has her own face from the concept's dialogue box.
+- Every person and NPC has the main character's build: a big head on a short body, about 2 heads tall. This includes the White Lady and the Engkantada. Only monsters may be tall or big. Taller bodies (3 and 3.5 heads) were tried and looked worse. Villagers use the hero's body with other clothes and hair; Aling Rosa has her own face from the concept's dialogue box.
 - Aswang: the winged one from the concept. A human-like version was tried before; it is in git history (commit `ba49a58`).
 - Manananggal: the concept's design in red cloth with fangs, cut at the waist. No tail and no gore. Her lower half stands apart in fights and wears the same cloth.
 - The Nuno's home in the forest is a mound with a small door, drawn by us. The Duende's picture is used when he talks.
