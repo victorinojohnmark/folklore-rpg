@@ -41,6 +41,7 @@ export const AREAS: Record<AreaId, AreaConfig> = {
     encounters: { graceSteps: 80, chance: 0.01, battles: ['forest-aswang', 'forest-tiyanak', 'forest-pair'] },
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['forest-pair', 'forest-tiyanak', 'night-manananggal'] },
   },
+  /** A part of the forest world. Only its settings are used, not a map of its own. */
   swamp: {
     title: 'Sleeping Bakawan', mood: 'swamp', music: 'swamp', fog: 0.8,
     encounters: { graceSteps: 80, chance: 0.01, battles: ['swamp-santelmo', 'swamp-mixed', 'swamp-tiyanak'] },

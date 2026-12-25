@@ -74,3 +74,21 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Folklore used: engkanto live in balete trees that are palaces to those who can see them, and take people to their world. Black rice that traps people comes from stories of the Dalaketnon. Food without salt is a common detail. An unseen city is best known from Biringan in Samar; ours has no real place name on purpose.
 - The palace, the Engkantada and the three children are our own invention. The Dalaketnon details rest on few sources, so check them before sharing the game widely.
 - Sources: Wikipedia (Engkanto, Dalaketnon, Biringan); F. Demetrio, "The Engkanto Belief: An Essay in Interpretation" (found through search summaries, not read in full).
+
+## The large, changing forest
+
+- Asked for by the owner: a large world like in Don't Starve, with a map that stays dark until explored, where only the village is safe, and where the places move each time.
+- **Story reason:** the forest is alive and the Tikbalang makes people lose their way. After making peace with it, its golden hair marks the current goal on the map, even in unexplored land. The forest still moves.
+- **When it changes:** each time the player walks out of the village (also after fainting, which ends in the village). Coming back from the cave or the hidden city keeps the same forest, so a trip is never lost.
+- **How it works:** `src/systems/worldgen.ts` makes a Tiled-style map from one number (the seed). The save keeps only that number, the explored squares and the places found. So there is no `forest.tmj` any more.
+- The land is 192 x 120 tiles, about 10 times the old forest. It has 12 squares, each with one kind of place: the village edge, cave, swamp, old balete, Nuno's mound, rice fields, bamboo, lake, cogon, stone circle, coconut grove and deep woods. The cave is always in the far half.
+- The swamp is still made by hand (`swamp.tmj`) and is placed inside the world. It has its own fights, music and fog.
+- **Never stuck:** roads join every square, and `tests/world.test.ts` checks many worlds to see that everything can be reached. Use `SEEDS=1500 npx vitest run tests/world.test.ts` for a larger check.
+- The sign at the start of the forest says in which direction the cave and swamp are today.
+- Chests with 8 to 20 coins are hidden in the wild. They return with every new forest.
+- The village still has fights at night, as decided earlier.
+- Map key: Tab. M was already used for sound.
+
+## Plan for a bigger game
+
+Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map; (2) mountain, rice terraces and the Kapre's balete tree; (3) coast, boat and the Siyokoy's Coral Cave; (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.

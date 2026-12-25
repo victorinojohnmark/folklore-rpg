@@ -42,12 +42,14 @@ export function addLightTextures(scene: Phaser.Scene) {
   });
 }
 
-/** Slow drifting fog. `amount` goes from 0 to 1. */
+/** Slow drifting fog. `amount` goes from 0 to 1. Gives back a function that changes it slowly. */
 export function addFog(scene: Phaser.Scene, amount: number) {
+  const layers: Phaser.GameObjects.TileSprite[] = [];
+  const set = (next: number) => void scene.tweens.add({ targets: layers, alpha: next, duration: 1200 });
   if (!scene.textures.exists('fog')) {
     const size = 256;
     const texture = scene.textures.createCanvas('fog', size, size);
-    if (!texture) return;
+    if (!texture) return set;
     const c = texture.getContext();
     c.fillStyle = 'rgba(170,225,215,0.13)';
     for (let i = 0; i < 26; i++) {
@@ -63,8 +65,10 @@ export function addFog(scene: Phaser.Scene, amount: number) {
   }
   for (const [speed, depth] of [[9000, 22], [14000, 23]]) {
     const fog = scene.add.tileSprite(-4, -4, 490, 282, 'fog').setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(amount);
+    layers.push(fog);
     scene.tweens.add({ targets: fog, tilePositionX: depth === 22 ? 256 : -256, duration: speed * 2, repeat: -1 });
   }
+  return set;
 }
 
 export function addGlow(scene: Phaser.Scene, x: number, y: number, strength = 1, scale = 1) {

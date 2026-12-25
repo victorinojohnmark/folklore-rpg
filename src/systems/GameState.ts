@@ -1,6 +1,7 @@
 import type { AreaId } from '../data/areas';
 import type { WeaponId } from '../data/weapons';
 import type { Items } from './bag';
+import type { WorldData } from './exploration';
 import type { OwnedWeapons } from './gear';
 
 /** Everything that is saved. Health is counted in half hearts. */
@@ -24,12 +25,14 @@ export interface SaveData {
   time: number;
   weapon: WeaponId;
   weapons: OwnedWeapons;
+  /** The wild land of this trip, or null before the first one. */
+  world: WorldData | null;
 }
 
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
   bag: {}, storage: {}, picked: [], strong: false,
-  coins: 0, time: 8, weapon: 'sword', weapons: {},
+  coins: 0, time: 8, weapon: 'sword', weapons: {}, world: null,
 });
 
 /** The current game: health, story flags and place. */

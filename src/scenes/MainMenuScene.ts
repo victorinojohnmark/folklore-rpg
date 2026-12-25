@@ -44,7 +44,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.rows = this.options.map((_, i) => addText(this, 136, 172 + i * 18, '').setDepth(50));
     this.add.rectangle(0, 224, 480, 38, 0x0b1020, 0.75).setOrigin(0).setDepth(48);
     addText(this, 240, 234, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setDepth(50).setOrigin(0.5);
-    addText(this, 240, 252, 'Dodge: Shift    Bag: B    Sound on/off: M', '#c9d3ea').setDepth(50).setOrigin(0.5);
+    addText(this, 240, 252, 'Dodge: Shift   Bag: B   Map: Tab   Sound: M', '#c9d3ea').setDepth(50).setOrigin(0.5);
   }
 
   update() {

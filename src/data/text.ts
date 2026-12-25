@@ -56,16 +56,16 @@ export const VILLAGERS: Record<string, Speaker> = {
         pages: [
           'There you are, anak. Travelers keep getting lost in the forest. They walk and walk, and end up where they began.',
           'That is the work of a Tikbalang. It guards the wild paths, but something has made it angry.',
-          'Follow the road east, cross the river, and look for the cave. Find out what is wrong.',
+          'Now the forest moves! Each time you leave the village, its places have changed. Look for the cave, and find out what is wrong.',
           'And always say "tabi-tabi po" near a mound or an old tree. It means "excuse me" to those we cannot see.',
         ],
       },
       {
         when: 'quest-started',
         pages: [
-          'The cave is past the river, to the northeast. Rest at the campfires when you are hurt.',
+          'Read the sign where the forest begins. It says where the cave is today. Your map (TAB) shows only what you have seen.',
           'Pick plants in the forest and cook them at your home. Food will help you inside the cave. Press B to see your bag.',
-          'If you see a small mound in the south of the forest, greet it. The Nuno remembers good manners.',
+          'If you find a small mound in the forest, greet it. The Nuno remembers good manners. And rest at the campfires.',
         ],
       },
       {
@@ -73,22 +73,22 @@ export const VILLAGERS: Record<string, Speaker> = {
         sets: 'quest-done',
         pages: [
           'You are back! And that golden hair... The Tikbalang gave you its trust.',
-          'In the old stories, whoever holds its golden hair earns its respect. The paths will be safe again.',
+          'The forest will always move. It is alive. But with its golden hair, you will not be lost: your map will show where to go.',
           'You did well, anak. Come, there is hot sinigang waiting.',
-          'Fishermen see lights in the bakawan, south of the forest. The roots there will open for you now. Go when you are ready.',
+          'Fishermen see lights in the bakawan, the swamp in the forest. The roots there will open for you now. Go when you are ready.',
         ],
       },
-      { when: 'quest-done', pages: ['The swamp path is in the south of the forest. If a lady in white calls you, listen first. Not every spirit is cruel.'] },
+      { when: 'quest-done', pages: ['Follow the mark on your map to the swamp. If a lady in white calls you, listen first. Not every spirit is cruel.'] },
       {
         when: 'anting-anting', sets: 'totoy-taken',
         pages: [
-          'The boats came home! But anak, Totoy is gone. He was playing by the old balete, in the southeast of the forest.',
+          'The boats came home! But anak, Totoy is gone. He was playing by the old balete in the forest.',
           'The engkanto live in such trees. We see a tree, but to them it is a palace. Sometimes they take people into their world.',
           'Greet the balete, and it may let you in. But listen: do NOT eat their black rice. Whoever eats it forgets the way home.',
           'You will know their food. It is never salted. Bring our Totoy back!',
         ],
       },
-      { when: 'totoy-taken', pages: ['Totoy is inside the old balete, southeast in the forest. Do not eat the black rice! And remember, their food has no salt.'] },
+      { when: 'totoy-taken', pages: ['Totoy is inside the old balete. The mark on your map shows the way. Do not eat the black rice! And remember, their food has no salt.'] },
       {
         when: 'totoy-home', sets: 'story-done',
         pages: ['Totoy! You are home! Oh, anak, thank you.', 'The engkanto are not all cruel. But their world is theirs, and ours is ours.', 'Come, eat with us. With plenty of salt!', 'THE END of this adventure, for now. Thank you for playing! You can keep exploring.'],
@@ -209,7 +209,7 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
   well: { name: 'Well', talks: [{ pages: ['The water is cool and clear. You can see your face in it.'] }] },
   boat: { name: 'Bangka', talks: [{ pages: ['A small wooden bangka. The sea is too rough for travel today.'] }] },
   'village-sign': { name: 'Sign', talks: [{ pages: ['EAST: Whispering Forest. Travelers, please be careful.'] }] },
-  'forest-sign': { name: 'Sign', talks: [{ pages: ['WEST: Baryo.  EAST: bridge and cave.', 'Someone wrote below: "Be polite to the mound in the south."'] }] },
+  'forest-sign': { name: 'Sign', talks: [{ pages: ['WEST: Baryo. The rest was painted over many times.', 'Someone made fresh marks today: "The cave is {cave}. The bakawan is {swamp}."', 'And below: "Lost? Follow the roads. They all lead somewhere."'] }] },
   'cave-sign': { name: 'Old sign', talks: [{ pages: ['The words are faded. You can only read "...paths" and "...lost".'] }] },
   'old-balete': {
     name: 'Old Balete',
@@ -233,7 +233,8 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
       ],
     }],
   },
-  'swamp-sign': { name: 'Sign', talks: [{ pages: ['SOUTH: the bakawan. Fishermen, do not follow the lights!'] }] },
+  'swamp-sign': { name: 'Sign', talks: [{ pages: ['The bakawan. Fishermen, do not follow the lights!'] }] },
+  'stone-circle': { name: 'Stone circle', talks: [{ pages: ['Old stones stand around a crystal. It is warm, as if someone was just here.', 'You say "tabi-tabi po", just in case.'] }] },
   'swamp-post': { name: 'Old sign', talks: [{ pages: ['Stay on the walkways. The water is deeper than it looks.'] }] },
   'swamp-campfire': { name: 'Campfire', effect: 'rest', talks: [{ pages: ['A fisherman left this fire. You rest and feel fully healed.'] }] },
   nuno: {
@@ -292,29 +293,45 @@ export const AFTER_BATTLE: Record<string, Speaker> = {
       pages: [
         'Enough... You are strong, and you did not run.',
         'Greedy men broke my shrine and cut my trees. In my anger, I made everyone lose their way.',
-        'You I will trust. Take this golden hair from my mane. The paths are open again.',
-        'You received a GOLDEN HAIR. The gate to the forest is open. Go tell Aling Rosa!',
+        'You I will trust. Take this golden hair from my mane. It will always show you the way.',
+        'You received a GOLDEN HAIR. The way out is open. Go tell Aling Rosa!',
       ],
     }],
   },
 };
 
-/** Short hint at the top of the screen. The last goal whose flag is set is shown. */
-export const GOALS: { when?: string; text: string }[] = [
+/** Places in the wild land. `title` is shown when the player finds one, `label` on the map. */
+export const LANDMARKS: Record<string, { title: string; label: string }> = {
+  village: { title: 'Baryo', label: 'Home' },
+  cave: { title: 'Cave of Lost Paths', label: 'Cave' },
+  swamp: { title: 'Sleeping Bakawan', label: 'Swamp' },
+  balete: { title: 'The Old Balete', label: 'Balete' },
+  nuno: { title: 'A Small Mound', label: 'Mound' },
+  rice: { title: 'Lost Rice Fields', label: 'Rice' },
+  bamboo: { title: 'Singing Bamboo', label: 'Bamboo' },
+  lake: { title: 'Quiet Lake', label: 'Lake' },
+  cogon: { title: 'Tall Cogon', label: 'Cogon' },
+  stones: { title: 'Stone Circle', label: 'Stones' },
+  palms: { title: 'Coconut Grove', label: 'Palms' },
+  deep: { title: 'Deep Woods', label: 'Woods' },
+};
+
+/** Short hint at the top of the screen. The last goal whose flag is set is shown. `at` is the place it leads to. */
+export const GOALS: { when?: string; text: string; at?: string }[] = [
   { text: 'Talk to Aling Rosa' },
-  { when: 'quest-started', text: 'Find the cave' },
-  { when: 'found-cave', text: 'Explore the cave' },
-  { when: 'torches-lit', text: 'Pass the open stone gate' },
-  { when: 'moon-key', text: 'Use the Moon Key' },
-  { when: 'moon-gate-open', text: 'Face the Tikbalang' },
-  { when: 'won-tikbalang', text: 'Return to Aling Rosa' },
-  { when: 'quest-done', text: 'Go south, to the swamp' },
-  { when: 'lady-met', text: 'Find the three lights' },
-  { when: 'lights-found', text: 'Return to the White Lady' },
-  { when: 'anting-anting', text: 'Go home to Aling Rosa' },
-  { when: 'totoy-taken', text: 'Greet the old balete' },
-  { when: 'entered-city', text: 'Talk to the lady at the palace' },
-  { when: 'met-engkantada', text: 'Find the real Totoy' },
-  { when: 'totoy-home', text: 'Return to Aling Rosa' },
+  { when: 'quest-started', text: 'Find the cave', at: 'cave' },
+  { when: 'found-cave', text: 'Explore the cave', at: 'cave' },
+  { when: 'torches-lit', text: 'Pass the open stone gate', at: 'cave' },
+  { when: 'moon-key', text: 'Use the Moon Key', at: 'cave' },
+  { when: 'moon-gate-open', text: 'Face the Tikbalang', at: 'cave' },
+  { when: 'won-tikbalang', text: 'Return to Aling Rosa', at: 'village' },
+  { when: 'quest-done', text: 'Go to the swamp', at: 'swamp' },
+  { when: 'lady-met', text: 'Find the three lights', at: 'swamp' },
+  { when: 'lights-found', text: 'Return to the White Lady', at: 'swamp' },
+  { when: 'anting-anting', text: 'Go home to Aling Rosa', at: 'village' },
+  { when: 'totoy-taken', text: 'Greet the old balete', at: 'balete' },
+  { when: 'entered-city', text: 'Talk to the lady at the palace', at: 'balete' },
+  { when: 'met-engkantada', text: 'Find the real Totoy', at: 'balete' },
+  { when: 'totoy-home', text: 'Return to Aling Rosa', at: 'village' },
   { when: 'story-done', text: '' },
 ];

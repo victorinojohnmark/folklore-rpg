@@ -3,7 +3,7 @@ import { AREAS, type AreaId } from '../data/areas';
 import { BATTLES, LIGHTS } from '../data/battles';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, LIGHT_FOUND, OUTCOMES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, GOALS, LANDMARKS, LIGHT_FOUND, OUTCOMES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { PRICES, sellPrice } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -15,12 +15,14 @@ import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
 import { addAir, addDarkness, addFire, addFog, addNightLight, addSky, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { equip, hitsLeft, useWorkbench } from '../systems/gear';
+import { directionTo, look, newWorld } from '../systems/exploration';
 import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import type { Direction } from '../systems/movement';
 import { session } from '../systems/SaveManager';
 import { addScenery, type Scenery } from '../systems/scenery';
 import { TorchPuzzle } from '../systems/TorchPuzzle';
+import { makeWorld, type TiledMap } from '../systems/worldgen';
 import { addText } from '../ui/text';
 import type { BattleResult } from './BattleScene';
 import type { MenuItem, UIScene } from './UIScene';
@@ -43,6 +45,8 @@ interface Gate {
 type MapObject = Phaser.Types.Tilemaps.TiledObject;
 
 const SAVE_EVERY_MS = 3000;
+/** How close the player must be to find a place, in pixels. */
+const FIND_DISTANCE = 130;
 
 /** Runs any Tiled map: village, forest and dungeon rooms. Only the map and data change. */
 export class ExplorationScene extends Phaser.Scene {
@@ -66,6 +70,15 @@ export class ExplorationScene extends Phaser.Scene {
   private sky: Sky | null = null;
   private lantern: Phaser.GameObjects.Image | null = null;
   private darkness: Phaser.GameObjects.Image | null = null;
+  /** Places in the wild land, by name. */
+  private landmarks = new Map<string, Direction>();
+  /** Parts of the map with their own fights, music and fog. */
+  private regions: { id: AreaId; area: Phaser.Geom.Rectangle }[] = [];
+  private zone: AreaId = 'village';
+  private setFog: ((amount: number) => void) | null = null;
+  /** The seed of the forest that is in memory now. */
+  private builtSeed: number | null = null;
+  private lastLook = '';
 
   constructor() {
     super('Exploration');
@@ -89,6 +102,12 @@ export class ExplorationScene extends Phaser.Scene {
     this.flames.clear();
     this.puzzle = new TorchPuzzle(Object.keys(TORCHES).sort((a, b) => TORCHES[a].order - TORCHES[b].order));
     this.leaving = false;
+    this.landmarks.clear();
+    this.regions = [];
+    this.zone = area;
+    this.setFog = null;
+    this.lastLook = '';
+    if (area === 'forest') this.prepareWorld(at === 'from-village');
 
     const map = this.make.tilemap({ key: area });
     const tiles = map.addTilesetImage('placeholder', 'tiles');
@@ -103,8 +122,6 @@ export class ExplorationScene extends Phaser.Scene {
     const above = layer('above', 20); // drawn over the player
     this.scenery = addScenery(this, ground, solid, above);
     addAir(this, AREAS[area].mood);
-    const { fog } = AREAS[area];
-    if (fog) addFog(this, state.has(AMULET) ? fog * 0.25 : fog);
     this.darkness = AREAS[area].dungeon ? addDarkness(this) : null;
     this.sky = AREAS[area].dungeon ? null : addSky(this);
     this.lantern = AREAS[area].dungeon ? null : addNightLight(this, 0, 0, 1);
@@ -133,6 +150,7 @@ export class ExplorationScene extends Phaser.Scene {
       this.physics.add.collider(this.player, l);
     }
     for (const object of objects) this.addObject(object);
+    if (this.regions.length) this.setFog = addFog(this, 0);
 
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main
@@ -187,6 +205,7 @@ export class ExplorationScene extends Phaser.Scene {
       return this.ui.menuInput(this.controls.verticalPressed(), action, this.controls.cancelPressed(), this.controls.horizontalPressed());
     }
     if (this.controls.bagPressed()) return this.openBag();
+    if (this.controls.mapPressed()) return this.openMap();
 
     if (this.passTime(Math.min(delta, 100))) return;
     this.player.move(this.controls.direction());
@@ -197,9 +216,10 @@ export class ExplorationScene extends Phaser.Scene {
     const trigger = this.triggers.find((t) => t.area.contains(x, y));
     const walked = Math.hypot(x - this.lastFeet.x, y - this.lastFeet.y);
     this.lastFeet = { x, y };
+    this.explore();
     if (trigger) return trigger.run();
 
-    const { encounters, nightEncounters } = AREAS[session.state.data.area];
+    const { encounters, nightEncounters } = AREAS[this.zone];
     const danger = isNight(session.state.data.time) ? nightEncounters ?? encounters : encounters;
     const battle = danger && this.encounters.walk(walked, danger);
     if (battle) this.startBattle(battle);
@@ -208,8 +228,8 @@ export class ExplorationScene extends Phaser.Scene {
   // ---- Day and night. Time stops inside the cave, in menus and in fights. ----
 
   private playMusic() {
-    const { area, time } = session.state.data;
-    audio.music(!AREAS[area].dungeon && !AREAS[area].timeless && isNight(time) ? 'night' : AREAS[area].music);
+    const { dungeon, timeless, music } = AREAS[this.zone];
+    audio.music(!dungeon && !timeless && isNight(session.state.data.time) ? 'night' : music);
   }
 
   private drawTime() {
@@ -270,6 +290,12 @@ export class ExplorationScene extends Phaser.Scene {
       this.addTorch(name, x, y);
     } else if (type === 'chest') {
       this.addChest(name, x, y);
+    } else if (type === 'place') {
+      this.landmarks.set(name, { x, y });
+    } else if (type === 'region') {
+      this.regions.push({ id: name as AreaId, area });
+    } else if (type === 'treasure') {
+      this.addTreasure(x, y, prop<number>('coins')!);
     } else if (type === 'event' && !session.state.has(name) && !session.state.has('won-tikbalang')) {
       this.addEventTrigger(name, area, { x: prop<number>('showX')!, y: prop<number>('showY')! });
     }
@@ -278,7 +304,7 @@ export class ExplorationScene extends Phaser.Scene {
   private talk(speaker: Speaker, portrait?: string, extraPages: string[] = []) {
     const usual = session.state.pick(speaker.talks);
     const talk = speaker.night && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
-    this.ui.say(speaker.name, [...talk.pages, ...extraPages], {
+    this.ui.say(speaker.name, [...talk.pages, ...extraPages].map((page) => this.fillDirections(page)), {
       portrait: portrait ?? speaker.portrait,
       onDone: () => {
         if (talk.sets === 'quest-done' || talk.sets === AMULET) audio.sfx.find();
@@ -339,6 +365,86 @@ export class ExplorationScene extends Phaser.Scene {
       },
     };
     this.triggers.push(trigger);
+  }
+
+  // ---- The wild land: a new one for every trip, and a map that starts dark ----
+
+  /** Makes the forest, or keeps the one already in memory. */
+  private prepareWorld(fresh: boolean) {
+    const { data } = session.state;
+    if (fresh || !data.world) {
+      data.world = newWorld();
+      data.picked = [];
+    }
+    if (this.builtSeed === data.world.seed) return;
+    const swamp = this.cache.tilemap.get('swamp').data as TiledMap;
+    this.cache.tilemap.add('forest', { format: Phaser.Tilemaps.Formats.TILED_JSON, data: makeWorld(data.world.seed, swamp) });
+    this.builtSeed = data.world.seed;
+  }
+
+  /** Remembers what the player has seen, and tells them when they find a place. */
+  private explore() {
+    const { world, area } = session.state.data;
+    if (area !== 'forest' || !world) return;
+    const { x, y } = this.player.feet;
+    const [tx, ty] = [Math.floor(x / 16), Math.floor(y / 16)];
+    if (this.lastLook === `${tx},${ty}`) return;
+    this.lastLook = `${tx},${ty}`;
+    look(world, tx, ty);
+
+    const zone = this.regions.find((r) => r.area.contains(x, y))?.id ?? area;
+    if (zone !== this.zone) {
+      this.zone = zone;
+      const fog = AREAS[zone].fog ?? 0;
+      this.setFog?.(session.state.has(AMULET) ? fog * 0.25 : fog);
+      this.playMusic();
+    }
+    for (const [name, place] of this.landmarks) {
+      if (world.found.includes(name) || Math.hypot(place.x - x, place.y - y) > FIND_DISTANCE) continue;
+      world.found.push(name);
+      if (name !== 'village') this.ui.showAreaName(LANDMARKS[name].title);
+    }
+  }
+
+  private openMap() {
+    const { state } = session;
+    const { world, area } = state.data;
+    if (area === 'village') return this.ui.say('Map', ['This is Baryo, your home. The forest is to the east.', 'It changes every time you leave the village, so your map of it always starts empty.']);
+    if (area !== 'forest' || !world) return this.ui.say('Map', ['You have no map of this place.']);
+    const goal = state.pick(GOALS).at;
+    // The golden hair of the Tikbalang shows the way, even to places not found yet.
+    const known = [...this.landmarks].filter(([name]) => name === 'village' || world.found.includes(name) || (name === goal && state.has('won-tikbalang')));
+    this.ui.openWorldMap({
+      world, tiles: this.cache.tilemap.get('forest').data as TiledMap, player: this.player.feet,
+      places: known.map(([name, { x, y }]) => ({ label: LANDMARKS[name].label, x, y, goal: name === goal })),
+    });
+  }
+
+  /** Puts today's directions in a text: "{cave}" becomes "far to the east". */
+  private fillDirections(page: string) {
+    return page.replace(/\{(\w+)\}/g, (_, name: string) => {
+      const place = this.landmarks.get(name);
+      return place ? directionTo(this.player.feet, place) : 'somewhere';
+    });
+  }
+
+  /** A chest with coins. Its place changes with the forest. */
+  private addTreasure(x: number, y: number, coins: number) {
+    const { data } = session.state;
+    const id = `treasure:${x},${y}`;
+    const chest = this.addSolid(x, y, data.picked.includes(id) ? 1 : 0);
+    this.usables.push({
+      x, y,
+      use: () => {
+        if (data.picked.includes(id)) return this.ui.say('Chest', ['It is empty now.']);
+        chest.setFrame(1);
+        data.picked.push(id);
+        data.coins += coins;
+        audio.sfx.find();
+        this.floatText(`+${coins} coins`);
+        this.saveNow();
+      },
+    });
   }
 
   // ---- Plants, bag and cooking ----

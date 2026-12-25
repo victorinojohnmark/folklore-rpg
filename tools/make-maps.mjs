@@ -121,72 +121,7 @@ class MapBuilder {
   m.save('village');
 }
 
-// ---- Forest ----
-{
-  const m = new MapBuilder(56, 40, 'forest');
-  const roads = [[35, 27, 2, 13], [0, 20, 19, 2], [17, 8, 2, 13], [17, 8, 20, 2], [35, 8, 2, 19], [35, 25, 14, 2], [47, 6, 2, 20]];
-  for (let i = 0; i < 56 * 40; i++) if ((i * 7919) % 11 === 0) m.ground[i] = T.tallGrass;
-  for (let i = 0; i < 56 * 40; i++) if (m.ground[i] === T.forest) { if ((i * 31) % 7 < 2) m.ground[i] = T.forest2; else if ((i * 17) % 29 === 0) m.ground[i] = T.forestFlowers; }
-  for (const [x, y, w, h] of [[4, 25, 8, 4], [21, 14, 4, 8], [39, 29, 9, 5], [5, 7, 7, 5]]) m.fill('ground', x, y, w, h, 'tallGrass');
-  m.fill('ground', 26, 0, 3, 40, 'water');
-  for (const [x, y, w, h] of roads) m.fill('ground', x, y, w, h, 'path');
-  m.fill('ground', 26, 8, 3, 2, 'bridge');
-  m.fill('ground', 38, 12, 7, 7, 'rice');
-  // Rock face with the cave mouth.
-  m.fill('solid', 41, 0, 15, 3, 'caveTop');
-  m.fill('solid', 41, 3, 15, 3, 'caveWall');
-  m.fill('solid', 47, 4, 2, 2, null);
-  m.fill('ground', 47, 4, 2, 2, 'caveDoor');
-  // Things to keep clear of trees: [x, y, w, h].
-  const clear = [...roads, [25, 0, 5, 40], [37, 11, 9, 9], [41, 0, 15, 9], [9, 31, 7, 6], [43, 9, 5, 4], [47, 27, 7, 10]];
-  const isClear = (x, y) => clear.some(([a, b, w, h]) => x >= a - 1 && x <= a + w && y >= b - 1 && y <= b + h);
-  for (let y = 3; y < 38; y += 3) for (let x = 2; x < 54; x += 3) {
-    const tx = x + ((x * 7 + y * 5) % 2), ty = y + ((x * 3 + y * 11) % 2);
-    if ((x * 13 + y * 7) % 5 === 0 || isClear(tx, ty)) continue;
-    if ((x + y) % 4 === 0) m.bamboo(tx, ty); else m.tree(tx, ty);
-  }
-  for (let x = 0; x < 56; x++) { if (x < 26 || x > 28) { if (x < 41) m.tree(x, 1); m.tree(x, 39); } }
-  for (let y = 2; y < 39; y++) { if (y < 19 || y > 22) m.tree(0, y); if (y > 5) m.tree(55, y); }
-  // Plants to pick. If the tile is taken, the next free one to the right is used.
-  const plants = {
-    bamboo: [[8, 13], [22, 31], [38, 33]],
-    coconut: [[14, 27], [31, 20], [44, 30]],
-    herbs: [[6, 27], [23, 17], [41, 31], [9, 10]],
-    tamarind: [[20, 25], [32, 5], [51, 15]],
-    rice: [[39, 13], [43, 13], [39, 17], [43, 17]],
-  };
-  for (const [name, spots] of Object.entries(plants)) for (const [x, y] of spots) {
-    let free = x;
-    while (!m.isFree(free, y)) free++;
-    m.add('gather', name, free + 0.5, y + 0.5);
-  }
-  // Way to the swamp, closed by living roots.
-  m.fill('solid', 35, 38, 2, 2, null); m.fill('above', 34, 37, 4, 3, null); m.fill('solid', 34, 35, 1, 4, 'bush'); m.fill('solid', 37, 35, 1, 4, 'bush');
-  m.put(33, 33, 'sign'); m.add('look', 'swamp-sign', 33.5, 33.5);
-  m.add('gate', 'root-gate', 35, 35, { w: 2, h: 1 });
-  m.add('point', 'from-swamp', 36, 34);
-  m.add('exit', 'to-swamp', 35, 39.3, { w: 2, h: 0.7, to: 'swamp', at: 'from-forest' });
-  // Nuno's clearing in the south.
-  m.put(12, 33, 'mound');
-  for (const [x, y] of [[10, 32], [14, 32], [10, 35], [14, 35]]) m.put(x, y, 'bush');
-  m.fill('ground', 11, 34, 3, 2, 'flowers');
-  m.put(45, 9, 'campfire'); m.put(50, 8, 'sign'); m.put(3, 19, 'sign');
-  m.add('point', 'spawn', 2.5, 21);
-  m.add('point', 'from-village', 2.5, 21);
-  m.add('point', 'from-cave', 48, 8);
-  m.add('exit', 'to-village', 0, 20, { w: 1, h: 2, to: 'village', at: 'from-forest' });
-  m.add('exit', 'to-cave', 47, 4, { w: 2, h: 1.5, to: 'cave-entrance', at: 'from-forest' });
-  m.add('look', 'forest-sign', 3.5, 19.5);
-  m.add('look', 'cave-sign', 50.5, 8.5);
-  m.add('look', 'nuno', 12.5, 33.5);
-  m.add('look', 'campfire', 45.5, 9.5);
-  m.add('fight', 'first-fight', 25, 7, { w: 1, h: 4 });
-  m.add('event', 'tikbalang-sighting', 32, 15, { w: 9, h: 1, showX: 41 * 16, showY: 15 * 16 });
-  // The old balete in the southeast: the door to the hidden city.
-  m.put(50, 33, 'balete'); m.put(49, 33, 'wall'); m.put(51, 33, 'wall');
-  m.add('look', 'old-balete', 50.5, 33.5); m.add('point', 'from-balete', 50.5, 35.2);
-  m.save('forest');
-}
+// The forest is made by the game on every trip: src/systems/worldgen.ts. It puts this swamp inside.
 
 // ---- Swamp: muddy islands joined by wooden walkways ----
 {
@@ -207,7 +142,6 @@ class MapBuilder {
   }
   m.put(27, 4, 'campfire'); m.put(20, 3, 'sign'); m.put(26, 15, 'rock'); m.put(21, 15, 'rock');
   m.add('point', 'spawn', 24, 4); m.add('point', 'from-forest', 24, 3);
-  m.add('exit', 'to-forest', 23, 0, { w: 2, h: 0.8, to: 'forest', at: 'from-swamp' });
   m.add('look', 'swamp-campfire', 27.5, 4.5); m.add('look', 'swamp-post', 20.5, 3.5);
   m.add('npc', 'white-lady', 24.5, 16.8);
   m.add('fight', 'light-1', 3, 16, { w: 5, h: 2 }); m.add('fight', 'light-2', 39, 15, { w: 5, h: 2 }); m.add('fight', 'light-3', 16, 31, { w: 4, h: 2 });

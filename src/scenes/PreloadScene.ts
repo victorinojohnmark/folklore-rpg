@@ -47,7 +47,8 @@ export class PreloadScene extends Phaser.Scene {
     for (const [name, size] of [['aswang', 64], ['santelmo', 48], ['tiyanak', 48], ['manananggal', 96], ['tikbalang', 80]] as const) {
       this.load.spritesheet(name, `sprites/${name}.png`, { frameWidth: size, frameHeight: size });
     }
-    for (const area of Object.keys(AREAS)) this.load.tilemapTiledJSON(area, `maps/${area}.tmj`);
+    // The forest is made by code on every trip (systems/worldgen.ts).
+    for (const area of Object.keys(AREAS)) if (area !== 'forest') this.load.tilemapTiledJSON(area, `maps/${area}.tmj`);
   }
 
   create() {

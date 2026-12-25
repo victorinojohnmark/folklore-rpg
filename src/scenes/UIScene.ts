@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { GOALS } from '../data/text';
+import { TILE as T } from '../data/tiles';
 import { WEAPONS } from '../data/weapons';
 import { AMULET } from '../data/text';
 import { audio } from '../systems/audio';
@@ -7,6 +8,8 @@ import { timeLeft } from '../systems/clock';
 import { DialogueSession } from '../systems/DialogueSession';
 import { hitsLeft } from '../systems/gear';
 import { session } from '../systems/SaveManager';
+import { hasSeen, type WorldData } from '../systems/exploration';
+import { WORLD, type TiledMap } from '../systems/worldgen';
 import { addPanel, addText, drawLabel, drawPanel } from '../ui/text';
 
 export interface MenuItem {
@@ -17,6 +20,13 @@ export interface MenuItem {
   /** Small number in the corner of a bag slot. */
   count?: string;
   run: () => void;
+}
+/** What the map of the wild land needs. Places are in pixels. */
+export interface WorldMapView {
+  world: WorldData;
+  tiles: TiledMap;
+  player: { x: number; y: number };
+  places: { label: string; x: number; y: number; goal: boolean }[];
 }
 const MENU = { x: 12, y: 66, w: 250, row: 18 };
 const CARD = { x: 268, w: 200, h: 132 };
@@ -44,6 +54,7 @@ export class UIScene extends Phaser.Scene {
   private dialogue: DialogueSession | null = null;
   private onDone?: () => void;
   private menu: { title: string | (() => string); items: () => MenuItem[]; selected: number; grid: boolean } | null = null;
+  private mapOpen = false;
   private menuParts!: Phaser.GameObjects.Container;
 
   constructor() {
@@ -54,6 +65,7 @@ export class UIScene extends Phaser.Scene {
     this.hearts = [];
     this.dialogue = null;
     this.menu = null;
+    this.mapOpen = false;
     this.menuParts = this.add.container(0, 0);
     addPanel(this, 4, 6, 142, 36, { inner: false });
     this.add.image(7, 39, 'hud-head').setOrigin(0, 1);
@@ -123,7 +135,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   get menuOpen() {
-    return this.menu !== null;
+    return this.menu !== null || this.mapOpen;
   }
 
   /** Opens a list. `items` is asked again after every choice, so the numbers stay correct. */
@@ -136,10 +148,13 @@ export class UIScene extends Phaser.Scene {
   }
   closeMenu() {
     this.menu = null;
+    this.mapOpen = false;
+    this.children.sendToBack(this.menuParts);
     this.menuParts.removeAll(true);
   }
   /** Call once per frame while the menu is open. */
   menuInput(move: number, choose: boolean, cancel: boolean, side = 0) {
+    if (this.mapOpen && (cancel || choose)) return this.closeMenu();
     if (!this.menu) return;
     if (cancel) return this.closeMenu();
     const items = this.menu.items();
@@ -155,6 +170,42 @@ export class UIScene extends Phaser.Scene {
       items[this.menu.selected]?.run();
       this.drawMenu();
     }
+  }
+
+  /** Shows the wild land. Parts not seen yet stay dark. */
+  openWorldMap({ world, tiles, player, places }: WorldMapView) {
+    this.tweens.killTweensOf([this.banner, this.bannerLabel]);
+    this.banner.setAlpha(0);
+    this.bannerLabel.setAlpha(0);
+    this.mapOpen = true;
+    this.children.bringToTop(this.menuParts); // the map needs the whole screen
+    if (this.textures.exists('world-map')) this.textures.remove('world-map');
+    const texture = this.textures.createCanvas('world-map', WORLD.w, WORLD.h)!;
+    drawWorld(texture.getContext(), world, tiles);
+    texture.refresh();
+
+    const [left, top] = [48, 18];
+    const at = (p: { x: number; y: number }) => ({ x: left + Math.round(p.x / 16) * 2, y: top + Math.round(p.y / 16) * 2 });
+    const g = this.add.graphics();
+    drawPanel(g, left - 8, top - 8, WORLD.w * 2 + 16, WORLD.h * 2 + 16, { warm: true, inner: false });
+    const marks = this.add.graphics();
+    this.menuParts.add([this.add.rectangle(0, 0, 480, 270, 0x080c18, 0.7).setOrigin(0), g, this.add.image(left, top, 'world-map').setOrigin(0).setScale(2), marks]);
+    for (const place of places) {
+      const { x, y } = at(place), color = place.goal ? 0xffe08a : 0xffffff;
+      marks.fillStyle(0x0b1020).fillRect(x - 4, y - 4, 8, 8).fillStyle(color).fillRect(x - 3, y - 3, 6, 6);
+      if (place.goal) {
+        const ring = this.add.rectangle(x, y, 14, 14).setStrokeStyle(2, 0xffe08a);
+        this.menuParts.add(ring);
+        this.tweens.add({ targets: ring, scale: 1.5, alpha: 0.2, duration: 700, repeat: -1 });
+      }
+      const label = addText(this, 0, y + (y > top + WORLD.h * 2 - 24 ? -15 : 7), place.label, place.goal ? '#ffe08a' : '#ffffff').setStroke('#0b1020', 4);
+      label.setX(Math.round(Math.max(left + 2, Math.min(x - label.width / 2, left + WORLD.w * 2 - label.width - 2))));
+      this.menuParts.add(label);
+    }
+    const me = at(player);
+    const dot = this.add.image(me.x, me.y, 'hud-head').setScale(0.5);
+    this.menuParts.add(dot);
+    this.tweens.add({ targets: dot, alpha: 0.45, duration: 450, yoyo: true, repeat: -1 });
   }
 
   private drawMenu() {
@@ -248,3 +299,23 @@ export class UIScene extends Phaser.Scene {
     });
   }
 }
+
+/** One pixel for each tile. Trees make the land look darker, so woods and open fields are easy to tell apart. */
+function drawWorld(c: CanvasRenderingContext2D, world: WorldData, { layers }: TiledMap) {
+  const data = (name: string) => layers.find((l) => l.name === name)!.data!;
+  const [ground, solid] = [data('ground'), data('solid')];
+  for (let y = 0; y < WORLD.h; y++) for (let x = 0; x < WORLD.w; x++) {
+    const i = y * WORLD.w + x;
+    // Unknown land: dark paper with a faint pattern.
+    c.fillStyle = hasSeen(world, x, y) ? MAP_COLORS.get(solid[i]) ?? MAP_COLORS.get(ground[i]) ?? '#3f7a45' : (x + y) % 8 && (x - y + 800) % 8 ? '#1d1a26' : '#262230';
+    c.fillRect(x, y, 1, 1);
+  }
+}
+const colors = (color: string, ...tiles: number[]) => tiles.map((tile): [number, string] => [tile, color]);
+const MAP_COLORS = new Map<number, string>([
+  ...colors('#6fae4e', T.grass, T.grass2, T.flowers), ...colors('#4c8a49', T.forest, T.forest2, T.forestFlowers), ...colors('#5f9a3f', T.tallGrass),
+  ...colors('#d8b47a', T.path, T.path2), ...colors('#a8743f', T.bridge, T.dock), ...colors('#e6d49a', T.sand), ...colors('#c9c24e', T.rice),
+  ...colors('#3f86c4', T.water, T.water2, T.water3), ...colors('#2f6f70', T.bog, T.bog2, T.bog3, T.lily, T.reeds), ...colors('#6d5a44', T.mud, T.mud2),
+  ...colors('#2c5c38', T.trunk, T.wall, T.bush, T.palmTrunk), ...colors('#7fa83c', T.bamboo), ...colors('#23513f', T.mangrove),
+  ...colors('#5d5470', T.caveWall, T.rock), ...colors('#40394f', T.caveTop), ...colors('#17131f', T.caveDoor),
+]);

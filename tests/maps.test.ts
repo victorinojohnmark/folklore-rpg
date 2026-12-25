@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { makeWorld, type TiledMap } from '../src/systems/worldgen';
 import { AREAS } from '../src/data/areas';
 import { BATTLES } from '../src/data/battles';
 import { ITEMS } from '../src/data/items';
@@ -8,8 +9,9 @@ import { CHESTS, EVENTS, GATES, OUTCOMES, PLACES, TORCHES, VILLAGERS } from '../
 interface Thing { type: string; name: string; x: number; y: number; width: number; height: number; properties: { name: string; value: unknown }[] }
 const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, gate: GATES, torch: TORCHES, event: EVENTS, fight: BATTLES, gather: ITEMS };
 
-const read = (area: string) => {
-  const map = JSON.parse(readFileSync(`public/assets/maps/${area}.tmj`, 'utf8'));
+const file = (area: string) => JSON.parse(readFileSync(`public/assets/maps/${area}.tmj`, 'utf8'));
+const read = (area: string, seed = 1) => {
+  const map = area === 'forest' ? makeWorld(seed, file('swamp') as TiledMap) as any : file(area);
   const layer = (name: string) => map.layers.find((l: { name: string }) => l.name === name);
   const solidIds = new Set(map.tilesets[0].tiles.map((t: { id: number }) => t.id + 1));
   const [ground, solid] = [layer('ground').data, layer('solid').data];
@@ -33,7 +35,8 @@ const read = (area: string) => {
 };
 const prop = (t: Thing, name: string) => t.properties.find((p) => p.name === name)?.value as string;
 
-describe.each(Object.keys(AREAS))('map: %s', (area) => {
+const FIXED = Object.keys(AREAS).filter((area) => area !== 'forest');
+describe.each(FIXED)('map: %s', (area) => {
   const { things, points, reach } = read(area);
 
   it('has text data for every object', () => {
