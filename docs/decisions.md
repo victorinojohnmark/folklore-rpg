@@ -18,7 +18,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The Tikbalang is a guardian angered by greedy visitors. It is calmed, not killed, and gives a golden hair.
 - Cave puzzle: light three torches in the order shown on a mural. A mistake only puts them out.
 - No stamina yet: the dodge has a short wait instead.
-- Music and sounds are placeholders made by code (`src/data/music.ts`), not audio files.
+- Music and sounds are made by code (`src/data/music.ts`, `src/systems/instruments.ts`), not audio files.
 
 ## Food, gear and money
 
@@ -149,12 +149,26 @@ Agreed on 2026-12-25. These add to `design.md`.
 - **Room of Four Gifts:** needs the fan, the horn, the hook and the mirror, one after the other.
 - **Shadows:** the enemies here are dark, stronger copies of earlier ones.
 - **The Bakunawa** flies too high to be hit. A gong brings it down, then all gongs are silent for a while. At half health it swallows the moon, and the whole village makes noise. This is the old custom, used as gameplay.
-- **Ending:** the Bakunawa is not killed. The player gives it the three Moon Stones, so the bottom of the sea is not dark. Then come a few pictures (`EndingScene.ts`), the title, and the save continues at home.
+- **Ending:** the Bakunawa is not killed. The player gives it the three Moon Stones, so the bottom of the sea is not dark. Then come a few pictures (`StoryScene.ts`), the title, and the save continues at home.
 - **Never stuck:** `tests/tide.test.ts` also walks the temple tile by tile, and `tests/moon.test.ts` checks the solution of every light puzzle.
 - Folklore used: the serpent that swallows the moon, the seven moons, the noise with pots, pans and gongs, and the shout "Return our moon!". Father Tomas Ortiz wrote about bells and pans at eclipses in 1731 (found through a search summary, not read by us).
 - Our own invention: the temple, the mirrors, the Moon Stones, the lonely Bakunawa and its gift. The Philippines had no such stone temple, and no real sacred figure is shown. Our Bakunawa has horns, whiskers and fins like wings, as in many modern pictures; we found no old source for its look.
 - The seven moons were written down in the early 20th century (sources give 1913 to 1926), and how old that story is, is debated. The name Haliya is left out, because sources disagree about it.
 - Sources, read as search summaries: Wikipedia (Bakunawa); The Aswang Project (Bakunawa, and "Bakunawa and the Seven Moons" with notes); godsandmonsters.info (Bakunawa).
+
+## The name, the memory story and the pause menu
+
+- **Name:** the game is Hiwaga ("mystery", "wonder"). Each story gets its own second title. This first one is *The Last Moon*. The logo is a cracked moon with spirit fires: spooky and adventurous, not cute. The Bakunawa is shown only as a shadow before the last fight, as a surprise.
+- **The story:** the seven moons kept people's memories, and the Bakunawa ate six. The hero already lost to it once. Then the last moon cracked, and now it turns time back to the same morning each time the hero falls.
+- **What a fall resets** (`src/systems/memory.ts`): the day, the forest, and what villagers know of the player. **What stays:** hearts, items, coins, weapons, opened doors, finished dungeons and Moon Stones. Death never wipes progress.
+- **Memories come back:** each Moon Stone gives some villagers their memory back for good. A villager only talks about having forgotten if the player really saw it happen. The usual talk always follows, so the story cannot stop.
+- **A story to follow:** nine chapters (`src/data/story.ts`) with a title on the screen, a journal in the bag and in the pause menu, and the goal at the top. An opening tells how it began; older saves see it once.
+- **Fights:** a hit stops everything for a blink and shakes the screen. The shaking is off when the device asks for less motion.
+- **Pause:** the button next to the hearts, Esc or P. It also works in fights, where everything waits. Music and sounds have their own volume, saved on the device and not in the save file.
+- **Music:** each place has its own song, the boss of each place too, with quiet nature sounds under it. The village song gets one more instrument with each Moon Stone.
+- **Install first:** on a phone, the browser shows how to install the game instead of starting it (`src/systems/install.ts`). Only where installing is not possible is there a small link to play anyway. Try it on the dev server with `?gate`.
+- Folklore used: *mutya*, a pearl or precious stone, also a charm stone, close to the *anting-anting* tradition. Our own invention: a mutya that keeps memories, moons that keep memories, and turning back time.
+- Sources, read as search summaries: G. Odal-Devora on *mutya* (paper and the Sambali blog), The Aswang Project (anting-anting), Wikipedia (Agimat), mythlok.com (Mutya ng Saging).
 
 ## Phones and publishing
 

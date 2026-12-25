@@ -1,7 +1,7 @@
 export interface BattleConfig {
   enemies: string[];
   arena: 'forest' | 'cave' | 'swamp' | 'tree' | 'coast' | 'coral' | 'roots' | 'temple';
-  music: 'battle' | 'boss' | 'finale';
+  music: 'battle' | 'boss' | 'boss-tree' | 'boss-sea' | 'boss-roots' | 'finale';
   /** The player can run away from random fights only. */
   canEscape: boolean;
   /** The floor is under shallow water. */
@@ -55,7 +55,7 @@ export const BATTLES: Record<string, BattleConfig> = {
   'garden-fight': coral(['santelmo', 'santelmo']),
   'deep-fight': coral(['alimango', 'alimango', 'santelmo']),
   siyokoy: {
-    enemies: ['siyokoy'], arena: 'coral', music: 'boss', canEscape: false, waiting: 'siyokoy', portrait: 'siyokoy',
+    enemies: ['siyokoy'], arena: 'coral', music: 'boss-sea', canEscape: false, waiting: 'siyokoy', portrait: 'siyokoy',
     intro: ['Grrlk! A dry one, in MY hall! Who let you breathe down here?', 'You want my shiny stone? With it, the sea obeys ME. Soon all the land will be sea!', 'Come closer, little fish food!'],
   },
   'wheel-fight': roots(['santelmo', 'tiyanak']),
@@ -63,11 +63,11 @@ export const BATTLES: Record<string, BattleConfig> = {
   'moss-fight': roots(['tiyanak', 'tiyanak', 'santelmo']),
   'road-fight': roots(['alimango', 'sigbin']),
   berberoka: {
-    ...roots(['berberoka']), music: 'boss', waiting: 'berberoka',
+    ...roots(['berberoka']), music: 'boss-roots', waiting: 'berberoka',
     intro: ['Glub! Fish on dry ground! Pretty fish! Come and take them, come, come...', 'Then I let ALL the water back in! Glub glub glub!'],
   },
   buwaya: {
-    ...roots(['buwaya']), music: 'boss', waiting: 'buwaya', flooded: true, portrait: 'buwaya',
+    ...roots(['buwaya']), music: 'boss-roots', waiting: 'buwaya', flooded: true, portrait: 'buwaya',
     intro: ['...More of you. More iron. More pain.', 'I carried your grandfathers over this river. And you put a SPEAR in my back!', '(It dives when it moves, and nothing can reach it there. Wait until it bites!)'],
   },
   'pale-fight': temple(['shadow-aswang', 'shadow-aswang']),
@@ -80,13 +80,13 @@ export const BATTLES: Record<string, BattleConfig> = {
   bakunawa: {
     ...temple(['bakunawa']), music: 'finale', portrait: 'bakunawa', needs: 'stones-placed', gongs: true,
     intro: [
-      'Three little lights... and one big one. Seven there were. I remember how each of them tasted.',
+      'You again. You fell, and still you come back, with three little lights. Shall they all forget you once more, small one?',
       'Do not be afraid, small one. The dark is quiet. It is only... very, very quiet.',
       '(It flies too high for your weapon. Strike a bright GONG! It hates noise, and falls. Dark gongs need time.)',
     ],
     midway: [
       '(The Bakunawa opens its mouth, and swallows the moon. Everything turns dark.)',
-      '(...Then, from far away: a pot. A pan. A drum. The whole village is awake!)',
+      '(You wait for the morning to come back. But then, from far away: a pot. A pan. A drum. They are awake. They REMEMBER you!)',
       '"RETURN OUR MOON! RETURN OUR MOON!" The Kapre stamps his feet. The Sirena sings. Even the old crocodile roars!',
     ],
   },
@@ -95,7 +95,7 @@ export const BATTLES: Record<string, BattleConfig> = {
   'store-fight': { enemies: ['santelmo', 'tiyanak'], arena: 'tree', music: 'battle', canEscape: false },
   'branch-fight': { enemies: ['sigbin', 'santelmo'], arena: 'tree', music: 'battle', canEscape: false },
   kapre: {
-    enemies: ['kapre'], arena: 'tree', music: 'boss', canEscape: false, waiting: 'kapre', portrait: 'kapre',
+    enemies: ['kapre'], arena: 'tree', music: 'boss-tree', canEscape: false, waiting: 'kapre', portrait: 'kapre',
     intro: ['Hm? A small one, in my house? You put out my smoke!', 'You do not know what you are doing! If the sky sees through my smoke, all is lost!', 'Out! Before I shake you out like a dry leaf!'],
   },
   'light-1': { ...light(['santelmo']), introOnce: true, intro: ['The Santelmo burns brighter. It throws fire!', 'Move between the flames, or strike them out of the air with your weapon.'] },

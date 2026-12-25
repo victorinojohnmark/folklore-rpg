@@ -25,6 +25,8 @@ import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import { LostPath, type Side } from '../systems/LostPath';
 import type { Direction } from '../systems/movement';
+import { greeting, nowKnows, turnBack } from '../systems/memory';
+import { CHAPTERS, TURNED_BACK } from '../data/story';
 import { touch } from '../systems/touch';
 import { readMoonPuzzle, type MoonPuzzle } from '../systems/MoonPuzzle';
 import { session } from '../systems/SaveManager';
@@ -228,10 +230,11 @@ export class ExplorationScene extends Phaser.Scene {
     this.playMusic();
     this.drawTime();
     if (fainted) {
-      this.ui.say('Home', ['You wake up at home. Someone carried you back.', 'You feel rested, and you still have everything you found.']);
+      this.showTurnedBack();
     } else {
       if (!at?.startsWith('at-')) this.ui.showAreaName(AREAS[area].title);
       this.warnAboutWeapon(at);
+      if (state.has('won-bakunawa') && !state.has('the-end')) this.talk(AFTER_BATTLE.bakunawa); // the game was closed before the ending
     }
     for (const { x, y } of AREAS[area].dogs ?? []) this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog');
     if (area === 'cave-entrance') state.set('found-cave');
@@ -268,6 +271,8 @@ export class ExplorationScene extends Phaser.Scene {
       this.prompt.setVisible(false);
       return this.ui.menuInput(this.controls.verticalPressed(), action, this.controls.cancelPressed(), this.controls.horizontalPressed());
     }
+    if (this.startChapter()) return;
+    if (this.controls.pausePressed()) return this.openPause();
     if (this.controls.bagPressed()) return this.openBag();
     if (this.controls.mapPressed()) return this.openMap();
 
@@ -296,8 +301,10 @@ export class ExplorationScene extends Phaser.Scene {
   // ---- Day and night. Time stops inside the cave, in menus and in fights. ----
 
   private playMusic() {
-    const { dungeon, timeless, music } = AREAS[this.zone];
-    audio.music(!dungeon && !timeless && isNight(session.state.data.time) ? 'night' : music);
+    const { dungeon, timeless, night, mood, music } = AREAS[this.zone];
+    const dark = !dungeon && !timeless && isNight(session.state.data.time);
+    audio.music(dark ? 'night' : music, (flag) => session.state.has(flag));
+    audio.ambience(night ? 'forest' : mood, dark || night ? 'night' : 'day');
   }
 
   private drawTime() {
@@ -319,7 +326,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (night === before) return false;
     this.encounters.reset(); // some safe steps to get home
     this.playMusic();
-    this.ui.showAreaName(night ? 'Night falls' : 'A new morning');
+    this.ui.showAreaName(night ? 'Night falls' : 'Morning');
     if (!night || state.has('first-night')) return false;
     state.set('first-night');
     this.ui.say('Night', FIRST_NIGHT);
@@ -343,7 +350,7 @@ export class ExplorationScene extends Phaser.Scene {
         x, y,
         use: () => {
           npc.lookAt(this.player.feet);
-          this.talk(VILLAGERS[name], look, this.takeGift(VILLAGERS[name]));
+          this.talk(VILLAGERS[name], look, this.takeGift(VILLAGERS[name]), name);
         },
       });
     } else if (type === 'look') {
@@ -386,13 +393,15 @@ export class ExplorationScene extends Phaser.Scene {
     }
   }
 
-  private talk(speaker: Speaker, portrait?: string, extraPages: string[] = []) {
+  private talk(speaker: Speaker, portrait?: string, extraPages: string[] = [], villager?: string) {
+    const first = villager ? greeting(session.state, villager, speaker) : [];
     const usual = session.state.pick(speaker.talks);
     const news = usual.sets && !session.state.has(usual.sets); // the story does not wait until morning
     const talk = speaker.night && !news && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
-    this.ui.say(speaker.name, [...talk.pages, ...extraPages].map((page) => this.fillDirections(page)), {
+    this.ui.say(speaker.name, [...first, ...talk.pages, ...extraPages].map((page) => this.fillDirections(page)), {
       portrait: portrait ?? speaker.portrait,
       onDone: () => {
+        if (villager) nowKnows(session.state, villager, speaker);
         if (talk.sets === 'quest-done' || talk.sets === AMULET) audio.sfx.find();
         if (talk.sets) {
           session.state.set(talk.sets);
@@ -592,6 +601,61 @@ export class ExplorationScene extends Phaser.Scene {
     return [gift.page];
   }
 
+  /** The big moon turns backwards over the village, and people forget. */
+  private showTurnedBack() {
+    const { state } = session, { loops } = state.data;
+    const ending = loops % 100 > 10 && loops % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][loops % 10] ?? 'th';
+    const pages = state.has('the-end') ? TURNED_BACK.after : state.has('won-buwaya') ? TURNED_BACK.remembered : loops <= 1 ? (state.has('won-kapre') ? TURNED_BACK.firstLate : TURNED_BACK.first) : TURNED_BACK.again;
+    let sky: Phaser.GameObjects.GameObject[] = [];
+    if (!state.has('the-end')) {
+      const night = this.add.rectangle(-4, -4, 490, 282, 0x0a1030).setOrigin(0).setScrollFactor(0).setDepth(60);
+      const halo = this.add.image(240, 92, 'glow').setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(0).setDepth(61).setScale(3);
+      const moon = this.add.image(240, 92, 'big-moon').setScrollFactor(0).setDepth(62);
+      this.tweens.add({ targets: moon, angle: -360, duration: 1800, ease: 'Cubic.easeInOut' });
+      this.tweens.add({ targets: [night, halo, moon], alpha: 0, delay: 1700, duration: 900 });
+      sky = [night, halo, moon];
+    }
+    this.ui.say('Morning', pages.map((page) => page.replace('{count}', `${loops}${ending}`)), { onDone: () => {
+      this.tweens.killTweensOf(sky);
+      for (const one of sky) one.destroy();
+    } });
+  }
+
+  /** Shows the title of a chapter once, as soon as the player is free to read it. */
+  private startChapter() {
+    const { state } = session, now = CHAPTERS.indexOf(state.pick(CHAPTERS)) + 1;
+    if (state.data.chapter >= now) return false;
+    state.data.chapter = now;
+    this.saveNow();
+    this.encounters.reset(); // no fight while the title is on the screen
+    this.ui.showChapter(now, CHAPTERS[now - 1].title);
+    return true;
+  }
+
+  /** The story so far, newest first. */
+  private openJournal() {
+    const now = CHAPTERS.indexOf(session.state.pick(CHAPTERS));
+    this.ui.openMenu('Your story', () => CHAPTERS.slice(0, now + 1).map(({ title, about }, i) => ({ label: `${i + 1}. ${title}`, about, run: () => {} })).reverse());
+  }
+
+  private openPause() {
+    this.ui.openPause([
+      { label: 'Your story', about: 'Read the chapters so far.', run: () => this.openJournal() },
+      { label: 'Save and quit', about: 'Back to the title. You continue from here.', run: () => this.quit() },
+    ]);
+  }
+  private quit() {
+    this.ui.closeMenu();
+    this.leaving = true;
+    this.saveNow();
+    audio.ambience('');
+    this.cameras.main.fadeOut(300);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.stop('UI');
+      this.scene.start('MainMenu');
+    });
+  }
+
   private openBag() {
     const { data } = session.state;
     this.ui.openMenu(() => `Bag  ${slotsUsed(data.bag)}/${BAG_SLOTS} slots`, () => [
@@ -612,6 +676,7 @@ export class ExplorationScene extends Phaser.Scene {
         label: ITEMS[id].name, count: String(count), icon: ITEMS[id].icon, about: ITEMS[id].about,
         run: () => this.eat(id),
       })),
+      { label: 'Journal', icon: 18, about: `Now: ${session.state.pick(GOALS).text || 'Enjoy the new morning.'}`, run: () => this.openJournal() },
     ], { grid: true });
   }
 
@@ -1293,6 +1358,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.prompt.setVisible(false);
     this.player.move({ x: 0, y: 0 });
     audio.music('');
+    audio.ambience('');
     audio.sfx.encounter();
     this.cameras.main.flash(180, 255, 255, 255);
     this.time.delayedCall(260, () => this.cameras.main.flash(180, 255, 255, 255));
@@ -1308,7 +1374,9 @@ export class ExplorationScene extends Phaser.Scene {
     this.encounters.reset();
     if (outcome === 'faint') {
       session.state.heal();
-      if (isNight(session.state.data.time)) session.state.data.time = MORNING;
+      session.state.data.time = MORNING;
+      session.state.data.world = null; // the forest forgets its shape too
+      if (!session.state.has('the-end')) turnBack(session.state);
       session.state.data.area = 'village';
       session.state.data.position = null;
       session.save();
@@ -1357,7 +1425,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.cameras.main.fadeOut(900, 255, 255, 255);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.stop('UI');
-      this.scene.start('Ending');
+      this.scene.start('Story', { opening: false }); // without this, Phaser gives the old value again
     });
   }
 

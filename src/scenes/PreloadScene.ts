@@ -28,6 +28,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet('clock', 'sprites/clock.png', { frameWidth: 24, frameHeight: 24 });
     this.load.spritesheet('cliff', 'sprites/cliff.png', { frameWidth: 16, frameHeight: 16 });
     this.load.image('logo', 'sprites/logo.png');
+    this.load.spritesheet('logo-shine', 'sprites/logo-shine.png', { frameWidth: 96, frameHeight: 100 });
     this.load.image('hud-head', 'sprites/hud-head.png');
     this.load.spritesheet('fringe', 'tiles/fringe.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('fire', 'sprites/props/fire.png', { frameWidth: 16, frameHeight: 20 });
@@ -41,6 +42,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const name of PORTRAITS) this.load.image(`portrait-${name}`, `sprites/portraits/${name}.png`);
     this.load.spritesheet('slash', 'sprites/slash.png', TRAIL_FRAME);
     this.load.spritesheet('spark', 'sprites/spark.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('hero-walk', 'sprites/hero-walk.png', FIGHTER_FRAME);
     for (const weapon of Object.keys(WEAPONS)) this.load.spritesheet(`hero-${weapon}`, `sprites/hero-${weapon}.png`, FIGHTER_FRAME);
     for (const person of ['player', ...PEOPLE]) {
       this.load.spritesheet(person, `sprites/${person}.png`, PLAYER_FRAME);

@@ -66,7 +66,7 @@ export const AREAS: Record<AreaId, AreaConfig> = {
     encounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-sigbin', 'mountain-mixed'] },
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-pair', 'mountain-mixed', 'night-manananggal'] },
   },
-  sea: { title: 'Open Sea', mood: 'sea', music: 'coast', boat: true },
+  sea: { title: 'Open Sea', mood: 'sea', music: 'sea', boat: true },
   coast: {
     title: 'Shell Island', mood: 'coast', music: 'coast',
     encounters: { graceSteps: 80, chance: 0.01, battles: ['coast-crab', 'coast-mixed'] },
@@ -92,7 +92,7 @@ export const AREAS: Record<AreaId, AreaConfig> = {
   'roots-spring': { title: 'Hidden Spring', mood: 'roots', music: 'roots', dungeon: true },
   'roots-deep': { title: 'The Drowned Road', mood: 'roots', music: 'roots', dungeon: true },
   'roots-den': { title: "The Old One's Den", mood: 'roots', music: 'roots', dungeon: true },
-  ruins: { title: 'Ruins of the Moon', mood: 'temple', music: 'temple', timeless: true, night: true },
+  ruins: { title: 'Ruins of the Moon', mood: 'temple', music: 'ruins', timeless: true, night: true },
   'temple-gate': { title: 'Moon Temple', mood: 'temple', music: 'temple', dungeon: true },
   'temple-hall': { title: 'Hall of Pale Light', mood: 'temple', music: 'temple', dungeon: true },
   'temple-mirror': { title: 'The Silver Mirror', mood: 'temple', music: 'temple', dungeon: true },

@@ -186,7 +186,7 @@ thing(11, (r, c) => { const wood = ['33251f', '5a4334', '8a6a4e']; c.limb(1, 14,
 things.save(out('sprites/things.png'));
 
 // ---- Items (16x16 frames in one row, same order as src/data/items.ts) ----
-const items = canvas(16 * 18, 16);
+const items = canvas(16 * 19, 16);
 const item = (i, draw) => { const c = items.cell(i * 16, 0, 16, 16); draw(c.rect, c); c.shade(); c.outline('2a1d2b'); };
 const bowl = (r, c, soup) => { c.oval(7.5, 9, 6.5, 5, 'a8502f'); c.oval(7.5, 7, 6.5, 3, 'cf7245'); c.oval(7.5, 7, 5, 2, soup); r(5, 13, 6, 1, '7d3820'); };
 item(2, (r, c) => { r(7, 7, 1, 7, '2f7d43'); c.oval(4.5, 6, 3, 2, '55a653'); c.oval(10.5, 5, 3, 2, '6fc05a'); c.oval(7.5, 3, 2, 2, '55a653'); c.oval(10, 10, 2.5, 1.5, '3f9a48'); });
@@ -202,6 +202,7 @@ item(14, (r, c) => { const red = ['8a2a1c', 'd9552f', 'f59a5c']; c.ball(7.5, 9, 
 item(15, (r, c) => { bowl(r, c, 'f7e3b0'); r(5, 5, 5, 2, 'e8653a'); r(4, 7, 2, 1, '55a653'); r(10, 7, 2, 1, '55a653'); });
 item(16, (r, c) => { c.poly([[4, 10], [11, 1], [15, 2], [14, 5], [6, 12]], 'c3ccda'); c.line(5, 10, 12, 2, 1, 'ffffff'); c.line(1, 14, 4, 11, 2, '6b4426'); r(3, 9, 5, 2, 'f2b63d'); });
 item(17, (r, c) => { c.line(3, 1, 7, 6, 1, 'c9a24a'); c.line(12, 1, 8, 6, 1, 'c9a24a'); c.ball(7.5, 9.5, 5, 5, ['9a6a1e', 'e0a93a', 'ffe58a']); c.poly([[7.5, 6], [11, 12], [4, 12]], '8a2a1c'); r(7, 9, 1, 2, 'ffe58a'); });
+item(18, (r, c) => { r(3, 2, 10, 12, '7a3a2c'); r(4, 2, 9, 11, '9c5238'); r(4, 12, 9, 1, 'f7ecd0'); r(3, 2, 1, 12, '5a2820'); c.oval(8.5, 7, 3, 3, 'f3dc94'); c.oval(9.7, 6.2, 2.4, 2.4, '9c5238'); }); // journal
 
 drawCreatures((name) => out(`sprites/${name}.png`));
 // Last, so the designs from the concept image replace the simpler ones.

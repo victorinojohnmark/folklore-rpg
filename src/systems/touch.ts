@@ -2,7 +2,7 @@ import { audio } from './audio';
 import { isInstalled } from './install';
 import type { Direction } from './movement';
 
-export type TouchKey = 'action' | 'dodge' | 'bag' | 'map' | 'escape' | 'up' | 'down' | 'left' | 'right';
+export type TouchKey = 'action' | 'dodge' | 'bag' | 'map' | 'pause' | 'escape' | 'up' | 'down' | 'left' | 'right';
 /** Which buttons make sense now. In `none`, the player taps the game itself. */
 export type TouchMode = 'none' | 'title' | 'walk' | 'fight' | 'menu';
 

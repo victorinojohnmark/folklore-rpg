@@ -1,12 +1,12 @@
 import * as Phaser from 'phaser';
-import { EndingScene } from './scenes/EndingScene';
+import { StoryScene } from './scenes/StoryScene';
 import { BattleScene } from './scenes/BattleScene';
 import { ExplorationScene } from './scenes/ExplorationScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { UIScene } from './scenes/UIScene';
 import { audio } from './systems/audio';
-import { keepOffline, offerInstall } from './systems/install';
+import { installFirst, keepOffline, offerInstall } from './systems/install';
 import { touch } from './systems/touch';
 
 /** The biggest size that fits, in whole steps of real screen pixels, so every art pixel has the same size. */
@@ -16,36 +16,43 @@ function bestZoom() {
   return Math.max(1, Math.floor(fit)) / dots;
 }
 
-const game = new Phaser.Game({
-  type: Phaser.WEBGL,
-  parent: 'game',
-  width: 480,
-  height: 270,
-  pixelArt: true,
-  backgroundColor: '#14141f',
-  scale: {
-    mode: Phaser.Scale.NONE,
-    zoom: bestZoom(),
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-  },
-  // One movement step for each drawn frame. Fixed steps sometimes give none or two, which looks like shaking.
-  physics: { default: 'arcade', arcade: { debug: false, fixedStep: false } },
-  scene: [PreloadScene, MainMenuScene, ExplorationScene, BattleScene, UIScene, EndingScene],
-});
+/** Starts the game. A phone that shows the install screen does not call this, so it stays quiet and cool. */
+function play() {
+  const game = new Phaser.Game({
+    type: Phaser.WEBGL,
+    parent: 'game',
+    width: 480,
+    height: 270,
+    pixelArt: true,
+    backgroundColor: '#14141f',
+    scale: {
+      mode: Phaser.Scale.NONE,
+      zoom: bestZoom(),
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+    },
+    // One movement step for each drawn frame. Fixed steps sometimes give none or two, which looks like shaking.
+    physics: { default: 'arcade', arcade: { debug: false, fixedStep: false } },
+    scene: [PreloadScene, MainMenuScene, ExplorationScene, BattleScene, UIScene, StoryScene],
+  });
 
-window.addEventListener('resize', () => game.scale.setZoom(bestZoom()));
+  window.addEventListener('resize', () => game.scale.setZoom(bestZoom()));
 
-window.visualViewport?.addEventListener('resize', () => game.scale.setZoom(bestZoom())); // phones: turning, and the address bar
-touch.mount(document.getElementById('touch')!);
-offerInstall(document.querySelector<HTMLElement>('#touch .install')!);
+  window.visualViewport?.addEventListener('resize', () => game.scale.setZoom(bestZoom())); // phones: turning, and the address bar
+  touch.mount(document.getElementById('touch')!);
+  offerInstall(document.querySelector<HTMLElement>('#touch .install')!);
+  // Browsers allow sound only after a finished tap or a key press.
+  for (const name of ['pointerup', 'touchend']) window.addEventListener(name, () => audio.unlock(), true);
+
+  window.addEventListener('keydown', (event) => {
+    audio.unlock();
+    if (event.code === 'KeyM' && !event.repeat) audio.toggleMute();
+  });
+
+  // Lets us inspect the game from the browser console while developing.
+  if (import.meta.env.DEV) Object.assign(window, { game, touch });
+}
+
 if (import.meta.env.PROD) keepOffline(); // while developing, old files would be confusing
-// Browsers allow sound only after a finished tap or a key press.
-for (const name of ['pointerup', 'touchend']) window.addEventListener(name, () => audio.unlock(), true);
-
-window.addEventListener('keydown', (event) => {
-  audio.unlock();
-  if (event.code === 'KeyM' && !event.repeat) audio.toggleMute();
-});
-
-// Lets us inspect the game from the browser console while developing.
-if (import.meta.env.DEV) Object.assign(window, { game, touch });
+// While developing, phones play right away too. Add ?gate to the address to see the install screen.
+if (import.meta.env.PROD || new URLSearchParams(location.search).has('gate')) installFirst(document.getElementById('gate')!, play);
+else play();

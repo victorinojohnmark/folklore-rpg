@@ -28,6 +28,11 @@ export interface Speaker {
   gift?: { item: ItemId; page: string };
   /** Said at night instead of the usual talks. */
   night?: string[];
+  /** Said first when the moon turned back and they forgot the player. Another one is used each time. */
+  forgets?: string[][];
+  /** The flag of the Moon Stone that gives their memory back for good, and what they say then. */
+  remembers?: string;
+  recalls?: string[];
   /** Opens the shop after talking. */
   shop?: boolean;
 }
@@ -53,12 +58,19 @@ function totoyInGarden(line: string, result = 'wrong-totoy'): Speaker {
 export const VILLAGERS: Record<string, Speaker> = {
   'aling-rosa': {
     name: 'Aling Rosa',
+    forgets: [
+      ['Good morning! A new face? Welcome, anak... Why do you look so sad? Did I say something wrong?', '(You hold out the mutya. It glows.) "...Oh. You were here before. I do not remember it, but I believe you."'],
+      ['Hello, traveler! You look hungry. I was just making... how did you know it is sinigang?', '(The mutya glows.) "...How many times have we met, anak? No. Do not tell me. Just eat."'],
+      ['Good morning! Have we met? No. But today I set one more plate on the table, and I do not know why.', '(The mutya glows.) "...It was for you."'],
+    ],
+    remembers: 'won-kapre',
+    recalls: ['Anak. ANAK! I remember! All those mornings you came to my door, and I called you a stranger.', 'Never again. While you carry that stone, I will know your face. Come here. Let me look at you.'],
     talks: [
       {
         sets: 'quest-started',
         pages: [
-          'There you are, anak. Travelers keep getting lost in the forest. They walk and walk, and end up where they began.',
-          'That is the work of a Tikbalang. It guards the wild paths, but something has made it angry.',
+          'Good morning! A new face? You slept in the old empty house? Keep it, anak. ...Why do you look at me like that? Have we met?',
+          'Be careful in the forest. Travelers walk and walk, and end up where they began. That is the work of an angry Tikbalang.',
           'Now the forest moves! Each time you leave the village, its places have changed. Look for the cave, and find out what is wrong.',
           'And always say "tabi-tabi po" near a mound or an old tree. It means "excuse me" to those we cannot see.',
         ],
@@ -75,7 +87,7 @@ export const VILLAGERS: Record<string, Speaker> = {
         when: 'won-tikbalang',
         sets: 'quest-done',
         pages: [
-          'You are back! And that golden hair... The Tikbalang gave you its trust.',
+          'And that golden hair in your hand... The Tikbalang gave you its trust!',
           'The forest will always move. It is alive. But with its golden hair, you will not be lost: your map will show where to go.',
           'You did well, anak. Come, there is hot sinigang waiting.',
           'Fishermen see lights in the bakawan, the swamp in the forest. The roots there will open for you now. Go when you are ready.',
@@ -106,10 +118,10 @@ export const VILLAGERS: Record<string, Speaker> = {
       {
         when: 'buwaya-done', sets: 'moon-called',
         pages: [
-          'Three Moon Stones! Then it is true. Long ago there were seven moons. The Bakunawa came from the sea, and ate them one by one.',
-          'The last moon was saved by noise! People ran outside with pots, pans and gongs, and shouted until it spat the moon out.',
+          'Three Moon Stones! The seven moons kept our memories, anak. The Bakunawa ate six of them, and we forgot so much. We even forgot you.',
+          'But I remember now how our grandparents saved the last one. With noise! They took pots, pans and gongs, and shouted at the sky.',
           'Tonight the moon hangs low, and the sea is too quiet. Go to the stone circle in the forest. The old road to the Moon Temple begins there.',
-          'Pack food, anak. And listen: we will stay awake, all of us, with every pot in the village. You will not be alone.',
+          'You fought it alone the first time. Not tonight. We all remember you now, and we will be awake, with every pot in the village!',
         ],
       },
       { when: 'moon-called', pages: ['The stone circle in the forest, anak. The mark on your map shows the way. When it gets dark up there, listen for us!'] },
@@ -118,6 +130,12 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   'aling-nena': {
     name: 'Aling Nena',
+    forgets: [
+      ['A new customer! Welcome, suki! ...Strange. We never met. Why did I call you suki?'],
+      ['Welcome! Is this your first time here? Then why did my hands already pack your pandesal?'],
+    ],
+    remembers: 'won-buwaya',
+    recalls: ['Suki! MY SUKI! I asked for your name on so many mornings. How embarrassing! I will never forget my best customer again.'],
     shop: true,
     gift: { item: 'pandesal', page: 'Here, take this pandesal for the road. Come back if you run out!' },
     talks: [
@@ -127,6 +145,12 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   'mang-tomas': {
     name: 'Mang Tomas',
+    forgets: [
+      ['Who goes there? I do not know you. But the dog does. Look at that tail!', '(The mutya glows.) "Hm. That light. Fine, I trust the dog."'],
+      ['New here? You walk like someone who knows every stone of this road.', '(The mutya glows.) "...So you do. Then listen."'],
+    ],
+    remembers: 'won-siyokoy',
+    recalls: ['You! I dreamed of you for weeks. Now I know they were not dreams. Thank you for coming back, every time.'],
     night: ['Still outside? I put salt and garlic by my door. Go home and sleep until morning!'],
     talks: [
       { pages: ['Careful out there. If you hear a baby crying in the forest, do not run to it.', 'It could be a Tiyanak. It pretends to be a baby, then it jumps at you. Step aside, then strike.'] },
@@ -150,7 +174,7 @@ export const VILLAGERS: Record<string, Speaker> = {
       {
         sets: 'lady-met',
         pages: [
-          'You can see me? And you did not run... Please, stay a moment.',
+          'You again. The moon turned back, and the living forgot you. But the dead do not forget. Please, stay a moment.',
           'Long ago I waited here with a lantern, to guide my love\'s boat home. The storm took him, and broke my lantern.',
           'Its three lights still wander in this swamp. The Santelmo keep them, and will not let go.',
           'Bring the lights back to me. Then I can guide the lost boats home again.',
@@ -193,6 +217,11 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   'apo-ines': {
     name: 'Apo Ines',
+    forgets: [
+      ['A visitor? Your stone glows, child. My grandmother told me about such stones. Sit. I will trust it, and you.'],
+    ],
+    remembers: 'won-kapre',
+    recalls: ['Now I see it. You sat here before, on that same mat. And you never once complained that I forgot you.'],
     talks: [
       {
         sets: 'mountain-started',
@@ -219,6 +248,11 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   'lolo-isko': {
     name: 'Lolo Isko',
+    forgets: [
+      ['Welcome to Shell Island! Your first visit? Hm. There are already footprints of your size at my door.', '(The mutya glows.) "...Then you know the way better than I thought."'],
+    ],
+    remembers: 'won-siyokoy',
+    recalls: ['The tide carried my memories out, and today it brought them back. Welcome, old friend!'],
     talks: [
       {
         sets: 'coast-started',
@@ -237,6 +271,11 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   maya: {
     name: 'Maya',
+    forgets: [
+      ['Hi! My name is... hey! How did you know it is Maya? Are you a spirit? Can I tell everyone?'],
+    ],
+    remembers: 'won-siyokoy',
+    recalls: ['I put a shell on the roof every time you came. I did not know what I was counting. Now I know!'],
     night: ['The water comes up to our stairs at night! I put my shells on the roof.'],
     talks: [
       { pages: ['Watch out for the giant Alimango! Hit it when it is tired. When it walks, its shell is too hard.'] },
@@ -250,7 +289,7 @@ export const VILLAGERS: Record<string, Speaker> = {
       {
         sets: 'sirena-met',
         pages: [
-          'You are not afraid of me? Then please, listen. I guarded something here, for longer than your village is old.',
+          'You again. The land forgets, but the sea knows every face. Please, listen. I guarded something here, for longer than your village is old.',
           'A piece of a broken moon. It pulls the sea, as the moon does. In my hands it was gentle.',
           'The Siyokoy stole it! Now he plays with the tide in his Coral Cave, in the north of this island.',
           'He threw away my shell horn, somewhere in his cave. The giant shells obey its call. Find it, and the tide will obey you too.',
@@ -274,6 +313,11 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   dalisay: {
     name: 'Dalisay',
+    forgets: [
+      ['Are you a friend of the big tree? There are leaves in your hair. Only his friends have that!'],
+    ],
+    remembers: 'won-kapre',
+    recalls: ['I knew it! I told Lola you were here before! The tree told me, but nobody listens to children.'],
     night: ['Shh! Count the lights in the tree. One of them is his cigar.'],
     talks: [
       { pages: ['I leave rice cakes at the big tree, and in the morning they are gone. He leaves me shiny stones. We are friends!'] },
@@ -283,6 +327,12 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   totoy: {
     name: 'Totoy',
+    forgets: [
+      ['Who are you? Want to hear a secret? ...What? How do you already know it?!'],
+      ['I never saw you before! ...But why did I save you the bigger mango?'],
+    ],
+    remembers: 'won-buwaya',
+    recalls: ['I remember! You let me win at hide and seek. Every single time! That was YOU!'],
     away: ['anting-anting', 'totoy-home'],
     night: ['Lola says something with wings flies at night. I am not scared! ...Will you walk me home?'],
     talks: [
@@ -408,6 +458,8 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
         pages: ['"Tabi-tabi po." The three Moon Stones shine in your bag, and the crystal answers. A road of light opens between the trees...'],
         goes: { to: 'ruins', at: 'from-forest' },
       },
+      { when: 'stones-placed', pages: ['"Tabi-tabi po." Far away, three Moon Stones shine on the altar, and the crystal answers. The road of light opens again...'], goes: { to: 'ruins', at: 'from-forest' } },
+      { when: 'the-end', pages: ['"Tabi-tabi po." The crystal glows softly, like an old friend. The road of light opens between the trees...'], goes: { to: 'ruins', at: 'from-forest' } },
     ],
   },
   'ruins-stone': { name: 'Old stone', talks: [{ pages: ['"We built this to be close to the last moon, and to thank it for staying."', '"If you hear the sea on the mountain wind, do not hide. Make noise."'] }] },
@@ -484,14 +536,6 @@ export const MIRROR_TEXT = {
   asleep: 'An old silver mirror. It will not move. Its light is asleep, and only another mirror could wake it.',
   solved: 'The stone eye fills with moonlight, and something heavy moves!',
 };
-/** The last pictures of the story. */
-export const ENDING: { picture: 'sea' | 'feast'; page: string }[] = [
-  { picture: 'sea', page: 'The Bakunawa went home to the bottom of the sea, with three small lights in its coils.' },
-  { picture: 'sea', page: 'It is not dark there anymore. On quiet nights, fishermen see a glow far below, and row a little softer.' },
-  { picture: 'feast', page: 'In the baryo, nobody slept. There was sinigang, pandesal and adobo. A tall guest smoked by the coconut trees, where the wind was kind.' },
-  { picture: 'feast', page: 'Someone put a plate outside, for those we cannot see. In the morning it was empty, and washed.' },
-  { picture: 'feast', page: 'And when the moon goes dark some nights, the children run out with pots and pans. Not to scare it away. Only to say hello.' },
-];
 export const TIDE_TEXT = {
   noHorn: 'A giant shell with a small moon inside. It hums, as if it waits for a call. Your voice is too quiet.',
   low: 'The tide goes out',
@@ -660,9 +704,11 @@ export const AFTER_BATTLE: Record<string, Speaker> = {
         'It coughs. The moon rolls out of its mouth and floats back up, a little wet.',
         '...Too loud. Too loud. Whenever I come near a light, everyone screams.',
         'Do you know how dark it is, at the bottom of the sea? I ate six moons because they were beautiful. Then I had nothing left to look at.',
+        'I kept their voices too. Names, songs, birthdays. I thought they would be company. But they were never for me.',
+        'It breathes out. Thousands of small lights rise from its mouth, and fly home to every village.',
         'You take the three Moon Stones from the altar. They are all that is left of those moons. They are small, but they still shine.',
         '...For me? To keep? Oh. They are warm.',
-        'Then keep your moon, small one. I will look at it from below. And if it hides on some nights, that is only me, saying hello.',
+        'Then keep your moon, small one, and all your mornings. If it hides on some nights, that is only me, saying hello.',
       ],
     }],
   },
@@ -701,6 +747,7 @@ export const AFTER_BATTLE: Record<string, Speaker> = {
         'I do not smoke to hurt your rice. I smoke to hide the moon! The Bakunawa is awake, and it is hungry.',
         'It swallowed six moons. When each one broke, a piece fell to the ground. I guard one of them.',
         'You are brave, and I am tired. Take this MOON STONE. While you carry it, the serpent will look for you, not for the moon.',
+        'Put it to your ear. Voices, hm? The moons kept what people remember. Take it home. Someone there will know you again.',
         'Find the others who guard the stones. And tell the little girl thank you for the rice cakes.',
       ],
     }],

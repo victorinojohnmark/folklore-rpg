@@ -14,6 +14,7 @@ import { addAir, addFire, addFog, addSky } from '../systems/effects';
 import { SWING } from '../systems/fightPose';
 import { wear } from '../systems/gear';
 import { InputController } from '../systems/InputController';
+import { touch } from '../systems/touch';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 import { session } from '../systems/SaveManager';
 import { addText } from '../ui/text';
@@ -35,6 +36,14 @@ const SAFE_AFTER_HIT_MS = 1000;
 const ROCK_FALL_MS = 850;
 /** After a strike that gong is silent for `restMs`, and the others for `echoMs`, so the boss gets its turn. */
 const GONG = { radius: 14, restMs: 15000, echoMs: 7000, fallMs: 3400, midwayMs: 5500 };
+/** How hard things feel: how long everything stops, and how far the screen shakes. */
+const IMPACT = {
+  hit: { stopMs: 45, shakeMs: 90, power: 0.005 },
+  last: { stopMs: 110, shakeMs: 260, power: 0.012 },
+  hurt: { stopMs: 70, shakeMs: 240, power: 0.014 },
+};
+/** Some people feel sick from shaking. Their device tells us. */
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EMBER = { radius: 8, lifeMs: 3500 };
 const ANGLE: Record<Facing, number> = { right: 0, down: 90, left: 180, up: 270 };
 
@@ -52,6 +61,10 @@ export class BattleScene extends Phaser.Scene {
   private legsReadyAt = 0;
   private gongs: { image: Phaser.GameObjects.Image; readyAt: number }[] = [];
   private midwayDone = false;
+  /** Everything stands still for this many milliseconds after a hit. */
+  private stopFor = 0;
+  private held = false;
+  private wantDodge = false;
   /** The anting-anting blocks one hit in each fight. */
   private protected = false;
   private embers: { image: Phaser.GameObjects.Image; vx: number; vy: number; damage: number; until: number }[] = [];
@@ -101,6 +114,9 @@ export class BattleScene extends Phaser.Scene {
     this.protected = session.state.has(AMULET);
     this.embers = [];
     this.midwayDone = false;
+    this.stopFor = 0;
+    this.held = false;
+    this.wantDodge = false;
     this.gongs = !this.config.gongs ? [] : [[84, 108], [396, 108], [84, 222], [396, 222]].map(([x, y]) => ({ image: this.add.image(x, y, 'gong').setOrigin(0.5, 1).setDepth(10 + y * 0.001), readyAt: 0 }));
     const count = this.config.enemies.length;
     this.enemies = this.config.enemies.map((enemy, i) =>
@@ -129,7 +145,31 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** Everything in the fight waits while the pause menu is open. */
+  private hold(paused: boolean) {
+    this.held = paused;
+    this.time.paused = paused;
+    if (paused) {
+      this.physics.world.pause();
+      this.tweens.pauseAll();
+      this.anims.pauseAll();
+    } else {
+      if (this.stopFor <= 0) this.physics.world.resume();
+      this.tweens.resumeAll();
+      this.anims.resumeAll();
+    }
+  }
+
   update(_time: number, delta: number) {
+    if (this.ui.menuOpen) {
+      this.ui.menuInput(this.controls.verticalPressed(), this.controls.actionPressed(), this.controls.cancelPressed(), this.controls.horizontalPressed());
+      return;
+    }
+    if (this.held) this.hold(false);
+    if (!this.ui.talking && !this.over && this.controls.pausePressed()) {
+      this.hold(true);
+      return this.ui.openPause();
+    }
     const ms = Math.min(delta, 50); // a slow frame must not skip a whole warning
     const action = this.controls.actionPressed();
     const dodge = this.controls.dodgePressed();
@@ -140,11 +180,19 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     if (this.over) return;
+    if (this.stopFor > 0) {
+      this.stopFor -= delta;
+      if (action) this.wantSwingAt = this.now; // a press in this moment still counts
+      if (dodge) this.wantDodge = true;
+      if (this.stopFor <= 0) this.physics.world.resume();
+      return;
+    }
 
     this.now += ms;
-    this.updatePlayer(action, dodge);
+    this.updatePlayer(action, dodge || this.wantDodge);
+    this.wantDodge = false;
     this.updateEnemies(ms);
-    if (this.config.midway && !this.midwayDone && this.enemies.some((e) => e.hp <= e.config.hp / 2)) return this.midway();
+    if (!this.over && this.config.midway && !this.midwayDone && this.enemies.some((e) => e.hp <= e.config.hp / 2)) return this.midway();
     this.updateEmbers(ms);
     for (const { image, readyAt } of this.gongs) image.setTint(this.now < readyAt ? 0x6a6284 : 0xffffff); // dark until it can ring again
     if (this.over) return;
@@ -232,6 +280,8 @@ export class BattleScene extends Phaser.Scene {
         continue;
       }
       audio.sfx.hit();
+      this.impact(enemy.hp <= 0 ? 'last' : 'hit');
+      this.jolt(enemy);
       this.addSpark((enemy.x * 2 + x) / 3, (enemy.y * 2 + y) / 3);
       if (wear(session.state.data)) {
         audio.sfx.wrong();
@@ -268,7 +318,7 @@ export class BattleScene extends Phaser.Scene {
   }
   private ring(gong: Phaser.GameObjects.Image) {
     audio.sfx.gong();
-    this.cameras.main.shake(180, 0.004);
+    this.shake(220, 0.006);
     this.tweens.add({ targets: gong, angle: { from: -5, to: 5 }, duration: 70, yoyo: true, repeat: 4, onComplete: () => gong.setAngle(0) });
     const wave = this.add.image(gong.x, gong.y - 20, 'glow').setDepth(16).setScale(0.3).setTint(0xffe08a);
     this.tweens.add({ targets: wave, scale: 3.2, alpha: 0, duration: 650, onComplete: () => wave.destroy() });
@@ -294,6 +344,27 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  /** Stops everything for a blink and shakes the screen, so a hit feels heavy. */
+  private impact(kind: keyof typeof IMPACT) {
+    const { stopMs, shakeMs, power } = IMPACT[kind];
+    this.stopFor = Math.max(this.stopFor, stopMs);
+    this.physics.world.pause();
+    this.shake(shakeMs, power);
+  }
+  private shake(ms: number, power: number) {
+    if (!calm()) this.cameras.main.shake(ms, power, true);
+  }
+  /** The enemy squeezes together and trembles. */
+  private jolt(enemy: Enemy) {
+    if (this.tweens.isTweening(enemy)) return;
+    const size = enemy.scale; // the Berberoka stays swollen
+    this.tweens.add({ targets: enemy, scaleX: { from: 1.14 * size, to: size }, scaleY: { from: 0.88 * size, to: size }, duration: 150, ease: 'Back.easeOut' });
+  }
+  private flashRed() {
+    const red = this.add.rectangle(-8, -8, 496, 288, 0xe8303a, calm() ? 0.12 : 0.3).setOrigin(0).setDepth(40);
+    this.tweens.add({ targets: red, alpha: 0, duration: 260, onComplete: () => red.destroy() });
+  }
+
   private hurtPlayer(damage: number) {
     if (this.over || this.dodging || this.now < this.safeUntil) return;
     this.safeUntil = this.now + SAFE_AFTER_HIT_MS;
@@ -308,7 +379,9 @@ export class BattleScene extends Phaser.Scene {
     this.hurtAt = this.now;
     session.state.hurt(damage);
     audio.sfx.hurt();
-    this.cameras.main.shake(120, 0.008);
+    this.impact('hurt');
+    this.flashRed();
+    if (touch.on) navigator.vibrate?.(60);
     if (session.state.data.hp <= 0) this.finish('faint');
   }
 
@@ -319,7 +392,10 @@ export class BattleScene extends Phaser.Scene {
       const before = enemy.brain.mode;
       enemy.think(ms, this.player);
       if (before !== 'windup' && enemy.brain.mode === 'windup') audio.sfx.warn();
-      if (before !== 'dash' && enemy.brain.mode === 'dash') this.shoot(enemy);
+      if (before !== 'dash' && enemy.brain.mode === 'dash') {
+        if (enemy.config.enraged) this.shake(120, 0.005); // the ground feels a boss coming
+        this.shoot(enemy);
+      }
       if (enemy.brain.crashed && enemy.config.enraged) this.crash(enemy);
       const distance = Math.hypot(enemy.x - this.player.x, enemy.y - (this.player.y + 4));
       if (enemy.brain.mode === 'dash' && distance < enemy.config.radius + 8) this.hurtPlayer(enemy.config.damage);
@@ -373,10 +449,10 @@ export class BattleScene extends Phaser.Scene {
   private crash(enemy: Enemy) {
     if (!enemy.config.shots || enemy.config.mixed) {
       audio.sfx.crash();
-      this.cameras.main.shake(200, 0.01);
+      this.shake(200, 0.01);
     }
     if (enemy.hp > enemy.config.hp / 2) return;
-    this.cameras.main.shake(200, 0.01);
+    this.shake(200, 0.01);
     for (let i = 0; i < enemy.config.enraged!.rocks; i++) {
       const spread = i === 0 ? 0 : 80;
       const x = Phaser.Math.Clamp(this.player.x + Phaser.Math.Between(-spread, spread), ARENA.left + 10, ARENA.right - 10);
@@ -489,6 +565,17 @@ export class BattleScene extends Phaser.Scene {
     if (this.leaving >= EXIT.holdMs) this.finish('escape');
   }
 
+  private celebrate() {
+    this.hero.celebrate(session.state.data.weapon, Phaser.Math.Between(0, 2), () => {
+      this.shake(90, 0.003);
+      const { x, y } = this.player.feet;
+      for (let i = 0; i < 10; i++) {
+        const side = i % 2 ? 1 : -1, bit = this.add.rectangle(x + side * 4, y, 2, 2, i % 3 ? 0xf4ead0 : 0xffe08a).setDepth(9.5);
+        this.tweens.add({ targets: bit, x: x + side * (10 + i * 2), y: y - 3 - (i % 4) * 3, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => bit.destroy() });
+      }
+    });
+  }
+
   private finish(outcome: BattleResult['outcome']) {
     this.over = true;
     session.state.data.strong = false;
@@ -505,12 +592,13 @@ export class BattleScene extends Phaser.Scene {
       audio.music('');
       audio.sfx.win();
       this.ui.showAreaName(`Victory! +${coins} coins`);
+      if (!calm()) this.celebrate();
     } else if (outcome === 'faint') {
       audio.music('');
       audio.sfx.faint();
       this.ui.showAreaName('You fainted...');
     }
-    this.time.delayedCall(outcome === 'escape' ? 0 : 1300, () => {
+    this.time.delayedCall(outcome === 'escape' ? 0 : outcome === 'win' ? 1700 : 1300, () => {
       this.cameras.main.fadeOut(250);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.wake('Exploration', { id: this.id, outcome } satisfies BattleResult);

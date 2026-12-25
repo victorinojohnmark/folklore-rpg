@@ -26,7 +26,7 @@ export class InputController {
     this.dodge = keys('SHIFT', 'K');
     this.bag = keys('B', 'I');
     this.map = keys('TAB');
-    this.escape = keys('ESC');
+    this.escape = keys('ESC', 'P');
   }
 
   direction(): Direction {
@@ -48,6 +48,9 @@ export class InputController {
   }
   mapPressed() {
     return pressed(this.map, 'map');
+  }
+  pausePressed() {
+    return pressed(this.escape, 'pause');
   }
   /** Closes a menu. */
   cancelPressed() {

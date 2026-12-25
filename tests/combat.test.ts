@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AREAS } from '../src/data/areas';
 import { BATTLES, LIGHTS } from '../src/data/battles';
 import { ENEMIES } from '../src/data/enemies';
-import { MUSIC } from '../src/data/music';
-import { parseNotes } from '../src/systems/audio';
+import { AMBIENCE, MUSIC } from '../src/data/music';
+import { notesOf } from '../src/systems/audio';
 import { EncounterTracker } from '../src/systems/EncounterTracker';
 import { EnemyBrain } from '../src/systems/EnemyBrain';
 import { TorchPuzzle } from '../src/systems/TorchPuzzle';
@@ -78,14 +78,21 @@ describe('swamp quest', () => {
 });
 
 describe('data', () => {
+  it('has music where every bar is full and all voices stay together', () => {
+    for (const [name, { voices }] of Object.entries(MUSIC)) {
+      for (const { notes } of voices) for (const [i, bar] of (notes ?? '').split('|').entries()) if (notes) {
+        expect(notesOf({ play: 'flute', volume: 1, notes: bar.trim() }).reduce((n, { beats }) => n + beats, 0), `${name} bar ${i + 1}: ${bar}`).toBe(8);
+      }
+      const lengths = voices.map((v) => notesOf(v).reduce((n, { beats }) => n + beats, 0)), longest = Math.max(...lengths);
+      for (const length of lengths) expect(longest % length, `${name}: ${lengths}`).toBe(0);
+    }
+    for (const { mood } of Object.values(AREAS)) expect(AMBIENCE).toHaveProperty(mood);
+  });
   it('only uses enemies, battles and music that exist', () => {
     for (const b of Object.values(BATTLES)) for (const e of b.enemies) expect(ENEMIES).toHaveProperty([e]);
     for (const a of Object.values(AREAS)) {
       expect(MUSIC).toHaveProperty([a.music]);
       for (const b of a.encounters?.battles ?? []) expect(BATTLES[b].canEscape).toBe(true);
     }
-  });
-  it('has valid notes', () => {
-    for (const track of Object.values(MUSIC)) for (const v of track.voices) expect(parseNotes(v.notes).length).toBeGreaterThan(0);
   });
 });

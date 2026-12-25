@@ -1,6 +1,6 @@
 /** Picks the hero's picture in a fight. Column order of the hero-<weapon> sheets, drawn by tools/art-fighter.mjs. */
-export const POSE = { ready: 0, run: 2, swing: 6, swingBack: 9, dodge: 12, hurt: 13, win: 14, faint: 15 };
-export const POSES_PER_ROW = 16;
+export const POSE = { ready: 0, run: 2, swing: 6, swingBack: 9, dodge: 12, hurt: 13, win: 14, faint: 15, crouch: 16, tuck: 17, handsUp: 18, weapon: 19 };
+export const POSES_PER_ROW = 20;
 
 /** The swing hits for `ms`. The last pose stays a little longer, so the eye can follow it. */
 export const SWING = { ms: 150, bufferMs: 160, followMs: 90 };

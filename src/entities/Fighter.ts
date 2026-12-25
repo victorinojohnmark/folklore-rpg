@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { WEAPONS, type WeaponId } from '../data/weapons';
-import { fightPose, POSES_PER_ROW, SWING, swingStep, type FightMoment } from '../systems/fightPose';
+import { fightPose, POSE, POSES_PER_ROW, SWING, swingStep, type FightMoment } from '../systems/fightPose';
 import type { Facing } from '../systems/movement';
 import { PERSON_ROWS, type Player } from './Player';
 
@@ -16,6 +16,8 @@ export class Fighter extends Phaser.GameObjects.Sprite {
   private readonly trail: Phaser.GameObjects.Image;
   private shift: [number, number] = [0, 0];
   private ghostAt = -Infinity;
+  /** How high the hero is in the air. */
+  private lift = 0;
 
   constructor(scene: Phaser.Scene, private readonly player: Player, tint?: number) {
     super(scene, player.x, player.y, 'hero-sword', 0);
@@ -29,7 +31,7 @@ export class Fighter extends Phaser.GameObjects.Sprite {
 
   /** Runs after movement, so the picture is never one frame late. */
   private follow() {
-    this.setPosition(Math.round(this.player.x), Math.round(this.player.y)).setDepth(this.player.depth);
+    this.setPosition(Math.round(this.player.x), Math.round(this.player.y - this.lift)).setDepth(this.player.depth);
     this.trail.setPosition(this.x + this.shift[0], this.y + 4 + this.shift[1]);
   }
 
@@ -44,6 +46,45 @@ export class Fighter extends Phaser.GameObjects.Sprite {
       this.trail.setFrame(Object.keys(WEAPONS).indexOf(weapon) * 3 + step).setAngle(ANGLE[facing]).setFlipY(flip);
     }
     if (moment.dodging && moment.now >= this.ghostAt + GHOST_EVERY_MS) this.leaveGhost(moment.now);
+  }
+
+  /** A trick after a win: a backflip, a toss of the weapon, or a spin. `landed` runs at the end of it. */
+  celebrate(weapon: WeaponId, trick: number, landed: () => void) {
+    const { scene } = this;
+    const pose = (column: number, facing: Facing = 'down') => this.setTexture(`hero-${weapon}`, PERSON_ROWS.indexOf(facing) * POSES_PER_ROW + column);
+    const end = () => {
+      this.lift = 0;
+      this.setAngle(0);
+      pose(POSE.win);
+      landed();
+    };
+    const run = (duration: number, step: (t: number) => void, delay = 0, onComplete?: () => void) => {
+      const time = { t: 0 };
+      scene.tweens.add({ targets: time, t: 1, duration, delay, onUpdate: () => step(time.t), onComplete });
+    };
+    pose(POSE.crouch);
+    if (trick === 0) run(520, (t) => {
+      pose(POSE.tuck);
+      this.lift = Math.sin(t * Math.PI) * 34;
+      this.setAngle(-360 * t);
+    }, 160, end);
+    else if (trick === 1) {
+      const tossed = scene.add.image(this.x, this.y, `hero-${weapon}`, POSE.weapon).setDepth(this.depth + 0.001).setVisible(false);
+      run(640, (t) => {
+        pose(POSE.handsUp);
+        tossed.setVisible(true).setPosition(this.x - 14, this.y - 8 - Math.sin(t * Math.PI) * 46).setAngle(-14 + 1080 * t);
+      }, 160, () => {
+        tossed.destroy();
+        end();
+      });
+    } else {
+      const around: Facing[] = ['left', 'up', 'right', 'down'];
+      run(560, (t) => {
+        const turn = Math.min(7, Math.floor(t * 8));
+        pose(POSE.swing + 1, around[turn % 4]);
+        this.lift = Math.sin(t * Math.PI) * 10;
+      }, 160, end);
+    }
   }
 
   /** A fading copy, to show speed. */

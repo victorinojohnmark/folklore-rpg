@@ -1,4 +1,4 @@
-# Filipino Folklore Survival RPG (working title TBD)
+# Hiwaga: The Last Moon (a Filipino folklore survival RPG)
 
 ## What we are building
 A single-player, browser-based, top-down action RPG in 16-bit pixel art, set in a fantasy Philippines.

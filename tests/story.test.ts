@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { DialogueSession } from '../src/systems/DialogueSession';
 import { GameState, newGame } from '../src/systems/GameState';
 import { targetInFront } from '../src/systems/interaction';
+import { CHAPTERS, ENDING, OPENING, TURNED_BACK } from '../src/data/story';
+import { GOALS, VILLAGERS } from '../src/data/text';
+import { BATTLES } from '../src/data/battles';
+import { greeting, nowKnows, turnBack } from '../src/systems/memory';
 import { load, save } from '../src/systems/SaveManager';
 
 const memory = (value: string | null = null) => {
@@ -59,6 +63,60 @@ describe('GameState', () => {
     expect(state.data.hp).toBe(0);
     state.heal();
     expect(state.data.hp).toBe(10);
+  });
+});
+
+describe('the moon turns back', () => {
+  const rosa = VILLAGERS['aling-rosa'];
+  it('makes people forget, but keeps all progress', () => {
+    const state = new GameState({ ...newGame(), coins: 70, maxHp: 14, bag: { rice: 2 }, flags: ['quest-started', 'won-tikbalang'] });
+    expect(greeting(state, 'aling-rosa', rosa)).toEqual([]); // the first time they meet
+    nowKnows(state, 'aling-rosa', rosa);
+    expect(greeting(state, 'aling-rosa', rosa)).toEqual([]);
+    turnBack(state);
+    expect(greeting(state, 'aling-rosa', rosa)).toBe(rosa.forgets![0]);
+    nowKnows(state, 'aling-rosa', rosa);
+    expect(greeting(state, 'aling-rosa', rosa)).toEqual([]);
+    turnBack(state);
+    expect(greeting(state, 'aling-rosa', rosa)).toBe(rosa.forgets![1]);
+    expect(state.data).toMatchObject({ loops: 2, coins: 70, maxHp: 14, bag: { rice: 2 } });
+    expect(state.has('won-tikbalang') && state.has('quest-started')).toBe(true);
+  });
+  it('ends for a villager when their Moon Stone is found', () => {
+    const state = new GameState();
+    nowKnows(state, 'aling-rosa', rosa);
+    turnBack(state);
+    nowKnows(state, 'aling-rosa', rosa); // she met the player as a stranger
+    state.set('won-kapre');
+    expect(greeting(state, 'aling-rosa', rosa)).toBe(rosa.recalls);
+    nowKnows(state, 'aling-rosa', rosa);
+    turnBack(state);
+    expect(greeting(state, 'aling-rosa', rosa)).toEqual([]);
+  });
+  it('says nothing about forgetting to a player who never fell', () => {
+    const state = new GameState();
+    nowKnows(state, 'aling-rosa', rosa);
+    state.set('won-kapre');
+    expect(greeting(state, 'aling-rosa', rosa)).toEqual([]);
+  });
+  it('gives every memory back before the last fight', () => {
+    for (const { forgets, remembers, recalls, name } of Object.values(VILLAGERS)) if (forgets) {
+      expect(['won-kapre', 'won-siyokoy', 'won-buwaya'], name).toContain(remembers);
+      expect(recalls?.length, name).toBeGreaterThan(0);
+    }
+  });
+  it('has pages and chapters that fit', () => {
+    const pages = [...Object.values(VILLAGERS).flatMap((v) => [...(v.forgets ?? []).flat(), ...(v.recalls ?? [])]), ...[...OPENING, ...ENDING].map((t) => t.page), ...Object.values(TURNED_BACK).flat(), ...Object.values(BATTLES).flatMap((b) => [...(b.intro ?? []), ...(b.midway ?? [])])];
+    for (const page of pages) expect(page.length, page).toBeLessThan(150);
+    for (const { title, about, when } of CHAPTERS) {
+      expect(title.length * 16, title).toBeLessThan(440);
+      expect(about.length, about).toBeLessThan(100);
+      if (when) expect(GOALS.some((g) => g.when === when), when).toBe(true); // every chapter starts with a new goal
+    }
+  });
+  it('loads saves from before the chapters', () => {
+    const { loops: _, chapter: __, ...old } = newGame();
+    expect(load(memory(JSON.stringify(old)))).toMatchObject({ loops: 0, chapter: 0 });
   });
 });
 

@@ -1,5 +1,5 @@
 // The hero in a fight. The head is the same one as outside of fights; the body, arms, legs and weapons are drawn for each pose.
-// One sheet per weapon: 16 poses across, and down, left, right, up in rows, like the walking sheet.
+// One sheet per weapon: 20 poses across, and down, left, right, up in rows, like the walking sheet.
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { canvas } from './canvas.mjs';
@@ -88,13 +88,46 @@ function pose(view, f, spear) {
   } else if (f === 13) { // hurt
     p.eyes = 'shut'; p.tx = -fx * 3; p.hx = -fx * 5; p.ty = 1 - fy; p.hy = 1 - fy * 2; p.wind = 1; p.feet = side ? [[33, 59], [43, 57]] : [[35, 59], [46, 57]];
     if (side) hold(-100, [47, 43], [29, 44]); else hold(view === 'front' ? 205 : -25, view === 'front' ? [28, 44] : [52, 44], view === 'front' ? [52, 43] : [28, 43]);
-  } else if (f === 14) { p.eyes = 'happy'; p.wind = 1; p.feet = [[35, 59], [45, 59]]; const s = view === 'front' ? -1 : 1; hold(-90 + s * (spear ? 0 : 14), [40 + s * 14, 37], [40 - s * 9, 50]); } // win
+  } else if (f === 16) { // ready to jump
+    p.eyes = 'happy'; p.ty = 5; p.hy = 6; p.feet = [[34, 59], [46, 59]]; hold(view === 'front' ? 200 : -20, view === 'front' ? [29, 51] : [51, 51], view === 'front' ? [51, 51] : [29, 51]);
+  } else if (f === 17) { // curled up in the air
+    p.eyes = 'happy'; p.ty = -1; p.hy = 2; p.wind = 3; p.feet = [[36, 55], [45, 54]]; hold(view === 'front' ? 215 : -35, view === 'front' ? [30, 47] : [50, 47], view === 'front' ? [47, 52] : [33, 52]);
+  } else if (f === 18) { // both hands up, waiting for the weapon
+    const s = view === 'front' ? -1 : 1; p.eyes = 'happy'; p.wind = 1; p.feet = [[34, 59], [46, 59]]; p.raised = true; hold(0, [40 + s * 14, 35], [40 - s * 14, 37]);
+  } else if (f === 14) { p.raised = true; p.eyes = 'happy'; p.wind = 1; p.feet = [[35, 59], [45, 59]]; const s = view === 'front' ? -1 : 1; hold(-90 + s * (spear ? 0 : 14), [40 + s * 14, 37], [40 - s * 9, 50]); } // win
   else { p.eyes = 'shut'; p.ty = 5; p.hy = 7; p.hx = side ? 2 : 0; p.wind = 0; p.kneel = true; p.feet = side ? [[32, 59], [47, 59]] : [[34, 59], [46, 59]]; const s = view === 'front' ? -1 : 1; hold(spear ? -88 : 92, [40 + s * 14, spear ? 50 : 42], [40 - s * 5, 54]); } // faint: down on one knee
   return p;
 }
 
-function drawHero(c, head, view, f, weapon) {
-  const p = pose(view, f, weapon === 'bamboo-spear'), side = view === 'side', bx = 40 + p.tx, by = p.ty;
+/** Outside of fights: 0-1 breathing, 2 blink, 3-4 scratching the head, 5-12 one full walk of two steps. */
+const WALK_POSES = 13;
+function calmPose(view, f) {
+  const side = view === 'side', s = view === 'back' ? 1 : -1;
+  const p = { tx: 0, ty: 0, hx: 0, hy: 0, feet: side ? [[37, 59], [42, 59]] : [[36, 59], [44, 59]], hand: side ? [40, 52] : [40 + s * 9, 51], off: side ? [42, 51] : [40 - s * 9, 51], eyes: 'open', wind: 0 };
+  if (f < 5) {
+    const low = f === 1 || f === 2 ? 1 : 0;
+    p.hy = low; p.wind = low; p.hand[1] += low; p.off[1] += low;
+    if (f === 2) p.eyes = 'shut';
+    if (f > 2) { p.hand = side ? [f === 3 ? 31 : 32, f === 3 ? 30 : 32] : [40 + s * (f === 3 ? 12 : 11), f === 3 ? 31 : 33]; p.hx = -s; p.eyes = view === 'front' ? 'shut' : 'open'; }
+    return p;
+  }
+  const a = ((f - 5) / 8) * 2 * Math.PI, swing = Math.cos(a), up = (k) => Math.max(0, k) * 4; // the legs are half a turn apart
+  p.ty = Math.abs(swing) > 0.5 ? 1 : 0; p.hy = Math.abs(Math.cos(a - 0.7)) > 0.5 ? 1 : 0; // the head follows a little later
+  p.wind = 2 + ((f - 5) >> 1) % 2;
+  if (side) {
+    p.tx = 1; p.hx = 2;
+    p.feet = [[40 - swing * 7, 59 - up(-Math.sin(a))], [40 + swing * 7, 59 - up(Math.sin(a))]];
+    p.hand = [41 - swing * 7, 51 - Math.abs(swing) * 2]; p.off = [41 + swing * 7, 50 - Math.abs(swing) * 2];
+  } else {
+    p.tx = Math.round(Math.sin(a)); p.hx = p.tx;
+    p.feet = [[36.5, 59 - up(-Math.sin(a)) + Math.max(0, -swing)], [43.5, 59 - up(Math.sin(a)) + Math.max(0, swing)]];
+    p.hand = [40 + s * (9 - Math.max(0, swing * -s) * 2), 50 - swing * 2.4]; p.off = [40 - s * (9 - Math.max(0, swing * s) * 2), 50 + swing * 2.4];
+  }
+  return p;
+}
+
+function drawHero(c, head, view, p, weapon) {
+  const side = view === 'side', bx = 40 + p.tx, by = p.ty;
   const shoulders = side ? [[bx + 1, 44 + by], [bx - 1, 44 + by]] : view === 'front' ? [[bx - 6, 44 + by], [bx + 6, 44 + by]] : [[bx + 6, 44 + by], [bx - 6, 44 + by]];
   const arm = ([sx, sy], [hx, hy]) => {
     const mx = (sx + hx) / 2 + (side ? -1 : Math.sign(sx - bx)), my = (sy + hy) / 2 + 1.4;
@@ -112,7 +145,7 @@ function drawHero(c, head, view, f, weapon) {
     const len = [5, 6, 10, 10][w], drop = [6, 5, 1, -1][w];
     for (const [k, r] of [[0, 1.6], [3, 1.3]]) limb(t, [[ox, oy + k * 0.4, r], [ox + dir * len * 0.5, oy + drop * 0.5 + k + (w % 2 ? 1 : -1), r], [ox + dir * (len - k), oy + drop + k, 0.7]], SCARF);
   });
-  const armed = () => { drawWeapon(c, weapon, ...p.hand, rad(p.angle)); arm(shoulders[0], p.hand); };
+  const armed = () => { if (weapon) drawWeapon(c, weapon, ...p.hand, rad(p.angle)); arm(shoulders[0], p.hand); };
 
   if (p.behind) armed();
   if (side) arm(shoulders[1], p.off);
@@ -133,7 +166,7 @@ function drawHero(c, head, view, f, weapon) {
   });
   if (view === 'back') tail();
   if (!side) arm(shoulders[1], p.off);
-  const winner = f === 14;
+  const winner = !!p.raised;
   if (!p.behind && winner) armed();
   // The hero's own head.
   const X = 24 + bx - 40 + p.hx - p.tx, Y = 18 + p.hy;
@@ -149,16 +182,24 @@ function drawHero(c, head, view, f, weapon) {
 export function drawFighter(out) {
   const get = readSprite(out('player'));
   const heads = { front: get, side: (x, y) => get(31 - x, 44 + y), back: (x, y) => get(x, 132 + y) };
-  for (const weapon of Object.keys(WEAPON)) {
-    const sheet = canvas(SIZE * 16, SIZE * 4);
-    for (let f = 0; f < 16; f++) ['front', 'left', 'side', 'back'].forEach((view, row) => {
-      const one = canvas(SIZE, SIZE);
-      drawHero(one.cell(0, 0, SIZE, SIZE), heads[view === 'left' ? 'side' : view], view === 'left' ? 'side' : view, f, weapon);
-      const c = sheet.cell(f * SIZE, row * SIZE, SIZE, SIZE);
+  /** Rows are down, left, right and up. Left is the mirrored right side. */
+  const drawSheet = (poses, name, draw) => {
+    const sheet = canvas(SIZE * poses, SIZE * 4);
+    for (let f = 0; f < poses; f++) ['front', 'left', 'side', 'back'].forEach((view, row) => {
+      const one = canvas(SIZE, SIZE), c = sheet.cell(f * SIZE, row * SIZE, SIZE, SIZE);
+      draw(one.cell(0, 0, SIZE, SIZE), view === 'left' ? 'side' : view, f);
       for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const k = (y * SIZE + x) * 4; if (one.px[k + 3]) c.dot(view === 'left' ? SIZE - 1 - x : x, y, one.px.toString('hex', k, k + 3)); }
     });
-    sheet.save(out(`hero-${weapon}`));
+    sheet.save(out(name));
+  };
+  for (const weapon of Object.keys(WEAPON)) {
+    const spear = weapon === 'bamboo-spear';
+    drawSheet(20, `hero-${weapon}`, (c, view, f) => {
+      if (f === 19) drawWeapon(c, weapon, 40, 40, -Math.PI / 2); // only the weapon, for the toss
+      else drawHero(c, heads[view], view, pose(view, f, spear), f === 18 ? undefined : weapon);
+    });
   }
+  drawSheet(WALK_POSES, 'hero-walk', (c, view, f) => drawHero(c, heads[view], view, calmPose(view, f)));
 
   // ---- The trail of each weapon, pointing right. Three steps across, one weapon per row ----
   const T = 112, reach = { sword: [20, 19], 'bamboo-spear': [32, 20], 'iron-bolo': [20, 20], kampilan: [28, 23] }; // same as src/data/weapons.ts

@@ -31,12 +31,16 @@ export interface SaveData {
   mountain: WorldData | null;
   sea: WorldData | null;
   coast: WorldData | null;
+  /** How often the moon turned back to the first morning. */
+  loops: number;
+  /** The last chapter whose title was shown, from 1. */
+  chapter: number;
 }
 
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
   bag: {}, storage: {}, picked: [], strong: false,
-  coins: 0, time: 8, weapon: 'sword', weapons: {}, world: null, mountain: null, sea: null, coast: null,
+  coins: 0, time: 8, weapon: 'sword', weapons: {}, world: null, mountain: null, sea: null, coast: null, loops: 0, chapter: 0,
 });
 
 /** The current game: health, story flags and place. */

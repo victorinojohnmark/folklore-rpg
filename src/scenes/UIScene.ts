@@ -13,6 +13,7 @@ import { session } from '../systems/SaveManager';
 import { hasSeen, type WorldData } from '../systems/exploration';
 import { touch } from '../systems/touch';
 import type { TiledMap } from '../systems/worldgen';
+import { volumeRows } from '../ui/volume';
 import { addPanel, addText, drawLabel, drawPanel } from '../ui/text';
 
 export interface MenuItem {
@@ -23,6 +24,8 @@ export interface MenuItem {
   /** Small number in the corner of a bag slot. */
   count?: string;
   run: () => void;
+  /** Left and right change this row, by -1 or 1. */
+  adjust?: (step: number) => void;
 }
 /** The land to draw. Without `world`, all of it is known. */
 export interface MapSource {
@@ -39,6 +42,8 @@ const MINI = { x: 414, y: 64, w: 56, h: 40 };
 const MENU = { x: 12, y: 66, w: 250, row: 18 };
 const CARD = { x: 268, w: 200, h: 132 };
 const GRID = { columns: 4, rows: 3, slot: 38 };
+/** The pause button, next to the hearts. Taps a little outside it count too. */
+const PAUSE = { x: 170, y: 7, size: 20, around: 9 };
 const BOX = { x: 8, y: 188, w: 464, h: 76 };
 
 /** Drawn on top of the other scenes: hearts, goal, area name and dialogue. */
@@ -73,6 +78,8 @@ export class UIScene extends Phaser.Scene {
   private keys!: Phaser.GameObjects.Container;
   private keyCount!: Phaser.GameObjects.Text;
   private menuParts!: Phaser.GameObjects.Container;
+  private pauseButton!: Phaser.GameObjects.Graphics;
+  private chapter: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super('UI');
@@ -81,6 +88,7 @@ export class UIScene extends Phaser.Scene {
   create() {
     this.hearts = [];
     this.dialogue = null;
+    this.chapter = [];
     this.menu = null;
     this.mapOpen = false;
     this.menuParts = this.add.container(0, 0);
@@ -90,6 +98,9 @@ export class UIScene extends Phaser.Scene {
     this.coins = addText(this, 64, 27, '');
     this.weapon = this.add.image(104, 31, 'items', 9);
     this.amulet = this.add.image(156, 24, 'items', 17);
+    this.pauseButton = this.add.graphics();
+    drawLabel(this.pauseButton, PAUSE.x, PAUSE.y, PAUSE.size, PAUSE.size);
+    this.pauseButton.fillStyle(0xffffff).fillRect(PAUSE.x + 6, PAUSE.y + 6, 3, 8).fillRect(PAUSE.x + 11, PAUSE.y + 6, 3, 8);
     this.wearBar = this.add.graphics();
     this.labels = this.add.graphics();
     this.goal = addText(this, 466, 11, '', '#ffe08a').setOrigin(1, 0);
@@ -126,9 +137,19 @@ export class UIScene extends Phaser.Scene {
   /** A tap on the game: turns the page, closes the map, or picks from a menu. The second tap on the same row chooses it. */
   private tap({ x, y }: Phaser.Input.Pointer) {
     if (this.talking || this.mapOpen) return touch.press('action');
-    if (!this.menu) return;
+    if (!this.menu) {
+      const near = (at: number, from: number) => at > from - PAUSE.around && at < from + PAUSE.size + PAUSE.around;
+      if (near(x, PAUSE.x) && near(y, PAUSE.y)) touch.press('pause');
+      return;
+    }
     const index = this.itemAt(x, y);
     if (index < 0 || index >= this.menu.items().length) return;
+    const { adjust } = this.menu.items()[index];
+    if (adjust && !this.menu.grid) { // the left half is less, the right half is more
+      this.menu.selected = index;
+      adjust(x < MENU.x + MENU.w / 2 ? -1 : 1);
+      return this.drawMenu();
+    }
     if (index === this.menu.selected) return touch.press('action');
     this.menu.selected = index;
     audio.sfx.blip();
@@ -141,10 +162,11 @@ export class UIScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.pauseButton.setVisible(!this.talking && !this.menuOpen);
     touch.setMode(this.talking || this.mapOpen ? 'none' : this.menu ? 'menu' : this.scene.isActive('Battle') ? 'fight' : 'walk');
     this.drawHearts();
     this.drawGear();
-    this.keys.setVisible(!!this.dungeon && !this.scene.isActive('Battle'));
+    this.keys.setVisible(!!this.dungeon && !this.menuOpen && !this.scene.isActive('Battle'));
     if (this.dungeon) this.keyCount.setText(`x${keysHeld(this.dungeon.plan, (f) => session.state.has(f))}`);
     if (this.scene.isActive('Battle')) this.showMini(false); // it comes back when the player walks again
     this.goal.setText(session.state.pick(GOALS).text);
@@ -163,6 +185,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Opens the dialogue box. `portrait` is a name from sprites/portraits. */
   say(name: string, pages: string[], { portrait, onDone }: { portrait?: string; onDone?: () => void } = {}) {
+    this.hideChapter();
     const left = BOX.x + (portrait ? 78 : 14);
     this.portrait.setVisible(!!portrait);
     this.portraitFrame.setVisible(!!portrait);
@@ -197,6 +220,10 @@ export class UIScene extends Phaser.Scene {
     this.menu = { title, items, selected: 0, grid };
     this.drawMenu();
   }
+  /** Stops the game for a moment. `extra` rows come after the volume. */
+  openPause(extra: MenuItem[] = []) {
+    this.openMenu('Paused', () => [{ label: 'Keep playing', about: 'The game waits for you.', run: () => this.closeMenu() }, ...volumeRows(), ...extra]);
+  }
   closeMenu() {
     this.menu = null;
     this.mapOpen = false;
@@ -215,6 +242,11 @@ export class UIScene extends Phaser.Scene {
       if (!this.menu.grid) this.menu.selected = (next + items.length) % items.length;
       else if (next >= 0 && next < items.length) this.menu.selected = next;
       audio.sfx.blip();
+      this.drawMenu();
+    }
+    const adjust = this.menu.grid ? undefined : items[this.menu.selected]?.adjust;
+    if (side && adjust) {
+      adjust(side);
       this.drawMenu();
     }
     if (choose) {
@@ -341,6 +373,7 @@ export class UIScene extends Phaser.Scene {
     }
   }
   private hideBanner() {
+    this.hideChapter();
     this.tweens.killTweensOf([this.banner, this.bannerLabel]);
     this.banner.setAlpha(0);
     this.bannerLabel.setAlpha(0);
@@ -406,7 +439,7 @@ export class UIScene extends Phaser.Scene {
       this.menuParts.add(addText(this, x + (item.icon === undefined ? 14 : 34), top + 4, item.label, on ? '#ffe08a' : '#ffffff'));
     });
     this.drawCard(g, items[this.menu.selected], grid ? x + w + 6 : CARD.x, y);
-    if (touch.on && items.length) this.menuParts.add(addText(this, (grid ? x + w + 6 : CARD.x) + 4, y + CARD.h + 8, 'Tap again to choose', '#ffe08a'));
+    if (touch.on && items.length && !items[this.menu.selected].adjust) this.menuParts.add(addText(this, (grid ? x + w + 6 : CARD.x) + 4, y + CARD.h + 8, 'Tap again to choose', '#ffe08a'));
   }
 
   private drawSlots(g: Phaser.GameObjects.Graphics, items: MenuItem[], left: number, top: number) {
@@ -440,7 +473,26 @@ export class UIScene extends Phaser.Scene {
     this.menuParts.add(addText(this, x + 14, y + (picture ? 58 : 44), item?.about ?? 'Nothing here yet.', '#c9d3ea').setWordWrapWidth(w - 26));
   }
 
+  /** A dark band over the screen with the number and title of a new chapter. */
+  showChapter(number: number, title: string) {
+    this.hideBanner();
+    const parts = this.chapter = [
+      this.add.rectangle(0, 92, 480, 74, 0x080c18, 0.88).setOrigin(0), this.add.rectangle(0, 94, 480, 1, 0xe6c37c).setOrigin(0), this.add.rectangle(0, 163, 480, 1, 0xe6c37c).setOrigin(0),
+      addText(this, 240, 110, `CHAPTER ${number}`, '#ffe08a').setOrigin(0.5), addText(this, 240, 138, title, '#ffffff', 16).setOrigin(0.5),
+    ];
+    audio.sfx.find();
+    for (const part of parts) part.setAlpha(0);
+    this.tweens.add({ targets: parts, alpha: 1, duration: 450, hold: 2300, yoyo: true, onComplete: () => this.hideChapter() });
+  }
+
+  private hideChapter() {
+    this.tweens.killTweensOf(this.chapter);
+    for (const part of this.chapter) part.destroy();
+    this.chapter = [];
+  }
+
   showAreaName(title: string) {
+    this.hideChapter();
     this.tweens.killTweensOf([this.banner, this.bannerLabel]);
     this.banner.setText(title).setAlpha(0);
     const w = Math.round(this.banner.width) + 28;

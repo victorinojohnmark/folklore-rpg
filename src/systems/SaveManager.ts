@@ -2,6 +2,7 @@ import { AREAS } from '../data/areas';
 import { ITEMS } from '../data/items';
 import { WEAPONS } from '../data/weapons';
 import { isWorld } from './exploration';
+import { guessMet } from './memory';
 import { GameState, newGame, type SaveData } from './GameState';
 
 const KEY = 'folklore-rpg-save';
@@ -14,6 +15,7 @@ function isValid(d: Partial<SaveData> | null): d is SaveData {
     isNumber(d.hp) && isNumber(d.maxHp) && d.hp! > 0 && d.hp! <= d.maxHp! &&
     Array.isArray(d.flags) && Array.isArray(d.picked) && isItems(d.bag) && isItems(d.storage) &&
     isNumber(d.time) && d.time! >= 0 && d.time! < 24 &&
+    Number.isInteger(d.loops) && d.loops! >= 0 && Number.isInteger(d.chapter) &&
     Number.isInteger(d.coins) && d.coins! >= 0 && !!d.weapon && Object.hasOwn(WEAPONS, d.weapon) &&
     !!d.weapons && Object.entries(d.weapons).every(([id, n]) => Object.hasOwn(WEAPONS, id) && isNumber(n)) &&
     [d.world, d.mountain, d.sea, d.coast].every((land) => land === null || isWorld(land)) &&
@@ -32,6 +34,7 @@ export function load(store: Store): SaveData | null {
     if (!saved) return null;
     const data = { ...newGame(), ...saved }; // older saves have no bag yet
     if (!isValid(data)) return null;
+    if (saved.loops === undefined) data.flags = [...data.flags, ...guessMet(data.flags)];
     // Saves from before the large forest. The swamp was its own map then.
     if (data.area === 'swamp') Object.assign(data, { area: 'forest', world: null });
     if (data.area === 'forest' && !data.world) data.position = null;
