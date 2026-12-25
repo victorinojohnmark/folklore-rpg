@@ -51,6 +51,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The concept image decides how the game looks. The hero, villagers, White Lady, Engkantada, their faces and Nuno's face, the dog and the mangroves are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
 - Buildings, trees, plants, boats, the cave entrance, rock walls and small things are original drawings in `tools/art-scenery.mjs`, inspired by the concept: streaky straw, dark wood, layered leaves, and a dark outline around every part. Cropping them from the concept was rejected twice. The mangroves are the exception (`tools/concept-mangroves.mjs`): the owner likes them as they are.
 - The Tikbalang, Aswang and Manananggal (`tools/art-monsters.mjs`) and the other monsters (`tools/art-creatures.mjs`) are original drawings.
+- In fights the hero uses their own sheets, one per weapon (`tools/art-fighter.mjs`): ready, run, two swings, dodge, hurt, win and faint. The head is the same as outside of fights. `src/systems/fightPose.ts` picks the pose and `src/entities/Fighter.ts` shows it; how the hero moves and hits is still in `BattleScene`.
 - The logo (`tools/art-logo.mjs`) and the items (`tools/art-items.mjs`, `tools/make-art.mjs`) are original drawings.
 - The camera follows whole pixels only, pictures sit on whole pixels, and movement runs once per drawn frame. Without this, scenery shakes while walking.
 - A big tree becomes a small one where it would hide a sign, a plant to pick or a person.

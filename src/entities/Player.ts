@@ -53,12 +53,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setPosition(x, y - FEET);
   }
 
-  /** Shows the attack pose. Call every frame while swinging. */
-  strike() {
-    this.anims.stop();
-    this.setFrame(PERSON_ROWS.indexOf(this.facing) * FRAMES_PER_ROW + 3);
-  }
-
   move(dir: Direction, speed = WALK_SPEED) {
     const velocity = velocityFor(dir, speed);
     this.setVelocity(velocity.x, velocity.y);

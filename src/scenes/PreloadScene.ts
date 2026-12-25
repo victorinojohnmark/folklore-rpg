@@ -2,6 +2,8 @@ import fontUrl from '@fontsource/press-start-2p/files/press-start-2p-latin-400-n
 import * as Phaser from 'phaser';
 import { AREAS } from '../data/areas';
 import { VILLAGERS } from '../data/text';
+import { WEAPONS } from '../data/weapons';
+import { FIGHTER_FRAME, TRAIL_FRAME } from '../entities/Fighter';
 import { PLAYER_FRAME } from '../entities/Player';
 import { addLightTextures } from '../systems/effects';
 import { SCENERY_IMAGES } from '../systems/scenery';
@@ -36,7 +38,9 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('ember', 'sprites/ember.png');
     this.load.spritesheet('furniture', 'sprites/furniture.png', { frameWidth: 24, frameHeight: 24 });
     for (const name of PORTRAITS) this.load.image(`portrait-${name}`, `sprites/portraits/${name}.png`);
-    this.load.image('slash', 'sprites/slash.png');
+    this.load.spritesheet('slash', 'sprites/slash.png', TRAIL_FRAME);
+    this.load.spritesheet('spark', 'sprites/spark.png', { frameWidth: 32, frameHeight: 32 });
+    for (const weapon of Object.keys(WEAPONS)) this.load.spritesheet(`hero-${weapon}`, `sprites/hero-${weapon}.png`, FIGHTER_FRAME);
     for (const person of ['player', ...PEOPLE]) {
       this.load.spritesheet(person, `sprites/${person}.png`, PLAYER_FRAME);
     }
@@ -50,6 +54,7 @@ export class PreloadScene extends Phaser.Scene {
     addLightTextures(this);
     this.anims.create({ key: 'dog', frames: this.anims.generateFrameNumbers('dog', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
     this.anims.create({ key: 'fire', frames: this.anims.generateFrameNumbers('fire', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'spark', frames: this.anims.generateFrameNumbers('spark', { start: 0, end: 2 }), frameRate: 20 });
     this.scene.start('MainMenu');
   }
 }

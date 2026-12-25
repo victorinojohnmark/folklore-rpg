@@ -5,13 +5,15 @@ import { AMULET } from '../data/text';
 import { TILE } from '../data/tiles';
 import { WEAPONS } from '../data/weapons';
 import { Enemy } from '../entities/Enemy';
+import { Fighter } from '../entities/Fighter';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { darknessAt } from '../systems/clock';
 import { addAir, addFire, addFog, addSky } from '../systems/effects';
+import { SWING } from '../systems/fightPose';
 import { wear } from '../systems/gear';
 import { InputController } from '../systems/InputController';
-import { velocityFor, type Direction, type Facing } from '../systems/movement';
+import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 import { session } from '../systems/SaveManager';
 import { addText } from '../ui/text';
 import type { UIScene } from './UIScene';
@@ -26,7 +28,6 @@ const STRONG_COLOR = 0xf9dc5c;
 /** Running away takes a moment of holding down, so a dodge or a slip near the exit never ends the fight. */
 const EXIT = { left: 208, right: 272, holdMs: 900 };
 const RUN_SPEED = 95;
-const SWING = { ms: 150, bufferMs: 160 };
 const DODGE = { ms: 260, cooldown: 620, speed: 240 };
 const LEGS = { radius: 13, panicMs: 2000, againMs: 5500 };
 const SAFE_AFTER_HIT_MS = 1000;
@@ -41,8 +42,7 @@ export class BattleScene extends Phaser.Scene {
   private player!: Player;
   private controls!: InputController;
   private enemies: Enemy[] = [];
-  private slash!: Phaser.GameObjects.Image;
-  private blade!: Phaser.GameObjects.Image;
+  private hero!: Fighter;
   private marks!: Phaser.GameObjects.Graphics;
   /** The Manananggal's lower half, if she is here. */
   private legs: Phaser.GameObjects.Sprite | null = null;
@@ -54,6 +54,9 @@ export class BattleScene extends Phaser.Scene {
   private now = 0;
   private swingAt = -Infinity;
   private wantSwingAt = -Infinity;
+  private swings = 0;
+  private swingFacing: Facing = 'up';
+  private hurtAt = -Infinity;
   private dodgeAt = -Infinity;
   private dodgeDirection: Direction = { x: 0, y: 1 };
   private safeUntil = 0;
@@ -73,7 +76,8 @@ export class BattleScene extends Phaser.Scene {
     this.config = BATTLES[id];
     this.over = false;
     this.now = 0;
-    this.swingAt = this.wantSwingAt = this.dodgeAt = -Infinity;
+    this.swingAt = this.wantSwingAt = this.dodgeAt = this.hurtAt = -Infinity;
+    this.swings = 0;
     this.safeUntil = this.leaving = 0;
     this.hitThisSwing.clear();
 
@@ -83,9 +87,8 @@ export class BattleScene extends Phaser.Scene {
     this.marks = this.add.graphics().setDepth(2);
     this.player = new Player(this, 240, 200);
     this.player.facing = 'up';
-    this.slash = this.add.image(0, 0, 'slash').setDepth(15).setVisible(false);
-    this.blade = this.add.image(0, 0, 'items', 9).setOrigin(0.12, 0.88).setDepth(14).setScale(1.25).setVisible(false);
-    if (session.state.data.strong) this.slash.setTint(STRONG_COLOR);
+    this.hero = new Fighter(this, this.player, session.state.data.strong ? STRONG_COLOR : undefined);
+    this.showHero();
 
     const legsOwner = this.config.enemies.some((enemy) => ENEMIES[enemy].legs);
     this.legs = legsOwner ? this.add.sprite(Phaser.Math.Between(0, 1) ? 110 : 370, 150, 'manananggal-legs', 0).setDepth(10.15) : null;
@@ -114,6 +117,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.ui.talking) {
       if (action) this.ui.advance();
       this.player.move({ x: 0, y: 0 });
+      this.showHero();
       return;
     }
     if (this.over) return;
@@ -122,6 +126,8 @@ export class BattleScene extends Phaser.Scene {
     this.updatePlayer(action, dodge);
     this.updateEnemies(ms);
     this.updateEmbers(ms);
+    if (this.over) return;
+    this.showHero();
     this.drawMarks();
     this.checkEscape(ms);
   }
@@ -134,6 +140,17 @@ export class BattleScene extends Phaser.Scene {
 
   private get weapon() {
     return WEAPONS[session.state.data.weapon];
+  }
+
+  /** Shows the hero's pose for this moment. */
+  private showHero(outcome?: BattleResult['outcome']) {
+    const { now, swingAt, swings, hurtAt, dodging } = this;
+    const { x, y } = this.player.body!.velocity;
+    let { facing } = this.player;
+    if (outcome === 'win') facing = 'down';
+    else if (dodging) facing = facingFor(this.dodgeDirection, facing);
+    else if (now < swingAt + SWING.ms + SWING.followMs) facing = this.swingFacing;
+    this.hero.show({ now, clock: this.time.now, swingAt, swings, hurtAt, dodging, moving: x !== 0 || y !== 0, outcome }, session.state.data.weapon, facing);
   }
 
   private updatePlayer(action: boolean, dodge: boolean) {
@@ -156,35 +173,27 @@ export class BattleScene extends Phaser.Scene {
       if (this.now - this.wantSwingAt < SWING.bufferMs && this.now >= this.swingAt + this.weapon.cooldownMs) this.startSwing();
       const facing = this.player.facing;
       this.player.move(direction, swinging ? RUN_SPEED * 0.4 : RUN_SPEED);
-      if (swinging) {
-        this.player.facing = facing;
-        this.player.strike();
-      }
+      if (swinging) this.player.facing = facing;
     }
-    this.player.setAlpha(this.dodging ? 0.5 : this.now < this.safeUntil && Math.floor(this.now / 80) % 2 ? 0.3 : 1);
+    this.hero.setAlpha(this.dodging ? 0.8 : this.now < this.safeUntil && Math.floor(this.now / 80) % 2 ? 0.3 : 1);
     this.updateSwing(swinging && !this.dodging);
   }
 
   private startSwing() {
     this.swingAt = this.now;
     this.wantSwingAt = -Infinity;
+    this.swings++;
+    this.swingFacing = this.player.facing;
     this.hitThisSwing.clear();
     audio.sfx.swing();
   }
 
   private updateSwing(active: boolean) {
-    this.slash.setVisible(active);
-    this.blade.setVisible(active);
     if (!active) return;
     const { reach, radius, damage } = this.weapon;
     const rad = Phaser.Math.DegToRad(ANGLE[this.player.facing]);
     const x = this.player.x + Math.cos(rad) * reach;
     const y = this.player.y + 4 + Math.sin(rad) * reach;
-    this.slash.setPosition(x, y).setAngle(ANGLE[this.player.facing]).setScale(reach / 20, radius / 19);
-    // The weapon turns with the swing. Its picture points up and to the right.
-    const part = (this.now - this.swingAt) / SWING.ms;
-    this.blade.setFrame(this.weapon.icon).setAngle(ANGLE[this.player.facing] + 45 - 60 + part * 120)
-      .setPosition(this.player.x + Math.cos(rad) * 9, this.player.y + 6 + Math.sin(rad) * 9);
     this.hitLegs(x, y, radius);
     for (const ember of [...this.embers]) {
       if (Math.hypot(ember.image.x - x, ember.image.y - y) < radius + EMBER.radius) {
@@ -201,6 +210,7 @@ export class BattleScene extends Phaser.Scene {
         continue;
       }
       audio.sfx.hit();
+      this.addSpark((enemy.x * 2 + x) / 3, (enemy.y * 2 + y) / 3);
       if (wear(session.state.data)) {
         audio.sfx.wrong();
         this.ui.showAreaName('Your weapon broke!');
@@ -209,11 +219,17 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private addSpark(x: number, y: number) {
+    const spark = this.add.sprite(Math.round(x), Math.round(y), 'spark').setDepth(27).play('spark');
+    spark.once('animationcomplete', () => spark.destroy());
+  }
+
   private hitLegs(x: number, y: number, radius: number) {
     const { legs } = this;
     if (!legs || this.now < this.legsReadyAt || Math.hypot(legs.x - x, legs.y - y) > radius + LEGS.radius) return;
     this.legsReadyAt = this.now + LEGS.againMs;
     audio.sfx.hit();
+    this.addSpark(legs.x, legs.y);
     legs.setFrame(1);
     this.time.delayedCall(LEGS.panicMs, () => legs.setFrame(0));
     for (const enemy of this.enemies) if (enemy.config.legs) enemy.brain.startle(LEGS.panicMs);
@@ -230,6 +246,7 @@ export class BattleScene extends Phaser.Scene {
       this.tweens.add({ targets: ring, scale: 1.2, alpha: 0, duration: 500, onComplete: () => ring.destroy() });
       return;
     }
+    this.hurtAt = this.now;
     session.state.hurt(damage);
     audio.sfx.hurt();
     this.cameras.main.shake(120, 0.008);
@@ -407,10 +424,9 @@ export class BattleScene extends Phaser.Scene {
   private finish(outcome: BattleResult['outcome']) {
     this.over = true;
     session.state.data.strong = false;
-    this.player.setVelocity(0, 0).setAlpha(1);
-    this.player.anims.stop();
-    this.slash.setVisible(false);
-    this.blade.setVisible(false);
+    this.player.setVelocity(0, 0);
+    this.hero.setAlpha(1);
+    this.showHero(outcome);
     this.marks.clear();
     for (const ember of [...this.embers]) this.removeEmber(ember);
     for (const enemy of this.enemies) enemy.setVelocity(0, 0);
@@ -425,7 +441,6 @@ export class BattleScene extends Phaser.Scene {
       audio.music('');
       audio.sfx.faint();
       this.ui.showAreaName('You fainted...');
-      this.tweens.add({ targets: this.player, angle: 90, duration: 400 });
     }
     this.time.delayedCall(outcome === 'escape' ? 0 : 1300, () => {
       this.cameras.main.fadeOut(250);

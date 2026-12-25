@@ -10,6 +10,7 @@ import { drawClock } from './art-clock.mjs';
 import { drawMangroves } from './concept-mangroves.mjs';
 import { drawScenery } from './art-scenery.mjs';
 import { drawScenes } from './concept-scenes.mjs';
+import { drawFighter } from './art-fighter.mjs';
 import { drawFurniture } from './art-furniture.mjs';
 import { drawMonsters } from './art-monsters.mjs';
 import { drawProps } from './art-props.mjs';
@@ -201,24 +202,13 @@ item(15, (r, c) => { bowl(r, c, 'f7e3b0'); r(5, 5, 5, 2, 'e8653a'); r(4, 7, 2, 1
 item(16, (r, c) => { c.poly([[4, 10], [11, 1], [15, 2], [14, 5], [6, 12]], 'c3ccda'); c.line(5, 10, 12, 2, 1, 'ffffff'); c.line(1, 14, 4, 11, 2, '6b4426'); r(3, 9, 5, 2, 'f2b63d'); });
 item(17, (r, c) => { c.line(3, 1, 7, 6, 1, 'c9a24a'); c.line(12, 1, 8, 6, 1, 'c9a24a'); c.ball(7.5, 9.5, 5, 5, ['9a6a1e', 'e0a93a', 'ffe58a']); c.poly([[7.5, 6], [11, 12], [4, 12]], '8a2a1c'); r(7, 9, 1, 2, 'ffe58a'); });
 
-// ---- Sword slash (32x32, pointing right) ----
-const slash = canvas(32, 32);
-{
-  const c = slash.cell(0, 0, 32, 32);
-  for (let a = -65; a <= 65; a += 2) {
-    const t = (a * Math.PI) / 180, w = 7 * Math.cos((a / 65) * 1.4);
-    for (let d = 0; d < w; d += 0.5)
-      c.dot(Math.round(12 + Math.cos(t) * (16 - d)), Math.round(16 + Math.sin(t) * (15 - d)), d < 2 ? 'ffffff' : 'bfe8f5');
-  }
-}
-slash.save(out('sprites/slash.png'));
-
 drawCreatures((name) => out(`sprites/${name}.png`));
 // Last, so the designs from the concept image replace the simpler ones.
 drawFromConcept((name) => out(`sprites/${name}.png`));
 drawClock((name) => out(`sprites/${name}.png`));
 drawMangroves((name) => out(`sprites/${name}.png`));
 drawScenery((name) => out(`sprites/${name}.png`));
+drawFighter((name) => out(`sprites/${name}.png`));
 drawMonsters((name) => out(`sprites/${name}.png`));
 drawLogo((name) => out(`sprites/${name}.png`));
 drawScenes((name) => out(`sprites/${name}.png`));
