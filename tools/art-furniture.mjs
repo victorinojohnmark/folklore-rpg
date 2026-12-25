@@ -1,4 +1,4 @@
-// Chests and torch stands.
+// Chests, torch stands and dungeon parts.
 import { canvas } from './canvas.mjs';
 
 const INK = '1f1524';
@@ -6,7 +6,7 @@ const INK = '1f1524';
 export function drawFurniture(out) {
   // Chest (closed, open) and stone torch stand, 24x24 each.
   const wood = ['5a351c', '8f5a30', 'c08548'], gold = ['a8741e', 'f2b63d', 'ffe58a'];
-  const box = canvas(24 * 3, 24);
+  const box = canvas(24 * 10, 24);
   for (let f = 0; f < 2; f++) {
     const c = box.cell(f * 24, 0, 24, 24);
     c.rect(2, 11, 20, 11, wood[1]); c.rect(2, 11, 20, 1, wood[2]); c.rect(2, 20, 20, 2, wood[0]); for (const x of [7, 12, 17]) c.rect(x, 12, 1, 8, wood[0]);
@@ -18,5 +18,33 @@ export function drawFurniture(out) {
   const c = box.cell(48, 0, 24, 24);
   c.ball(11.5, 21, 7, 2.4, ['3a3a4c', '62647c', '9094ac']); c.limb(11.5, 13, 11.5, 20, 2.4, 3.2, ['3a3a4c', '62647c', '9094ac']); c.ball(11.5, 11, 6.5, 3, ['3a3a4c', '62647c', '9094ac']); c.oval(11.5, 10, 4.5, 1.5, '1d1622');
   c.outline(INK);
+  const rock = ['3a3a4c', '62647c', '9094ac'], part = (i) => box.cell(i * 24, 0, 24, 24);
+  // 3 and 4: a lever, before and after pulling.
+  for (const [i, x] of [[3, 5], [4, 18]]) {
+    const l = part(i);
+    l.limb(11.5, 17, x, 6, 1.6, 1.4, ['5a351c', '8f5a30', 'c08548']); l.ball(x, 5, 2.8, 2.8, i === 3 ? ['8a2430', 'd0404c', 'ff8f88'] : ['2c6a3a', '4fae5c', 'a8e89a']);
+    l.ball(11.5, 19, 7.5, 3.4, rock); l.rect(8, 16, 8, 2, '1d1622');
+    l.outline(INK);
+  }
+  // 5: a floor plate.
+  const plate = part(5);
+  plate.rect(4, 4, 16, 16, '2b2838'); plate.rect(5, 5, 14, 14, '6f7088'); plate.rect(5, 5, 14, 1, 'a0a4bc'); plate.rect(5, 5, 1, 14, 'a0a4bc'); plate.rect(6, 18, 13, 1, '4a4a60'); plate.rect(18, 6, 1, 13, '4a4a60');
+  plate.rect(10, 8, 4, 8, 'c9a24a'); plate.rect(8, 10, 8, 4, 'c9a24a'); plate.rect(10, 10, 4, 4, 'ffe58a');
+  // 6: a heavy stone to push, with a carved sun.
+  const stone = part(6);
+  stone.rect(4, 3, 16, 17, rock[1]); stone.rect(5, 2, 14, 1, rock[2]); stone.rect(4, 3, 16, 7, rock[2]); stone.rect(5, 4, 14, 5, 'a8acc2'); stone.rect(4, 10, 16, 1, rock[0]); stone.rect(18, 11, 2, 9, rock[0]); stone.rect(4, 19, 16, 1, rock[0]);
+  stone.rect(10, 13, 4, 4, 'c9a24a'); for (const [x, y] of [[11, 11], [11, 18], [8, 14], [15, 14]]) stone.rect(x, y, 2, 1, 'c9a24a');
+  stone.rect(6, 14, 1, 3, rock[0]); stone.rect(7, 5, 3, 1, rock[1]); stone.rect(14, 7, 2, 1, rock[1]);
+  stone.outline(INK);
+  // 7: cracks, drawn over a wall.
+  const crack = part(7);
+  for (const [x, y, w, h] of [[11, 2, 2, 4], [9, 5, 2, 3], [10, 8, 2, 3], [12, 10, 2, 4], [11, 14, 2, 4], [12, 18, 2, 4], [6, 7, 3, 1], [4, 8, 2, 1], [14, 12, 3, 1], [17, 13, 2, 2], [7, 15, 4, 1], [5, 16, 2, 1]]) { crack.rect(x + 1, y + 1, w, h, '8a8ca6'); crack.rect(x, y, w, h, '0e0a16'); }
+  // 8: a small key. 9: a padlock.
+  const key = part(8);
+  key.ball(7, 11, 4.5, 4.5, gold); key.oval(7, 11, 1.8, 1.8, '3a2212'); key.rect(11, 10, 9, 3, gold[1]); key.rect(11, 10, 9, 1, gold[2]); key.rect(15, 13, 2, 3, gold[1]); key.rect(18, 13, 2, 3, gold[1]);
+  key.outline(INK);
+  const lock = part(9);
+  lock.rect(8, 3, 8, 8, rock[2]); lock.rect(10, 5, 4, 6, INK); lock.rect(5, 9, 14, 11, gold[1]); lock.rect(5, 9, 14, 1, gold[2]); lock.rect(5, 18, 14, 2, gold[0]); lock.rect(11, 12, 2, 5, '3a2212'); lock.rect(10, 12, 4, 2, '3a2212');
+  lock.outline(INK);
   box.save(out('furniture'));
 }

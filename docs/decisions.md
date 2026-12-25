@@ -89,6 +89,18 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The village still has fights at night, as decided earlier.
 - A small map is always shown under the clock, in the village and the forest. Map key: Tab. M was already used for sound.
 
+## Dungeons with keys and shortcuts
+
+- The Cave of Lost Paths now has 11 rooms. The five old rooms, their flags and old saves still work; the new rooms are between the moon gate and the Tikbalang.
+- `src/data/dungeon.ts` describes a dungeon: rooms, doors and chests. The dungeon map and the key count come from it, so later dungeons only need new data.
+- **Small keys** open any door with a small lock. The number of keys is counted from opened chests and doors, so nothing extra is saved.
+- **Never stuck:** `tests/dungeon.test.ts` tries every order of using keys, levers and chests, and each one ends at the boss. Stones return to their places when the player leaves the room.
+- **Levers** open shortcuts from the far side. One goes from the shrine to the entrance, so after fainting the player can go straight to the boss.
+- **The endless hall** uses the Tikbalang story of travelers who walk in circles. A mural tells the right way as a riddle. After three mistakes the player wears their shirt inside out, the traditional remedy, and a light shows the way.
+- **Old Aswang** (mini-boss) is a stronger, redder Aswang that leaps three times.
+- The secret room gives one more heart.
+- The horse shrine is our own invention for the story, not a real tradition.
+
 ## Plan for a bigger game
 
-Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map; (2) mountain, rice terraces and the Kapre's balete tree; (3) coast, boat and the Siyokoy's Coral Cave; (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.
+Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree; (3) coast, boat and the Siyokoy's Coral Cave; (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.

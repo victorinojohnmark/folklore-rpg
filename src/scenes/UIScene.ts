@@ -1,8 +1,10 @@
 import * as Phaser from 'phaser';
+import type { AreaId } from '../data/areas';
+import { keysHeld, roomFlag, type Dungeon, type Link } from '../data/dungeon';
 import { GOALS } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { WEAPONS } from '../data/weapons';
-import { AMULET } from '../data/text';
+import { AMULET, CHESTS, GATES } from '../data/text';
 import { audio } from '../systems/audio';
 import { timeLeft } from '../systems/clock';
 import { DialogueSession } from '../systems/DialogueSession';
@@ -64,6 +66,11 @@ export class UIScene extends Phaser.Scene {
   private mini!: Phaser.GameObjects.Image;
   private miniFrame!: Phaser.GameObjects.Graphics;
   private miniDot!: Phaser.GameObjects.Graphics;
+  /** The dungeon the player is in, and the room. */
+  private dungeon: { plan: Dungeon; room: AreaId } | null = null;
+  private miniRooms!: Phaser.GameObjects.Graphics;
+  private keys!: Phaser.GameObjects.Container;
+  private keyCount!: Phaser.GameObjects.Text;
   private menuParts!: Phaser.GameObjects.Container;
 
   constructor() {
@@ -92,6 +99,12 @@ export class UIScene extends Phaser.Scene {
     this.mini = this.add.image(0, 0, 'clock').setOrigin(0);
     this.miniDot = this.add.graphics();
     this.miniDot.fillStyle(0x0b1020).fillRect(-2, -2, 5, 5).fillStyle(0xe8505b).fillRect(-1, -1, 3, 3);
+    this.dungeon = null;
+    this.miniRooms = this.add.graphics();
+    this.keyCount = addText(this, 36, 53, '');
+    const keyLabel = this.add.graphics();
+    drawLabel(keyLabel, 5, 46, 58, 22);
+    this.keys = this.add.container(0, 0, [keyLabel, this.add.image(21, 57, 'furniture', 8), this.keyCount]).setVisible(false);
     this.showMini(false);
     this.bannerLabel = this.add.graphics().setAlpha(0);
     this.banner = addText(this, 240, 66, '', '#ffffff', 16).setOrigin(0.5).setAlpha(0);
@@ -110,6 +123,8 @@ export class UIScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     this.drawHearts();
     this.drawGear();
+    this.keys.setVisible(!!this.dungeon && !this.scene.isActive('Battle'));
+    if (this.dungeon) this.keyCount.setText(`x${keysHeld(this.dungeon.plan, (f) => session.state.has(f))}`);
     if (this.scene.isActive('Battle')) this.showMini(false); // it comes back when the player walks again
     this.goal.setText(session.state.pick(GOALS).text);
     this.labels.clear();
@@ -157,9 +172,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Opens a list. `items` is asked again after every choice, so the numbers stay correct. */
   openMenu(title: string | (() => string), items: () => MenuItem[], { grid = false } = {}) {
-    this.tweens.killTweensOf([this.banner, this.bannerLabel]);
-    this.banner.setAlpha(0);
-    this.bannerLabel.setAlpha(0);
+    this.hideBanner();
     this.menu = { title, items, selected: 0, grid };
     this.drawMenu();
   }
@@ -212,13 +225,17 @@ export class UIScene extends Phaser.Scene {
     texture.refresh();
   }
   private showMini(on: boolean) {
-    for (const part of [this.miniFrame, this.mini, this.miniDot]) part.setVisible(on);
+    this.miniFrame.setVisible(on);
+    this.mini.setVisible(on && !this.dungeon);
+    this.miniDot.setVisible(on && !this.dungeon);
+    this.miniRooms.setVisible(on && !!this.dungeon);
   }
   /** Keeps the player in the middle of the small map, except near the edges of the land. */
   followOnMap(player: { x: number; y: number }) {
-    const on = !!this.mapSource && !this.menuOpen;
+    const on = (!!this.mapSource || !!this.dungeon) && !this.menuOpen;
     this.showMini(on);
-    if (!on) return;
+    if (on && this.dungeon) this.drawMiniRooms();
+    if (!on || !this.mapSource) return;
     const { width, height } = this.mapSource!.tiles;
     const [px, py] = [Math.floor(player.x / 16), Math.floor(player.y / 16)];
     const left = Math.max(0, Math.min(width - MINI.w, px - MINI.w / 2)), top = Math.max(0, Math.min(height - MINI.h, py - MINI.h / 2));
@@ -226,13 +243,93 @@ export class UIScene extends Phaser.Scene {
     this.miniDot.setPosition(MINI.x + px - left, MINI.y + py - top);
   }
 
+  /** Chooses the dungeon for the map, or null outside of dungeons. */
+  setDungeon(plan: Dungeon | null, room: AreaId) {
+    this.dungeon = plan && { plan, room };
+  }
+
+  /** What the player knows: rooms they entered, and doors seen from those rooms. */
+  private knownRooms() {
+    const { plan, room } = this.dungeon!, has = (flag: string) => session.state.has(flag);
+    const been = (id: AreaId) => has(roomFlag(id));
+    const open = ({ gate }: Link) => !gate || has(GATES[gate].needs);
+    const links = plan.links.filter((link) => (been(link.rooms[0]) || been(link.rooms[1])) && (open(link) || !GATES[link.gate!].crack));
+    const next = new Set(links.flatMap((link) => link.rooms));
+    const rooms = (Object.entries(plan.rooms) as [AreaId, NonNullable<Dungeon['rooms'][AreaId]>][])
+      .filter(([id, { secret }]) => been(id) || (next.has(id) && !secret))
+      .map(([id, { x, y, label, chests = [] }]) => ({ id, x, y, label, been: been(id), here: id === room, chest: been(id) && chests.some((c) => !has(CHESTS[c].gives)) }));
+    return { rooms, links: links.map((link) => ({ ...link, open: open(link) })), at: (id: AreaId) => plan.rooms[id]! };
+  }
+
+  private drawMiniRooms() {
+    const { rooms, links, at } = this.knownRooms(), g = this.miniRooms.clear();
+    const [left, top, stepX, stepY] = [MINI.x + 4, MINI.y + 1, 17, 6.5];
+    const middle = (id: AreaId) => ({ x: left + at(id).x * stepX + 7, y: top + Math.round(at(id).y * stepY) + 2 });
+    for (const { rooms: [a, b], open, stairs } of links) {
+      if (stairs) continue;
+      const [p, q] = [middle(a), middle(b)];
+      g.fillStyle(open ? 0x9fb2d4 : 0xe8a23c).fillRect(Math.min(p.x, q.x), Math.min(p.y, q.y), Math.abs(p.x - q.x) + 1, Math.abs(p.y - q.y) + 1);
+    }
+    for (const { id, been, here, chest } of rooms) {
+      const { x, y } = middle(id);
+      g.fillStyle(here ? 0xe8505b : been ? 0x7f8fc0 : 0x39405e).fillRect(x - 6, y - 2, 13, 5);
+      if (chest) g.fillStyle(0xffe08a).fillRect(x - 1, y - 1, 3, 3);
+    }
+  }
+
+  /** The large map of a dungeon: rooms, doors, chests that are left, and the player. */
+  openDungeonMap(title: string) {
+    if (!this.dungeon) return;
+    this.hideBanner();
+    this.mapOpen = true;
+    this.showMini(false);
+    this.children.bringToTop(this.menuParts);
+    const { rooms, links, at } = this.knownRooms();
+    const g = this.add.graphics();
+    this.menuParts.add([this.add.rectangle(0, 0, 480, 270, 0x080c18, 0.7).setOrigin(0), g]);
+    drawPanel(g, 60, 8, 360, 254, { warm: true, inner: false });
+    this.menuParts.add(addText(this, 240, 18, title, '#ffe08a').setOrigin(0.5, 0));
+    const [w, h] = [72, 24], middle = (id: AreaId) => ({ x: 140 + at(id).x * 100, y: 50 + at(id).y * 34 });
+    const icon = (x: number, y: number, frame: number) => this.menuParts.add(this.add.image(x, y, 'furniture', frame));
+    const locks: [number, number, boolean][] = [];
+    for (const { rooms: [a, b], open, stairs, gate } of links) {
+      const [p, q] = [middle(a), middle(b)];
+      g.fillStyle(open ? 0x9fb2d4 : 0x5c6484);
+      if (stairs) {
+        // Stairs go around the other rooms, on the right side.
+        const side = 404;
+        g.fillRect(p.x, p.y - 1, side - p.x, 3).fillRect(q.x, q.y - 1, side - q.x, 3).fillRect(side - 1, Math.min(p.y, q.y) - 1, 3, Math.abs(p.y - q.y) + 3);
+        if (!open) locks.push([side, (p.y + q.y) / 2, false]);
+        continue;
+      }
+      g.fillRect(Math.min(p.x, q.x) - 2, Math.min(p.y, q.y) - 2, Math.abs(p.x - q.x) + 4, Math.abs(p.y - q.y) + 4);
+      if (!open) locks.push([(p.x + q.x) / 2, (p.y + q.y) / 2, !!GATES[gate!].smallKey]);
+    }
+    for (const { id, label, been, here, chest } of rooms) {
+      const { x, y } = middle(id);
+      g.fillStyle(0x0b1020).fillRect(x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2);
+      g.fillStyle(here ? 0xffe08a : been ? 0x9fb2d4 : 0x39405e).fillRect(x - w / 2, y - h / 2, w, h);
+      g.fillStyle(been ? 0x4c5a8c : 0x1b2036).fillRect(x - w / 2 + 2, y - h / 2 + 2, w - 4, h - 4);
+      this.menuParts.add(addText(this, x, y - 3, been ? label : '?', here ? '#ffe08a' : been ? '#ffffff' : '#7f8fc0').setOrigin(0.5, 0));
+      if (chest) icon(x + w / 2, y - 6, 0);
+      if (here) this.menuParts.add(this.add.image(x - w / 2 - 4, y - 2, 'hud-head').setScale(0.5));
+    }
+    for (const [x, y, small] of locks) {
+      if (small) icon(x, y, 9);
+      else g.fillStyle(0x0b1020).fillRect(x - 6, y - 4, 13, 9).fillStyle(0xe8a23c).fillRect(x - 5, y - 3, 3, 7).fillRect(x - 1, y - 3, 3, 7).fillRect(x + 3, y - 3, 3, 7);
+    }
+  }
+  private hideBanner() {
+    this.tweens.killTweensOf([this.banner, this.bannerLabel]);
+    this.banner.setAlpha(0);
+    this.bannerLabel.setAlpha(0);
+  }
+
   /** Shows the whole land. Parts not seen yet stay dark. */
   openMap({ player, places }: MapMarks) {
     if (!this.mapSource) return;
     const { width, height } = this.mapSource.tiles;
-    this.tweens.killTweensOf([this.banner, this.bannerLabel]);
-    this.banner.setAlpha(0);
-    this.bannerLabel.setAlpha(0);
+    this.hideBanner();
     this.mapOpen = true;
     this.children.bringToTop(this.menuParts); // the map needs the whole screen
     this.showMini(false);

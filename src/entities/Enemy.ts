@@ -22,6 +22,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.hp = config.hp;
     this.brain = new EnemyBrain(config);
     scene.add.existing(this);
+    this.showColor();
     scene.physics.add.existing(this);
     const middle = this.width / 2 - config.radius;
     this.setCircle(config.radius, middle, middle).setCollideWorldBounds(true);
@@ -43,13 +44,18 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(10 + this.y * 0.001);
   }
 
+  private showColor() {
+    this.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    if (this.config.tint) this.setTint(this.config.tint);
+  }
+
   /** Returns false if the hit did nothing. */
   takeHit(from: Direction, damage = 1): boolean {
     if (this.brain.disguised || this.hp <= 0) return false;
     this.hp = Math.max(0, this.hp - damage);
     if (this.config.enraged && this.hp <= this.config.hp / 2) this.brain.enrage();
     this.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    this.scene.time.delayedCall(80, () => this.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+    this.scene.time.delayedCall(80, () => this.showColor());
     // Heavy enemies and dashing enemies are not pushed.
     if (!this.config.enraged && this.brain.mode !== 'dash') {
       const angle = Math.atan2(this.y - from.y, this.x - from.x);

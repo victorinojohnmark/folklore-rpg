@@ -335,6 +335,27 @@ export function drawScenery(out) {
     for (const [x, y, s] of [[8, 14, -1], [13, 8, 1], [24, 6, 1], [28, 15, 1], [21, 20, -1], [11, 26, -1], [27, 29, 1], [16, 5, -1]]) for (const [dx, dy, b] of [[8, -3, 6], [7, 2, 5]]) part(c, W, H, (t) => blade(t, x, y, s * dx, dy, b, 1.6, LEAF, 0), LEAF_INK);
   });
   prop('rock', 26, 22, (c, _r, W, H) => { part(c, W, H, (t) => { t.ball(12.5, 13, 11, 7.5, [STONE[1], STONE[2], STONE[4]]); t.ball(9, 9, 6, 5, [STONE[2], STONE[3], STONE[5]]); t.line(15, 9, 18, 14, 1, STONE[1]); t.line(18, 14, 17, 17, 1, STONE[1]); }); part(c, W, H, (t) => { t.oval(19, 17, 4, 2.4, LEAF[2]); t.rect(16, 15, 4, 1, LEAF[4]); }, LEAF_INK); });
+  prop('horse-shrine', 72, 66, (c, _r, W, H) => {
+    const grey = [STONE[1], STONE[3], STONE[5]], shade = [STONE[0], STONE[2], STONE[4]];
+    // The stone base, in two steps, with offerings and moss.
+    part(c, W, H, (_t, r) => { r(4, 54, 50, 9, STONE[2]); r(4, 54, 50, 2, STONE[4]); r(4, 61, 50, 2, STONE[1]); for (const x of [15, 29, 42]) r(x, 56, 1, 6, STONE[1]); });
+    part(c, W, H, (_t, r) => { r(10, 46, 38, 9, STONE[3]); r(10, 46, 38, 2, STONE[5]); r(10, 53, 38, 2, STONE[1]); r(24, 48, 10, 4, STONE[1]); r(25, 49, 8, 2, 'c9a24a'); });
+    // The horse's chest, neck and head, looking left. The back half is broken off.
+    part(c, W, H, (t) => {
+      t.ball(31, 39, 11, 8.5, grey); t.limb(30, 38, 25, 18, 8.5, 5.5, grey);
+      t.poly([[34, 30], [44, 34], [40, 37], [46, 41], [40, 46], [30, 46]], STONE[2]);
+    });
+    part(c, W, H, (t) => { for (let i = 0; i < 6; i++) t.limb(29 + i * 1.3, 12 + i * 5, 35 + i * 1.1, 15 + i * 5, 2.6, 1.4, shade); }); // mane
+    part(c, W, H, (t) => { t.limb(25, 15, 11, 24, 6, 4, grey); t.ball(10.5, 25, 4.2, 3.6, grey); });
+    part(c, W, H, (t) => { t.poly([[24, 11], [25, 2], [29, 10]], STONE[4]); t.poly([[28, 12], [31, 4], [33, 12]], STONE[3]); });
+    part(c, W, H, (_t, r) => { r(19, 15, 4, 3, DARK); r(20, 15, 2, 1, 'c9a24a'); }, null);
+    part(c, W, H, (_t, r) => { r(8, 24, 2, 2, STONE[0]); r(8, 28, 6, 1, STONE[0]); }, null);
+    part(c, W, H, (t) => { for (const [a, b, d, e] of [[27, 24, 31, 29], [31, 29, 28, 34], [28, 34, 33, 39]]) t.line(a, b, d, e, 1, STONE[0]); }, null);
+    // Broken pieces on the ground: the back, and a leg with its hoof.
+    part(c, W, H, (t) => { t.ball(60, 53, 9, 7, grey); t.poly([[50, 48], [55, 46], [53, 52], [56, 57], [50, 60]], STONE[1]); t.line(60, 48, 64, 55, 1, STONE[1]); });
+    part(c, W, H, (t) => { t.limb(54, 62, 66, 61, 2.2, 2, grey); t.rect(65, 58, 4, 5, STONE[1]); });
+    for (const [x, y, rx] of [[9, 53, 6], [45, 46, 5], [63, 47, 4]]) part(c, W, H, (t) => { t.oval(x, y, rx, 2.2, LEAF[2]); t.rect(Math.round(x - rx / 2), y - 2, Math.round(rx), 1, LEAF[4]); }, LEAF_INK);
+  });
   prop('crystal', 30, 34, (c, _r, W, H) => { for (const [x, top, lean, w] of [[6, 16, -3, 6], [22, 13, 3, 6], [14, 3, 0, 8]]) part(c, W, H, (t) => { for (let y = top; y < 31; y++) { const k = Math.min(1, (y - top + 1) / 6), ww = Math.max(1, Math.round(w * k)), sx = Math.round(x + (w - ww) / 2 + (lean * (31 - y)) / 18); t.rect(sx, y, ww, 1, '6a52d8'); t.rect(sx, y, Math.ceil(ww * 0.45), 1, 'a08eff'); t.dot(sx, y, 'eae4ff'); if (ww > 3) t.dot(sx + ww - 1, y, '3c2c8c'); } }, '1c1440'); part(c, W, H, (t) => { t.oval(9, 31, 5, 2, STONE[2]); t.oval(20, 31, 6, 2, STONE[1]); }); });
   prop('campfire', 30, 30, (c, _r, W, H) => { for (const [x, y] of [[5, 22], [24, 22], [9, 26], [20, 26], [14.5, 27]]) part(c, W, H, (t) => t.ball(x, y, 3.4, 2.4, [STONE[1], STONE[3], STONE[5]])); part(c, W, H, (t) => t.limb(7, 23, 20, 19, 2, 2, [WOOD[1], WOOD[3], WOOD[5]])); part(c, W, H, (t) => t.limb(22, 23, 9, 19, 2, 2, [WOOD[1], WOOD[3], WOOD[5]])); });
   prop('sign', 30, 32, (c, _r, W, H) => { post(c, W, H, 13, 10, 5, 21); part(c, W, H, (_t, r) => { r(2, 4, 26, 13, WOOD[3]); r(2, 4, 26, 1, WOOD[5]); r(2, 16, 26, 1, WOOD[1]); r(2, 10, 26, 1, WOOD[2]); r(4, 7, 14, 1, CREAM[2]); r(4, 13, 18, 1, CREAM[2]); r(21, 6, 4, 3, CREAM[2]); r(25, 7, 1, 1, CREAM[2]); for (const x of [3, 26]) r(x, 5, 1, 1, WOOD[0]); }); part(c, W, H, (t) => t.oval(9, 30, 5, 1.6, LEAF[3]), LEAF_INK); });

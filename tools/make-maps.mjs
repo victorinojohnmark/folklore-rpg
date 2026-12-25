@@ -172,18 +172,20 @@ class MapBuilder {
   m.save('hidden-city');
 }
 
-// ---- Dungeon: five rooms, each about one screen ----
-function room(openings) {
-  const m = new MapBuilder(30, 17, 'caveFloor');
-  for (let i = 0; i < 30 * 17; i++) if ((i * 7919) % 17 === 0) m.ground[i] = T.rubble; else if ((i * 31) % 9 === 0) m.ground[i] = T.cave2;
-  m.fill('solid', 0, 0, 30, 1, 'caveTop'); m.fill('solid', 0, 1, 30, 1, 'caveWall');
-  m.fill('solid', 0, 16, 30, 1, 'caveTop');
-  m.fill('solid', 0, 0, 1, 17, 'caveTop'); m.fill('solid', 29, 0, 1, 17, 'caveTop');
+// ---- Dungeon rooms. Most are about one screen. Their places are in src/data/dungeon.ts ----
+/** `closed` are the ways out of the endless hall: they look like exits, but the game decides where they lead. */
+function room(openings, { w = 30, h = 17, closed = [] } = {}) {
+  const m = new MapBuilder(w, h, 'caveFloor');
+  const [cx, cy] = [Math.floor(w / 2) - 1, Math.floor(h / 2)]; // the middle of each side
+  for (let i = 0; i < w * h; i++) if ((i * 7919) % 17 === 0) m.ground[i] = T.rubble; else if ((i * 31) % 9 === 0) m.ground[i] = T.cave2;
+  m.fill('solid', 0, 0, w, 1, 'caveTop'); m.fill('solid', 0, 1, w, 1, 'caveWall');
+  m.fill('solid', 0, h - 1, w, 1, 'caveTop');
+  m.fill('solid', 0, 0, 1, h, 'caveTop'); m.fill('solid', w - 1, 0, 1, h, 'caveTop');
   const sides = {
-    north: { hole: [14, 0, 2, 2], exit: [14, 0, 2, 1], point: [15, 3.2] },
-    south: { hole: [14, 16, 2, 1], exit: [14, 16.4, 2, 0.6], point: [15, 14.8] },
-    west: { hole: [0, 8, 1, 2], exit: [0, 8, 0.7, 2], point: [2.2, 9] },
-    east: { hole: [29, 8, 1, 2], exit: [29.3, 8, 0.7, 2], point: [27, 9] },
+    north: { hole: [cx, 0, 2, 2], exit: [cx, 0, 2, 1], point: [cx + 1, 3.2] },
+    south: { hole: [cx, h - 1, 2, 1], exit: [cx, h - 0.6, 2, 0.6], point: [cx + 1, h - 2.2] },
+    west: { hole: [0, cy, 1, 2], exit: [0, cy, 0.7, 2], point: [2.2, cy + 1] },
+    east: { hole: [w - 1, cy, 1, 2], exit: [w - 0.7, cy, 0.7, 2], point: [w - 3, cy + 1] },
   };
   for (const [side, [to, at]] of Object.entries(openings)) {
     const { hole, exit, point } = sides[side];
@@ -192,10 +194,18 @@ function room(openings) {
     m.add('exit', side, exit[0], exit[1], { w: exit[2], h: exit[3], to, at });
     m.add('point', `from-${to}`, ...point);
   }
+  for (const side of closed) {
+    const { hole, exit, point } = sides[side];
+    m.fill('solid', ...hole, null);
+    m.fill('ground', ...hole, 'path');
+    m.add('lost', side, exit[0], exit[1], { w: exit[2], h: exit[3] });
+    m.add('point', `at-${side}`, ...point);
+  }
   return m;
 }
 {
-  const m = room({ south: ['forest', 'from-cave'], north: ['cave-hall', 'from-cave-entrance'] });
+  const m = room({ south: ['forest', 'from-cave'], north: ['cave-hall', 'from-cave-entrance'], east: ['cave-shrine', 'from-cave-entrance'] });
+  m.add('gate', 'stairs-gate', 28, 8, { w: 1, h: 2 });
   m.put(10, 1, 'mural'); m.put(19, 1, 'mural');
   m.put(6, 8, 'campfire');
   for (const [x, y] of [[3, 3], [25, 4], [26, 13], [4, 13]]) m.put(x, y, 'crystal');
@@ -209,7 +219,7 @@ function room(openings) {
 {
   const m = room({
     south: ['cave-entrance', 'from-cave-hall'], west: ['cave-puzzle', 'from-cave-hall'],
-    east: ['cave-treasure', 'from-cave-hall'], north: ['cave-boss', 'from-cave-hall'],
+    east: ['cave-treasure', 'from-cave-hall'], north: ['cave-cross', 'from-cave-hall'],
   });
   for (const [x, y] of [[8, 5], [21, 5], [8, 12], [21, 12]]) m.put(x, y, 'rock');
   for (const [x, y] of [[2, 3], [27, 14]]) m.put(x, y, 'crystal');
@@ -219,12 +229,13 @@ function room(openings) {
   m.save('cave-hall');
 }
 {
-  const m = room({ east: ['cave-hall', 'from-cave-puzzle'] });
+  const m = room({ east: ['cave-hall', 'from-cave-puzzle'], north: ['cave-stones', 'from-cave-puzzle'] });
+  m.add('gate', 'lever-gate', 14, 1, { w: 2, h: 1 });
   for (const [x, y] of [[3, 3], [3, 13], [15, 13]]) m.put(x, y, 'crystal');
   for (const [x, y] of [[11, 8], [18, 5], [18, 12]]) m.put(x, y, 'rock');
-  m.put(7, 1, 'mural'); m.put(14, 1, 'mural'); m.put(21, 1, 'mural');
+  m.put(7, 1, 'mural'); m.put(11, 1, 'mural'); m.put(21, 1, 'mural');
   m.add('torch', 'mountain', 7.5, 4.5);
-  m.add('torch', 'bamboo', 14.5, 4.5);
+  m.add('torch', 'bamboo', 11.5, 4.5);
   m.add('torch', 'moon', 21.5, 4.5);
   m.add('gather', 'iron', 6.5, 12.5); m.add('gather', 'iron', 21.5, 13.5);
   m.save('cave-puzzle');
@@ -239,9 +250,73 @@ function room(openings) {
   m.save('cave-treasure');
 }
 {
-  const m = room({ south: ['cave-hall', 'from-cave-boss'], north: ['forest', 'from-cave'] });
+  const m = room({ south: ['cave-shrine', 'from-cave-boss'], north: ['forest', 'from-cave'] });
   for (const [x, y] of [[4, 4], [25, 4], [4, 12], [25, 12]]) m.put(x, y, 'crystal');
   m.add('fight', 'tikbalang', 1, 8, { w: 28, h: 1.5 });
   m.add('gate', 'forest-gate', 14, 1, { w: 2, h: 1 });
   m.save('cave-boss');
+}
+// ---- The deeper half ----
+{
+  const m = room({
+    south: ['cave-hall', 'from-cave-cross'], west: ['cave-stones', 'from-cave-cross'],
+    east: ['cave-nest', 'from-cave-cross'], north: ['cave-lost', 'from-cave-cross'],
+  }, { w: 36, h: 24 });
+  for (const [x, y] of [[10, 7], [11, 7], [10, 8], [25, 7], [24, 7], [25, 8], [10, 16], [11, 17], [10, 17], [25, 16], [24, 17], [25, 17]]) m.put(x, y, 'rock');
+  for (const [x, y] of [[3, 3], [32, 3], [3, 20], [32, 20], [17, 11]]) m.put(x, y, 'crystal');
+  m.put(12, 1, 'mural'); m.add('look', 'mural-lost', 12.5, 1.6);
+  m.add('fight', 'cross-fight', 12, 13, { w: 12, h: 5 });
+  m.add('gate', 'cross-lock', 17, 1, { w: 2, h: 1 });
+  m.add('gather', 'iron', 4.5, 5.5); m.add('gather', 'iron', 31.5, 18.5);
+  m.save('cave-cross');
+}
+{
+  const m = room({ east: ['cave-cross', 'from-cave-stones'], south: ['cave-puzzle', 'from-cave-stones'], north: ['cave-secret', 'from-cave-stones'] });
+  // A corner closed by bars, with the chest inside.
+  m.fill('solid', 1, 11, 6, 1, 'caveTop'); m.fill('solid', 6, 12, 1, 1, 'caveTop'); m.fill('solid', 6, 15, 1, 1, 'caveTop');
+  m.add('gate', 'plate-gate', 6, 13, { w: 1, h: 2 });
+  m.add('chest', 'stones-chest', 2.5, 13.5);
+  for (const [x, y] of [[9, 6], [14, 8], [21, 8], [16, 12]]) m.put(x, y, 'rock');
+  for (const [x, y] of [[2, 9], [26, 4], [27, 14]]) m.put(x, y, 'crystal');
+  for (const [x, y] of [[6, 5], [12, 11], [18, 8]]) m.add('plate', 'plate', x + 0.5, y + 0.5);
+  for (const [x, y] of [[9, 8], [15, 5], [20, 11]]) m.add('stone', 'stone', x + 0.5, y + 0.5);
+  m.put(19, 1, 'mural'); m.add('look', 'mural-stones', 19.5, 1.6);
+  m.add('gate', 'cracked-wall', 14, 0, { w: 2, h: 2 });
+  m.add('gate', 'lever-gate', 14, 15, { w: 2, h: 1 }); m.add('lever', 'lever-stones', 18.5, 14.5);
+  m.save('cave-stones');
+}
+{
+  const m = room({ west: ['cave-cross', 'from-cave-nest'] });
+  for (const [x, y] of [[9, 3], [9, 13], [18, 3], [18, 13], [25, 4], [25, 12], [20, 12]]) m.put(x, y, 'rock');
+  for (const [x, y] of [[27, 3], [27, 14]]) m.put(x, y, 'crystal');
+  m.add('fight', 'nest-fight', 13, 2, { w: 1, h: 14 });
+  m.add('chest', 'nest-chest', 25.5, 8.5);
+  m.add('gather', 'iron', 22.5, 14.5);
+  m.save('cave-nest');
+}
+{
+  const m = room({ south: ['cave-stones', 'from-cave-secret'] });
+  for (const [x, y] of [[3, 3], [26, 3], [3, 13], [26, 13], [11, 5], [18, 5], [9, 9], [20, 9]]) m.put(x, y, 'crystal');
+  m.put(10, 1, 'mural'); m.add('look', 'old-bones', 10.5, 1.6);
+  m.add('chest', 'heart-chest', 14.5, 6.5);
+  for (const [x, y] of [[6.5, 6.5], [23.5, 6.5], [23.5, 11.5]]) m.add('gather', 'iron', x, y);
+  m.save('cave-secret');
+}
+{
+  const m = room({ south: ['cave-cross', 'from-cave-lost'] }, { closed: ['north', 'west', 'east'] });
+  for (const [x, y] of [[4, 3], [25, 3], [4, 13], [25, 13]]) m.put(x, y, 'rock');
+  // One flame is lit for each right turn. The game places them in this order.
+  for (const [i, x] of [8.5, 12.5, 17.5, 21.5].entries()) m.add('step', `step-${i}`, x, 6.5);
+  m.add('point', 'from-cave-shrine', 15, 3.2);
+  m.save('cave-lost');
+}
+{
+  const m = room({ south: ['cave-lost', 'from-cave-shrine'], north: ['cave-boss', 'from-cave-shrine'], east: ['cave-entrance', 'from-cave-shrine'] });
+  m.prop('horse-shrine', 8, 9, [6, 7, 4, 2]); m.add('look', 'broken-shrine', 8, 8.2);
+  for (const [x, y] of [[4, 5], [3, 11], [11, 5], [11, 11], [20, 4], [21, 13]]) m.put(x, y, 'rock');
+  for (const [x, y] of [[2, 3], [27, 3], [2, 14], [27, 14]]) m.put(x, y, 'crystal');
+  m.add('gate', 'shrine-lock', 14, 1, { w: 2, h: 1 });
+  m.add('gate', 'stairs-gate', 28, 8, { w: 1, h: 2 }); m.add('lever', 'lever-shrine', 23.5, 8.5);
+  m.add('gather', 'iron', 23.5, 12.5);
+  m.save('cave-shrine');
 }

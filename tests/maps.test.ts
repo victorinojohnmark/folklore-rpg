@@ -4,10 +4,10 @@ import { makeWorld, type TiledMap } from '../src/systems/worldgen';
 import { AREAS } from '../src/data/areas';
 import { BATTLES } from '../src/data/battles';
 import { ITEMS } from '../src/data/items';
-import { CHESTS, EVENTS, GATES, OUTCOMES, PLACES, TORCHES, VILLAGERS } from '../src/data/text';
+import { CHESTS, EVENTS, GATES, LEVERS, OUTCOMES, PLACES, TORCHES, VILLAGERS } from '../src/data/text';
 
 interface Thing { type: string; name: string; x: number; y: number; width: number; height: number; properties: { name: string; value: unknown }[] }
-const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, gate: GATES, torch: TORCHES, event: EVENTS, fight: BATTLES, gather: ITEMS };
+const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, gate: GATES, torch: TORCHES, lever: LEVERS, event: EVENTS, fight: BATTLES, gather: ITEMS };
 
 const file = (area: string) => JSON.parse(readFileSync(`public/assets/maps/${area}.tmj`, 'utf8'));
 const read = (area: string, seed = 1) => {

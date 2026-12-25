@@ -1,3 +1,4 @@
+import type { Side } from '../systems/LostPath';
 import type { AreaId } from './areas';
 import type { ItemId } from './items';
 
@@ -246,16 +247,48 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
       { when: 'nuno-blessing', pages: ['"Tabi-tabi po." The mound hums softly. You are fully healed.'] },
     ],
   },
+  'mural-lost': { name: 'Mural', talks: [{ pages: ['A traveler walks in circles in a dark hall. Under it, old words:', '"Follow the setting sun. Then turn to where it rises, and again. Last, walk into the cold north."'] }] },
+  'mural-stones': { name: 'Mural', talks: [{ pages: ['Three people push three stones onto three plates.', 'Someone wrote below: "Stuck? Leave the room and come back. The stones return to their places."'] }] },
+  'broken-shrine': {
+    name: 'Broken shrine',
+    talks: [
+      { pages: ['A stone horse, broken in two. Axes and torn sacks lie around it. This was done by people, not by time.', 'You put the pieces together as well as you can, and say "tabi-tabi po."'] },
+      { when: 'won-tikbalang', pages: ['Someone put fresh flowers here. There are hoof marks around the stone.'] },
+    ],
+  },
+  'old-bones': { name: 'Old carving', talks: [{ pages: ['"I was lost here for nine days. Then I stopped running, and I listened."'] }] },
   'mural-story': { name: 'Mural', talks: [{ pages: ['A tall figure with a horse head leads travelers home by moonlight. It looks kind, not cruel.'] }] },
   'mural-order': { name: 'Mural', talks: [{ pages: ['Three pictures in a row: BAMBOO, then the MOON, then a MOUNTAIN.', 'Below, old words: "Wake the flames in this order, and the stone will open."'] }] },
 };
 
-export const CHESTS: Record<string, { pages: string[]; gives: string }> = {
+export const CHESTS: Record<string, { pages: string[]; gives: string; smallKey?: boolean; heart?: boolean }> = {
   'moon-chest': { gives: 'moon-key', pages: ['You found the MOON KEY! It is cold, and glows a little.'] },
+  'stones-chest': { gives: 'stones-key', smallKey: true, pages: ['You found a SMALL KEY! It can open any one door with a lock.'] },
+  'nest-chest': { gives: 'nest-key', smallKey: true, pages: ['You found a SMALL KEY! It was hidden under old feathers.'] },
+  'heart-chest': { gives: 'cave-heart', heart: true, pages: ['A warm red stone. It beats once, and melts into your hand.', 'You gained one more heart!'] },
 };
 
 /** `needs` is the flag that opens the gate. With `key`, having that flag lets you open it by hand. */
-export const GATES: Record<string, { needs: string; key?: string; locked: string; opened: string; roots?: boolean }> = {
+interface GateText {
+  /** The gate is open when this flag is set. */
+  needs: string;
+  /** Flag of the special key that opens it. */
+  key?: string;
+  /** Uses up one small key. */
+  smallKey?: boolean;
+  /** Looks like a wall, and breaks when the player strikes it. */
+  crack?: boolean;
+  roots?: boolean;
+  locked: string;
+  opened: string;
+}
+export const GATES: Record<string, GateText> = {
+  'cross-lock': { needs: 'cross-lock-open', smallKey: true, locked: 'A door with a small lock. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The door is open!' },
+  'shrine-lock': { needs: 'shrine-lock-open', smallKey: true, locked: 'A door with a small lock. Heavy hooves walk behind it. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The ground shakes under heavy hooves...' },
+  'plate-gate': { needs: 'stones-set', locked: 'No keyhole. There are three plates on the floor of this room...', opened: '' },
+  'lever-gate': { needs: 'lever-stones', locked: 'It only opens from the other side.', opened: '' },
+  'stairs-gate': { needs: 'lever-shrine', locked: 'Old stairs go up behind these bars. They only open from the other side.', opened: '' },
+  'cracked-wall': { needs: 'wall-broken', crack: true, locked: '', opened: 'The old wall falls down. There is a room behind it!' },
   'stone-gate': { needs: 'torches-lit', locked: 'Heavy stone bars. There is no keyhole. Something else must open them.', opened: '' },
   'moon-gate': { needs: 'moon-gate-open', key: 'moon-key', locked: 'A locked gate with a moon-shaped keyhole.', opened: 'The Moon Key turns. The gate slides open.' },
   'root-gate': { needs: 'won-tikbalang', locked: 'Living roots block the path. They tighten when you touch them. Something in this forest does not trust you yet.', opened: '', roots: true },
@@ -268,6 +301,21 @@ export const TORCHES: Record<string, { mark: string; order: number }> = {
   moon: { mark: 'MOON', order: 1 },
   mountain: { mark: 'MOUNTAIN', order: 2 },
 };
+/** Each lever sets one flag, which opens a gate. */
+export const LEVERS: Record<string, { sets: string; page: string }> = {
+  'lever-stones': { sets: 'lever-stones', page: 'Bars slide open. This way leads back to the Room of Three Flames.' },
+  'lever-shrine': { sets: 'lever-shrine', page: 'Far below, bars slide open. These stairs lead straight to the start of the cave!' },
+};
+export const STONES_SOLVED = 'The three plates sink into the floor. The bars slide open!';
+/** The right way through the endless hall. The mural in the crossing tells it as a riddle. */
+export const LOST_ORDER: Side[] = ['west', 'east', 'east', 'north'];
+export const LOST_TEXT = {
+  wrong: 'You walk through the dark... and come back to the same hall. All the flames are out.',
+  shirt: ['The Tikbalang laughs somewhere. You remember what Totoy said about being lost.', 'You wear your shirt inside out. The laughing stops! Now a small light shows you the way.'],
+  out: 'The echo stops. For the first time, you smell fresh air. This is the real way!',
+};
+/** Mistakes before the player remembers the shirt trick, so nobody stays lost forever. */
+export const LOST_LIMIT = 3;
 export const TORCH_TEXT = {
   wrong: 'A cold wind blows. All the flames go out.',
   solved: 'The flames burn bright. Somewhere close, stone bars slide open!',
@@ -323,7 +371,10 @@ export const GOALS: { when?: string; text: string; at?: string }[] = [
   { when: 'found-cave', text: 'Explore the cave', at: 'cave' },
   { when: 'torches-lit', text: 'Pass the open stone gate', at: 'cave' },
   { when: 'moon-key', text: 'Use the Moon Key', at: 'cave' },
-  { when: 'moon-gate-open', text: 'Face the Tikbalang', at: 'cave' },
+  { when: 'moon-gate-open', text: 'Find a way deeper', at: 'cave' },
+  { when: 'cross-lock-open', text: 'Escape the endless hall', at: 'cave' },
+  { when: 'path-found', text: 'Use the last small key', at: 'cave' },
+  { when: 'shrine-lock-open', text: 'Face the Tikbalang', at: 'cave' },
   { when: 'won-tikbalang', text: 'Return to Aling Rosa', at: 'village' },
   { when: 'quest-done', text: 'Go to the swamp', at: 'swamp' },
   { when: 'lady-met', text: 'Find the three lights', at: 'swamp' },

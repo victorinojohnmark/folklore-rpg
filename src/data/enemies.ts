@@ -28,6 +28,8 @@ export interface EnemyConfig extends AttackConfig {
   shots?: { count: number; speed: number; spread: number };
   /** Her lower half stands in the arena. Hitting it makes her panic. */
   legs?: boolean;
+  /** A color over the picture, for a special one of its kind. */
+  tint?: number;
   /** Bosses only: changes at half health. */
   enraged?: Partial<AttackConfig> & { rocks: number };
 }
@@ -37,6 +39,11 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     name: 'Aswang', sprite: 'aswang', hp: 3, damage: 1, coins: 4, radius: 12,
     approach: 'circle', speed: 65, approachMs: 1300,
     windupMs: 600, dashSpeed: 230, dashMs: 650, dashes: 1, tiredMs: 1000,
+  },
+  'old-aswang': {
+    name: 'Old Aswang', sprite: 'aswang', tint: 0xff9c8c, hp: 10, damage: 2, coins: 20, radius: 12,
+    approach: 'circle', speed: 80, approachMs: 1000,
+    windupMs: 520, dashSpeed: 250, dashMs: 600, dashes: 3, tiredMs: 1500,
   },
   tiyanak: {
     name: 'Tiyanak', sprite: 'tiyanak', hp: 4, damage: 2, coins: 6, radius: 12,

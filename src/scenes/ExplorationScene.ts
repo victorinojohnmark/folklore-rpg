@@ -1,10 +1,13 @@
 import * as Phaser from 'phaser';
 import { AREAS, type AreaId } from '../data/areas';
 import { BATTLES, LIGHTS } from '../data/battles';
+import { dungeonOf, keysHeld, roomFlag } from '../data/dungeon';
+import { ENEMIES } from '../data/enemies';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, GOALS, LANDMARKS, LIGHT_FOUND, OUTCOMES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, GOALS, LANDMARKS, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
+import { TILE as T } from '../data/tiles';
 import { PRICES, sellPrice } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import { Npc } from '../entities/Npc';
@@ -18,9 +21,11 @@ import { equip, hitsLeft, useWorkbench } from '../systems/gear';
 import { directionTo, look, newWorld } from '../systems/exploration';
 import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
+import { LostPath, type Side } from '../systems/LostPath';
 import type { Direction } from '../systems/movement';
 import { session } from '../systems/SaveManager';
 import { addScenery, type Scenery } from '../systems/scenery';
+import { StonePuzzle, type Tile } from '../systems/StonePuzzle';
 import { TorchPuzzle } from '../systems/TorchPuzzle';
 import { makeWorld, type TiledMap } from '../systems/worldgen';
 import { addText } from '../ui/text';
@@ -45,6 +50,9 @@ interface Gate {
 type MapObject = Phaser.Types.Tilemaps.TiledObject;
 
 const SAVE_EVERY_MS = 3000;
+/** How long the player leans on a stone before it moves, and how long it slides. */
+const PUSH_MS = 180;
+const SLIDE_MS = 220;
 /** Shown on the map of the village, in pixels. */
 const VILLAGE_PLACES = ([['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
   .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
@@ -82,6 +90,10 @@ export class ExplorationScene extends Phaser.Scene {
   /** The seed of the forest that is in memory now. */
   private builtSeed: number | null = null;
   private lastLook = '';
+  private stonePuzzle: StonePuzzle | null = null;
+  private stones: { body: Phaser.GameObjects.Zone; image: Phaser.GameObjects.Image }[] = [];
+  private pushed = 0;
+  private lostPath = new LostPath(LOST_ORDER);
 
   constructor() {
     super('Exploration');
@@ -110,6 +122,9 @@ export class ExplorationScene extends Phaser.Scene {
     this.zone = area;
     this.setFog = null;
     this.lastLook = '';
+    this.stonePuzzle = null;
+    this.stones = [];
+    if (area !== 'cave-lost') this.lostPath = new LostPath(LOST_ORDER);
     if (area === 'forest') this.prepareWorld(at === 'from-village');
 
     const map = this.make.tilemap({ key: area });
@@ -153,6 +168,9 @@ export class ExplorationScene extends Phaser.Scene {
       this.physics.add.collider(this.player, l);
     }
     for (const object of objects) this.addObject(object);
+    this.addStones(objects, solid);
+    if (AREAS[area].dungeon) state.set(roomFlag(area));
+    this.ui.setDungeon(dungeonOf(area) ?? null, area);
     const hasMap = area === 'village' || area === 'forest';
     this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: area === 'forest' ? state.data.world : null } : null);
     if (this.regions.length) this.setFog = addFog(this, 0);
@@ -172,7 +190,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (fainted) {
       this.ui.say('Home', ['You wake up at home. Someone carried you back.', 'You feel rested, and you still have everything you found.']);
     } else {
-      this.ui.showAreaName(AREAS[area].title);
+      if (!at?.startsWith('at-')) this.ui.showAreaName(AREAS[area].title);
       this.warnAboutWeapon(at);
     }
     for (const { x, y } of AREAS[area].dogs ?? []) this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog');
@@ -214,7 +232,9 @@ export class ExplorationScene extends Phaser.Scene {
     if (this.controls.mapPressed()) return this.openMap();
 
     if (this.passTime(Math.min(delta, 100))) return;
-    this.player.move(this.controls.direction());
+    const direction = this.controls.direction();
+    this.player.move(direction);
+    if (this.pushStone(direction, delta)) return;
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
     this.prompt.setVisible(!!target).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 22);
@@ -294,6 +314,12 @@ export class ExplorationScene extends Phaser.Scene {
       this.addGate(name, area);
     } else if (type === 'torch') {
       this.addTorch(name, x, y);
+    } else if (type === 'lever') {
+      this.addLever(name, x, y);
+    } else if (type === 'lost') {
+      this.triggers.push({ area, run: () => this.takeLostWay(name as Side) });
+    } else if (type === 'step') {
+      this.addStepFlame(Number(name.split('-')[1]), x, y);
     } else if (type === 'chest') {
       this.addChest(name, x, y);
     } else if (type === 'place') {
@@ -415,6 +441,7 @@ export class ExplorationScene extends Phaser.Scene {
   private openMap() {
     const { state } = session;
     const { world, area } = state.data;
+    if (dungeonOf(area)) return this.ui.openDungeonMap(AREAS['cave-entrance'].title);
     if (area === 'village') return this.ui.openMap({ player: this.player.feet, places: VILLAGE_PLACES });
     if (area !== 'forest' || !world) return this.ui.say('Map', ['You have no map of this place.']);
     const goal = state.pick(GOALS).at;
@@ -680,9 +707,109 @@ export class ExplorationScene extends Phaser.Scene {
         audio.sfx.find();
         session.state.set(flag);
         session.state.set(CHESTS[name].gives);
+        if (CHESTS[name].heart) session.state.addHeart();
+        this.saveNow();
         this.ui.say('Chest', CHESTS[name].pages);
       },
     });
+  }
+
+  private addLever(name: string, x: number, y: number) {
+    const { sets, page } = LEVERS[name];
+    const lever = this.addSolid(x, y, session.state.has(sets) ? 4 : 3);
+    this.usables.push({
+      x, y,
+      use: () => {
+        if (session.state.has(sets)) return this.ui.say('Lever', ['It will not move back.']);
+        session.state.set(sets);
+        lever.setFrame(4);
+        this.openGates();
+        this.saveNow();
+        this.ui.say('Lever', [page]);
+      },
+    });
+  }
+
+  // ---- Stones to push. They return to their places when the player leaves the room. ----
+
+  private addStones(objects: MapObject[], solid: Phaser.Tilemaps.TilemapLayer) {
+    const tiles = (type: string): Tile[] => objects.filter((o) => o.type === type).map((o) => ({ x: Math.floor(o.x! / 16), y: Math.floor(o.y! / 16) }));
+    const plates = tiles('plate');
+    if (!plates.length) return;
+    const solved = session.state.has('stones-set');
+    this.stonePuzzle = new StonePuzzle(solved ? [...plates] : tiles('stone'), plates, ({ x, y }) => !solid.getTileAt(x, y));
+    for (const { x, y } of plates) this.add.image(x * 16 + 8, y * 16 + 8, 'furniture', 5).setDepth(2);
+    this.stones = this.stonePuzzle.stones.map(({ x, y }) => {
+      const body = this.add.zone(x * 16 + 8, y * 16 + 8, 16, 16);
+      this.physics.add.existing(body, true);
+      this.physics.add.collider(this.player, body);
+      return { body, image: this.add.image(body.x, body.y - 3, 'furniture', 6).setDepth(10 + (body.y + 6) * 0.001) };
+    });
+  }
+
+  /** Call every frame. Leaning on a stone for a moment moves it one tile. Returns true if that solved the puzzle. */
+  private pushStone({ x: dx, y: dy }: Direction, ms: number): boolean {
+    const puzzle = this.stonePuzzle, { feet } = this.player;
+    const index = !puzzle || puzzle.solved || (dx !== 0) === (dy !== 0) ? -1
+      : puzzle.at({ x: Math.floor((feet.x + dx * 14) / 16), y: Math.floor((feet.y + dy * 13) / 16) });
+    if (!puzzle || index < 0) {
+      this.pushed = 0;
+      return false;
+    }
+    this.pushed += ms;
+    if (this.pushed < PUSH_MS) return false;
+    this.pushed = 0;
+    if (!puzzle.push(index, dx, dy)) return false;
+    this.pushed = PUSH_MS - SLIDE_MS; // the next push waits until this one ends
+    const { body, image } = this.stones[index], tile = puzzle.stones[index];
+    body.setPosition(tile.x * 16 + 8, tile.y * 16 + 8);
+    (body.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
+    this.tweens.add({
+      targets: image, x: body.x, y: body.y - 3, duration: SLIDE_MS,
+      onUpdate: () => image.setPosition(Math.round(image.x), Math.round(image.y)).setDepth(10 + (image.y + 9) * 0.001),
+    });
+    if (puzzle.plates.some((p) => puzzle.at(p) === index)) audio.sfx.crash();
+    else audio.sfx.block();
+    if (!puzzle.solved) return false;
+    session.state.set('stones-set');
+    this.openGates();
+    this.saveNow();
+    this.player.move({ x: 0, y: 0 });
+    this.ui.say('Stones', [STONES_SOLVED]);
+    return true;
+  }
+
+  // ---- The endless hall: the Tikbalang's trick ----
+
+  private addStepFlame(step: number, x: number, y: number) {
+    this.addSolid(x, y, 2);
+    if (session.state.has('path-found') || step < this.lostPath.steps) addFire(this, x, y - 14, 11);
+    // After too many mistakes, a light shows the right way.
+    if (step !== 0 || this.lostPath.mistakes < LOST_LIMIT || session.state.has('path-found')) return;
+    const [lightX, lightY] = { north: [240, 40], south: [240, 250], west: [24, 144], east: [456, 144] }[this.lostPath.next];
+    addFire(this, lightX, lightY, 11, 1.4);
+  }
+
+  private takeLostWay(side: Side) {
+    if (session.state.has('path-found')) {
+      if (side === 'north') return this.goTo('cave-shrine', 'from-cave-lost');
+      return this.goTo('cave-lost', `at-${side === 'west' ? 'east' : 'west'}`);
+    }
+    const result = this.lostPath.take(side);
+    const { mistakes } = this.lostPath;
+    const back = { north: 'from-cave-cross', south: 'at-north', west: 'at-east', east: 'at-west' }[side];
+    this.player.move({ x: 0, y: 0 });
+    if (result === 'right') {
+      audio.sfx.flame();
+      return this.goTo('cave-lost', back);
+    }
+    if (result === 'out') {
+      session.state.set('path-found');
+      audio.sfx.find();
+      return this.ui.say('Echo', [LOST_TEXT.out], { onDone: () => this.goTo('cave-shrine', 'from-cave-lost') });
+    }
+    audio.sfx.wrong();
+    this.ui.say('Echo', mistakes === LOST_LIMIT ? [LOST_TEXT.wrong, ...LOST_TEXT.shirt] : [LOST_TEXT.wrong], { onDone: () => this.goTo('cave-lost', back) });
   }
 
   private addTorch(name: string, x: number, y: number) {
@@ -715,24 +842,42 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private addGate(name: string, area: Phaser.Geom.Rectangle) {
-    const { needs, key, locked, opened } = GATES[name];
+    const { needs, key, smallKey, crack, locked, opened } = GATES[name];
     if (session.state.has(needs)) return;
     const bars = this.physics.add.staticGroup();
-    for (let x = area.left; x < area.right; x += 16) {
+    if (crack) this.addCrackedWall(bars, area);
+    else for (let x = area.left; x < area.right; x += 16) {
       for (let y = area.top; y < area.bottom; y += 16) bars.create(x + 8, y + 8, 'things', GATES[name].roots ? 11 : 5).setDepth(GATES[name].roots ? 10 + y * 0.001 + 0.016 : 5).setScale(GATES[name].roots ? 1.5 : 1);
     }
+    if (smallKey) bars.create(area.centerX, area.centerY + 2, 'furniture', 9).setDepth(5.1);
     const collider = this.physics.add.collider(this.player, bars);
     const usable: Usable = {
-      x: area.centerX, y: area.centerY,
+      x: area.centerX, y: crack ? area.bottom - 4 : area.centerY,
       use: () => {
-        if (!key || !session.state.has(key)) return this.ui.say('Gate', [locked]);
+        const dungeon = dungeonOf(session.state.data.area);
+        const canOpen = crack || (key && session.state.has(key)) || (smallKey && dungeon && keysHeld(dungeon, (f) => session.state.has(f)) > 0);
+        if (!canOpen) return this.ui.say('Gate', [locked]);
         session.state.set(needs);
+        if (crack) {
+          audio.sfx.crash();
+          this.cameras.main.shake(250, 0.006);
+        }
         this.openGates();
+        this.saveNow();
         this.ui.say('Gate', [opened]);
       },
     };
     this.usables.push(usable);
     this.gates.push({ name, bars, collider, usable });
+  }
+
+  /** Looks like the rock around it, except for thin cracks. */
+  private addCrackedWall(bars: Phaser.Physics.Arcade.StaticGroup, area: Phaser.Geom.Rectangle) {
+    for (let x = area.left; x < area.right; x += 16) {
+      bars.create(x + 8, area.top + 8, 'tile', T.caveTop - 1).setDepth(5);
+      bars.create(x + 8, area.top + 24, 'cliff', 6 + ((x / 16) % 6)).setDepth(5);
+    }
+    bars.create(area.centerX, area.top + 22, 'furniture', 7).setDepth(5.1);
   }
 
   /** Opens every gate in this room whose flag is now set. */
@@ -751,7 +896,13 @@ export class ExplorationScene extends Phaser.Scene {
   private addFight(id: string, area: Phaser.Geom.Rectangle) {
     if (session.state.has(`won-${id}`)) return;
     const { waiting, needs } = BATTLES[id];
-    if (waiting) this.add.sprite(area.centerX, area.top - 45, waiting, 0).setDepth(5).setName(`waiting-${id}`);
+    if (waiting) {
+      // Behind the line that starts the fight: above a wide one, to the right of a tall one.
+      const [wx, wy] = area.height > area.width ? [area.centerX + 90, area.centerY] : [area.centerX, area.top - 45];
+      const creature = this.add.sprite(wx, wy, waiting, 0).setDepth(5).setName(`waiting-${id}`);
+      const tint = ENEMIES[BATTLES[id].enemies[0]].tint;
+      if (tint) creature.setTint(tint);
+    }
     const trigger = { area, run: () => { if (!needs || session.state.has(needs)) this.startBattle(id); } };
     this.triggers.push(trigger);
     this.fights.set(id, trigger);

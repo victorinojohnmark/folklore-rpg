@@ -1,6 +1,7 @@
 export type AreaId =
   | 'village' | 'forest' | 'swamp' | 'hidden-city'
-  | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss';
+  | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss'
+  | 'cave-cross' | 'cave-stones' | 'cave-nest' | 'cave-secret' | 'cave-lost' | 'cave-shrine';
 
 export interface EncounterConfig {
   /** Steps that are always safe after a fight. One step = one 16px tile. */
@@ -52,5 +53,11 @@ export const AREAS: Record<AreaId, AreaConfig> = {
   'cave-hall': { title: 'Echoing Hall', mood: 'cave', music: 'cave', dungeon: true },
   'cave-puzzle': { title: 'Room of Three Flames', mood: 'cave', music: 'cave', dungeon: true },
   'cave-treasure': { title: 'Crystal Chamber', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-cross': { title: 'Crossing of Echoes', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-stones': { title: 'Room of Three Stones', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-nest': { title: "Old Aswang's Nest", mood: 'cave', music: 'cave', dungeon: true },
+  'cave-secret': { title: 'Forgotten Room', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-lost': { title: 'The Endless Hall', mood: 'cave', music: 'cave', dungeon: true },
+  'cave-shrine': { title: 'Broken Shrine', mood: 'cave', music: 'cave', dungeon: true },
   'cave-boss': { title: "Tikbalang's Den", mood: 'cave', music: 'cave', dungeon: true },
 };
