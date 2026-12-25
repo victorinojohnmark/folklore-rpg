@@ -59,7 +59,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Every person and NPC has the main character's build: a big head on a short body, about 2 heads tall. This includes the White Lady and the Engkantada. Only monsters may be tall or big. Taller bodies (3 and 3.5 heads) were tried and looked worse. Villagers use the hero's body with other clothes and hair; Aling Rosa has her own face from the concept's dialogue box.
 - Aswang: tall and bony, with bat ears, red eyes, long claws and spikes on its back. It follows a picture the owner chose (2026-12-26); ours is a new drawing. The winged one from the concept is in git history (commit `c739d13`).
 - Manananggal: a pale violet woman with long black hair, a smile that is too wide, dark bat wings and torn indigo cloth. No tail and no gore: the waist is only cloth and darkness. Her lower half stands apart in fights and wears the same cloth.
-- Tiyanak: a crying baby in a white blanket, then a grey creature with red eyes and jagged teeth that still drags the blanket.
+- Tiyanak: a crying baby in a white blanket, then a grey creature, just as small, with red eyes and jagged teeth. It still drags the blanket.
 - The Nuno's home in the forest is a mound with a small door, drawn by us. The Duende's picture is used when he talks.
 - Trees, mangroves and ground are drawn by code in the concept's colors (`tools/art-hd-*.mjs`).
 - Large pictures are placed in the maps as objects of type `prop`.

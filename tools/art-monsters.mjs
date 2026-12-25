@@ -516,49 +516,49 @@ export function drawMonsters(out) {
   }
   legs.save(out('manananggal-legs'));
 
-  // ---- Tiyanak: a crying baby in a blanket. Then the blanket falls ----
-  creature('tiyanak', 56, (c, f, step) => {
-    const X = 28, SHEET = ['6e6a6c', '98928e', 'bdb6aa', 'dad3c2', 'f0ead8'], GREY = ['2e2c38', '4c4a56', '6e6c76', '928f94', 'b8b4b2'];
+  // ---- Tiyanak: a crying baby in a blanket. Then the blanket falls. Always as small as a baby ----
+  creature('tiyanak', 40, (c, f, step) => {
+    const X = 20, SHEET = ['6e6a6c', '98928e', 'bdb6aa', 'dad3c2', 'f0ead8'], GREY = ['2e2c38', '4c4a56', '6e6c76', '928f94', 'b8b4b2'], floor = 35;
     if (f === CALM) {
-      const y = 6 + step;
-      body(c, [[[X - 6, 42, 8], [X + 6, 42, 8]], [[X, 36, 11]], [[X, 24 + y, 10.5]]], SHEET);
-      part(c, (t) => { t.line(X - 11, 38, X + 8, 47, 1, SHEET[1]); t.line(X + 11, 37, X - 7, 46, 1, SHEET[1]); t.line(X - 9, 45, X - 3, 48, 1, SHEET[0]); for (const [a, b] of [[8, 44], [-10, 41], [4, 39]]) t.rect(X + a, b, 2, 1, '8a7a62'); }, null);
-      body(c, [[[X, 25 + y, 7.4]]], ['a8705c', 'd89a7c', 'f0bd9c', 'f8d2b4', 'ffe6cc']);
-      part(c, (t) => { t.poly([[X - 5, 20 + y], [X - 2, 17 + y], [X + 4, 18 + y], [X + 5, 21 + y], [X + 2, 20 + y], [X, 22 + y], [X - 2, 20 + y]], '1c1622'); }, null);
-      for (const s of [-1, 1]) { c.line(X + s * 5, 25 + y, X + s * 2, 26 + y, 1, '3a2230'); c.rect(X + (s < 0 ? -5 : 4), 27 + y, 1, 3 + step, '7cc8ee'); }
-      c.oval(X, 30 + y, 2.2, 1.4 + step * 0.8, '7a1c30');
+      const y = 4 + step;
+      body(c, [[[X - 4, 29, 5.6], [X + 4, 29, 5.6]], [[X, 25, 7.6]], [[X, 15 + y, 7.6]]], SHEET);
+      part(c, (t) => { t.line(X - 8, 26, X + 6, 33, 1, SHEET[1]); t.line(X + 8, 26, X - 5, 32, 1, SHEET[1]); for (const [a, b] of [[6, 30], [-7, 28]]) t.rect(X + a, b, 2, 1, '8a7a62'); }, null);
+      body(c, [[[X, 16 + y, 5.3]]], ['a8705c', 'd89a7c', 'f0bd9c', 'f8d2b4', 'ffe6cc']);
+      part(c, (t) => t.poly([[X - 4, 13 + y], [X - 1, 10 + y], [X + 3, 11 + y], [X + 4, 13 + y], [X + 1, 12 + y], [X - 1, 14 + y]], '1c1622'), null);
+      for (const s of [-1, 1]) { c.line(X + s * 4, 16 + y, X + s * 2, 17 + y, 1, '3a2230'); c.rect(X + s * 3, 18 + y, 1, 2 + step, '7cc8ee'); }
+      c.oval(X, 19.5 + y, 1.5, 1 + step * 0.7, '7a1c30');
       return;
     }
-    const y = [0, 0, -4, 6][f];
-    part(c, (t) => { // the dirty blanket, still over its back
-      t.poly([[X - 8, 27 + y], [X + 9, 26 + y], [X + 18, 38 + y], [X + 25, 51], [X + 17, 49], [X + 13, 53], [X + 6, 50], [X - 4, 53], [X - 12, 50], [X - 16, 52], [X - 15, 39 + y]], SHEET[3]);
-      for (const [a, b, d, e] of [[9, 30, 19, 49], [5, 34, 12, 50], [-8, 32, -13, 49], [12, 32, 23, 50]]) t.line(X + a, b + y, X + d, e, 1, SHEET[1]);
-      for (const [a, b] of [[15, 44], [18, 47], [-12, 45], [10, 48]]) t.rect(X + a, b, 2, 1, '8a7a62');
+    const y = f === TIRED ? 4 : 0;
+    part(c, (t) => { // the dirty blanket, still on its back
+      t.poly([[X - 5, 20 + y], [X + 6, 20 + y], [X + 11, 27 + y], [X + 16, floor], [X + 11, floor - 2], [X + 7, floor], [X, floor - 1], [X - 7, floor], [X - 11, floor - 2], [X - 9, 27 + y]], SHEET[3]);
+      for (const [a, b, d] of [[6, 23, 12], [3, 25, 7], [-6, 24, -8]]) t.line(X + a, b + y, X + d, floor - 2, 1, SHEET[1]);
     });
-    for (const s of [-1, 1]) { // folded legs of something that jumps
-      body(c, [[[X + s * 4, 42 + y * 0.6, 3.6], [X + s * 11, 38 + y * 0.8, 3], [X + s * 8, 48 + Math.min(0, y), 2]]], GREY);
-      body(c, [[[X + s * 8, 49 + Math.min(0, y), 1.9], [X + s * 12, 50 + Math.min(0, y), 1.3]]], GREY); for (const d of [10, 12, 14]) c.rect(X + s * d, 50 + Math.min(0, y), 1, 2, '140c14');
-    }
-    body(c, [[[X, 33 + y, 5.6], [X, 41 + y * 0.7, 6]]], GREY);
-    part(c, (t) => { for (const v of [35, 38]) { t.line(X - 4, v + y, X - 1, v + 1 + y, 1, GREY[1]); t.line(X + 1, v + 1 + y, X + 4, v + y, 1, GREY[1]); } }, null);
     for (const s of [-1, 1]) {
-      const [e, h, a] = f === WARN ? [[14, 30], [19, 20], -90 + s * 18] : f === ATTACK ? [[15, 34], [19, 42], 90 - s * 30] : [[13, 38], [15, 45], 90];
-      body(c, [[[X + s * 5, 31 + y, 2.6], [X + s * e[0], e[1] + y, 2], [X + s * h[0], Math.min(47, h[1] + y), 1.7]]], GREY);
-      talons(c, X + s * h[0], Math.min(47, h[1] + y), a, f === TIRED ? 5 : 8, GREY, 'e8dcc0', 24);
+      body(c, [[[X + s * 2.5, 29 + y * 0.6, 2.4], [X + s * 6.5, 27 + y * 0.8, 2.1], [X + s * 5, 33, 1.5]]], GREY);
+      for (const d of [5, 7, 9]) c.rect(X + s * d, floor, 1, 1, 'e8dcc0');
     }
-    const hy = 18 + y;
-    for (const s of [-1, 1]) part(c, (t) => t.poly([[X + s * 9, hy - 2], [X + s * 17, hy - 8], [X + s * 15, hy + 2], [X + s * 10, hy + 5]], GREY[2]));
-    body(c, [[[X, hy - 2, 11.4], [X, hy + 4, 9.6]]], GREY);
-    part(c, (t) => { // wild black hair
-      t.poly([[X - 11, hy + 1], [X - 13, hy - 7], [X - 9, hy - 8], [X - 9, hy - 14], [X - 4, hy - 12], [X - 1, hy - 17], [X + 3, hy - 12], [X + 8, hy - 15], [X + 9, hy - 9], [X + 13, hy - 8], [X + 11, hy + 1], [X + 8, hy - 5], [X + 5, hy - 2], [X + 2, hy - 7], [X - 1, hy - 2], [X - 4, hy - 7], [X - 7, hy - 3]], NIGHT[1]);
-      for (const [a, b] of [[-7, -9], [-1, -12], [5, -10]]) t.line(X + a, hy + b, X + a + 1, hy + b + 4, 1, NIGHT[4]);
-    }, NIGHT[0]);
+    body(c, [[[X, 23 + y, 3.6], [X, 28 + y * 0.7, 4.4]]], GREY); // a round baby belly
     for (const s of [-1, 1]) {
-      if (f === TIRED) { c.line(X + s * 3, hy + 2, X + s * 7, hy + 1, 1, '140c14'); continue; }
-      c.oval(X + s * 5, hy + 1, 4, 3.4, '1c0810'); c.oval(X + s * 5, hy + 1, 3, 2.5, 'e01c1c'); c.oval(X + s * 5, hy + 1, 1.7, 1.4, 'ff6a4a'); c.dot(X + s * 5, hy + 1, 'fff0d0');
-      c.line(X + s * 2, hy - 1, X + s * 9, hy - 4, 1, '1c1622');
+      const [e, h, a] = f === WARN ? [[9, 21], [12, 15], -90 + s * 20] : f === ATTACK ? [[9, 24], [13, 28], 90 - s * 40] : [[8, 26], [9, 30], 90];
+      body(c, [[[X + s * 3.5, 22 + y, 1.9], [X + s * e[0], e[1] + y, 1.5], [X + s * h[0], Math.min(32, h[1] + y), 1.2]]], GREY);
+      talons(c, X + s * h[0], Math.min(32, h[1] + y), a, f === TIRED ? 4 : 6, GREY, 'e8dcc0', 28);
     }
-    c.rect(X - 1, hy + 4, 1, 1, '140c14'); c.rect(X + 1, hy + 4, 1, 1, '140c14');
-    grin(c, X, hy + 7, 8, f === TIRED ? 2 : 5, 3);
+    const hy = 12 + y;
+    for (const s of [-1, 1]) part(c, (t) => t.poly([[X + s * 7, hy - 1], [X + s * 13, hy - 5], [X + s * 11, hy + 2], [X + s * 7, hy + 4]], GREY[2]));
+    body(c, [[[X, hy - 1, 8.4], [X, hy + 3, 7.4]]], GREY);
+    part(c, (t) => t.poly([[X - 8, hy], [X - 9, hy - 5], [X - 6, hy - 6], [X - 5, hy - 10], [X - 2, hy - 8], [X + 1, hy - 11], [X + 3, hy - 8], [X + 7, hy - 9], [X + 7, hy - 5], [X + 9, hy - 4], [X + 8, hy], [X + 5, hy - 4], [X + 3, hy - 2], [X, hy - 5], [X - 3, hy - 2], [X - 5, hy - 4]], NIGHT[2]), NIGHT[0]); // messy hair
+    for (const s of [-1, 1]) {
+      if (f === TIRED) { c.line(X + s * 2, hy + 2, X + s * 5, hy + 1, 1, '140c14'); continue; }
+      c.oval(X + s * 3.6, hy + 1, 2.7, 2.4, '1c0810'); c.oval(X + s * 3.6, hy + 1, 2, 1.7, 'e8241c'); c.dot(X + s * 3.6, hy + 1, 'ffd0a0');
+      c.line(X + s * 1, hy - 1, X + s * 6, hy - 3, 1, '1c1622');
+    }
+    // A grin from ear to ear, with separate sharp teeth.
+    const open = f === TIRED ? 1 : 3;
+    for (let n = -6; n <= 6; n++) {
+      const top = Math.round(hy + 6 - (n * n) / 14), low = top + Math.round(open * (1 - (n * n) / 50));
+      c.rect(X + n, top, 1, low - top + 1, '16060e');
+      if (n % 2 === 0) c.rect(X + n, top, 1, open > 1 ? 2 : 1, 'fff6e4'); else if (open > 1 && Math.abs(n) < 5) c.dot(X + n, low, 'd8ccb0');
+    }
   });
 }
