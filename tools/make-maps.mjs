@@ -50,6 +50,11 @@ class MapBuilder {
       properties: Object.entries(props).map(([key, value]) => ({ name: key, type: typeof value === 'string' ? 'string' : typeof value, value })),
     });
   }
+  /** A large picture. x and y are the middle of its bottom edge; `solid` is the part that blocks the player. */
+  prop(name, x, y, ...solid) {
+    this.add('prop', name, x, y);
+    for (const area of solid) this.fill('solid', ...area, 'wall');
+  }
   save(name) {
     this.ground = this.ground.map((id, i) => (id === T.path && (i * 37) % 5 === 0 ? T.path2 : id));
     const path = new URL(`../public/assets/maps/${name}.tmj`, import.meta.url);
@@ -77,53 +82,42 @@ class MapBuilder {
   const m = new MapBuilder(48, 36, 'grass');
   for (let i = 0; i < 48 * 36; i++) if ((i * 7919) % 19 === 0) m.ground[i] = T.flowers;
   for (let i = 0; i < 48 * 36; i++) if (m.ground[i] === T.grass && (i * 31) % 7 < 2) m.ground[i] = T.grass2;
-  // Sea and dock on the west side.
-  m.fill('ground', 0, 0, 5, 36, 'water');
-  m.fill('ground', 5, 0, 2, 36, 'sand');
-  m.fill('ground', 1, 20, 4, 2, 'dock');
-  m.put(2, 19, 'boatL'); m.put(3, 19, 'boatR'); m.put(1, 23, 'boatL'); m.put(2, 23, 'boatR');
-  // Roads and plaza.
-  m.fill('ground', 5, 20, 43, 2, 'path');
-  m.fill('ground', 20, 17, 8, 8, 'path');
-  m.fill('ground', 13, 14, 2, 6, 'path');
-  m.fill('ground', 38, 16, 2, 4, 'path');
-  m.fill('ground', 23, 25, 2, 6, 'path');
-  // Homes.
-  m.hut(10, 10, 8, 13);
-  m.hut(35, 12, 8, 38);
-  m.hut(20, 7, 8, 23);
-  m.fill('ground', 23, 11, 1, 6, 'path');
-  // Market stall: the seller stands behind the counter.
-  m.fill('solid', 29, 12, 5, 2, 'roof');
-  m.fill('solid', 29, 14, 5, 1, 'awning');
-  m.fill('solid', 29, 15, 5, 1, 'wall');
-  m.fill('ground', 29, 16, 5, 1, 'path');
-  m.put(29, 16, 'pot'); m.put(33, 16, 'pot');
-  m.fill('solid', 29, 17, 5, 1, 'counter');
-  m.put(30, 17, 'goods'); m.put(32, 17, 'goods');
-  // Fields and fences.
-  m.fill('ground', 31, 26, 11, 6, 'rice');
-  m.fill('solid', 31, 32, 11, 1, 'fence');
-  m.fill('solid', 9, 17, 4, 1, 'fence'); m.fill('solid', 15, 17, 4, 1, 'fence');
-  m.put(21, 18, 'well'); m.put(18, 13, 'pot'); m.put(9, 13, 'pot');
-  for (const [x, y] of [[10, 15], [17, 15], [35, 17], [42, 17], [18, 23], [29, 23]]) m.put(x, y, 'bush');
-  for (const [x, y] of [[8, 25], [11, 26], [44, 14], [27, 32]]) m.put(x, y, 'banana');
-  for (const [x, y] of [[8, 8], [7, 16], [8, 30], [15, 28], [29, 9], [45, 24], [18, 33]]) m.palm(x, y);
-  for (let x = 7; x < 48; x++) { m.tree(x, 1); m.tree(x, 35); }
-  for (let y = 2; y < 35; y++) if (y < 19 || y > 22) m.tree(47, y);
+  // The shore steps east as it goes south.
+  for (let y = 0; y < 36; y++) { const e = 4 + Math.max(0, Math.floor((y - 13) / 3)); m.fill('ground', 0, y, Math.min(e, 10), 1, 'water'); m.fill('ground', Math.min(e, 10), y, 2, 1, 'sand'); }
+  m.fill('ground', 2, 20, 5, 2, 'dock');
+  m.prop('boat-brown', 2.6, 19.4); m.prop('boat-red', 4.6, 25.6);
+  // Roads.
+  m.fill('ground', 22, 2, 3, 32, 'path'); m.fill('ground', 7, 20, 41, 3, 'path'); m.fill('ground', 20, 18, 7, 6, 'path');
+  m.fill('ground', 14, 18, 2, 3, 'path'); m.fill('ground', 40, 17, 2, 4, 'path'); m.fill('ground', 31, 18, 3, 3, 'path');
+  // Homes and the store.
+  m.prop('kubo', 15, 18, [12, 13, 6, 4], [12, 17, 2, 1], [16, 17, 2, 1]);
+  m.prop('long-hut', 41, 16.5, [38, 11, 6, 5]);
+  m.prop('long-hut', 16.5, 9.5, [14, 4, 6, 5]);
+  m.prop('store', 31, 18, [27, 12, 8, 4], [27, 16, 2, 2], [34, 16, 1, 2]);
+  m.prop('store-counter', 31.7, 18.6, [29, 17, 5, 1]);
+  m.prop('long-hut', 42, 33, [39, 27, 6, 5]);
+  // Gardens, wells and signs.
+  m.prop('garden-bush', 9.5, 11, [8, 8, 4, 3]); m.prop('garden-bush', 29.5, 9, [28, 6, 4, 3]); m.prop('garden-bush', 14.5, 31, [13, 28, 4, 3]);
+  m.prop('stone-well', 28.5, 26.4, [27, 25, 3, 1]);
+  m.prop('notice', 26.6, 17.6, [26, 17, 1, 1]);
+  m.prop('leaf-pot', 11, 18.6, [10, 18, 1, 1]); m.prop('leaf-pot', 19, 18.6, [18, 18, 1, 1]); m.prop('leaf-pot', 36, 18.4, [35, 18, 1, 1]);
+  m.prop('leaf-pot', 44.8, 17.4, [44, 17, 1, 1]);
+  // Fences, in pieces about two tiles wide.
+  for (const [x, y] of [[9, 19], [28, 24.6], [30, 24.6], [33, 24.6], [35, 24.6], [12, 25], [14, 25], [18, 25], [26, 11], [26, 8], [37, 18.6], [19, 12], [10, 14]]) m.prop('wood-fence', x, y, [Math.floor(x - 0.8), Math.ceil(y) - 1, 2, 1]);
+  // Rice field.
+  m.fill('ground', 28, 28, 9, 5, 'rice'); m.fill('solid', 28, 33, 9, 1, 'fence');
+  for (const [x, y] of [[19, 31], [27, 14], [36, 9], [45, 25], [10, 6], [45, 11]]) m.prop('big-palm', x + 0.5, y + 1, [x, y, 1, 1]);
+  for (const [x, y] of [[8, 16], [21, 8], [26, 31], [37, 26], [20, 27], [38, 33], [12, 33]]) m.prop('small-palm', x + 0.5, y + 1, [x, y, 1, 1]);
+  for (const [x, y] of [[13, 23], [32, 26]]) m.put(x, y, 'banana');
+  for (let x = 6; x < 48; x++) { m.tree(x, 1); if (x > 11) m.tree(x, 35); }
+  for (let y = 2; y < 35; y++) if (y < 19 || y > 23) m.tree(47, y);
   m.put(45, 19, 'sign');
-  m.add('point', 'spawn', 14, 15.5);
-  m.add('point', 'home', 13.5, 15);
-  m.add('point', 'from-forest', 45.5, 21);
-  m.add('exit', 'to-forest', 47, 20, { w: 1, h: 2, to: 'forest', at: 'from-village' });
-  m.add('npc', 'aling-rosa', 40.8, 16.8);
-  m.add('npc', 'aling-nena', 31.5, 16.95);
-  m.add('npc', 'mang-tomas', 30.5, 27.5);
-  m.add('npc', 'totoy', 25.5, 23.5);
-  m.add('look', 'home', 13.5, 13.7);
-  m.add('look', 'well', 21.5, 18.5);
-  m.add('look', 'village-sign', 45.5, 19.5);
-  m.add('look', 'boat', 3, 19.6);
+  m.add('point', 'spawn', 15, 19.4); m.add('point', 'home', 15, 19.2);
+  m.add('point', 'from-forest', 45.5, 21.5);
+  m.add('exit', 'to-forest', 47, 20, { w: 1, h: 3, to: 'forest', at: 'from-village' });
+  m.add('npc', 'aling-rosa', 38.5, 18.8); m.add('npc', 'aling-nena', 31.5, 16.95);
+  m.add('npc', 'mang-tomas', 31.5, 27.5); m.add('npc', 'totoy', 25.5, 23.5);
+  m.add('look', 'home', 15, 17.4); m.add('look', 'well', 28.5, 25.6); m.add('look', 'village-sign', 45.5, 19.5); m.add('look', 'boat', 2.8, 19.5);
   m.save('village');
 }
 

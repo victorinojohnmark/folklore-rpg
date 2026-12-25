@@ -4,7 +4,8 @@ import { drawCreatures } from './art-creatures.mjs';
 import { drawHdProps } from './art-hd-props.mjs';
 import { drawHdFringe, drawHdGround } from './art-hd-tiles.mjs';
 import { drawFromConcept } from './concept.mjs';
-import { drawPeople } from './art-people.mjs';
+import { drawScenes } from './concept-scenes.mjs';
+import { drawFurniture } from './art-furniture.mjs';
 import { drawProps } from './art-props.mjs';
 import { drawGround } from './art-tiles.mjs';
 import { canvas } from './canvas.mjs';
@@ -147,7 +148,7 @@ drawProps((name) => out(`sprites/props/${name}.png`));
 drawHdProps((name) => out(`sprites/props/${name}.png`));
 
 mkdirSync(out('sprites/portraits'), { recursive: true });
-drawPeople((name) => out(`sprites/${name}.png`));
+drawFurniture((name) => out(`sprites/${name}.png`));
 
 // ---- Things (16x16 frames in one row) ----
 const things = canvas(16 * 12, 16);
@@ -214,11 +215,13 @@ slash.save(out('sprites/slash.png'));
 drawCreatures((name) => out(`sprites/${name}.png`));
 // Last, so the designs from the concept image replace the simpler ones.
 const conceptItem = drawFromConcept((name) => out(`sprites/${name}.png`));
+drawScenes((name) => out(`sprites/${name}.png`));
 const hdItems = items.doubled();
 ['bamboo', 'coconut', , , , 'pandesal', 'sinigang', , 'iron'].forEach((name, i) => {
   const c = hdItems.cell(i * 32, 0, 32, 32);
   c.clear();
   conceptItem(c, name);
 });
+canvas(hdItems.w, hdItems.h, { px: Buffer.from(hdItems.px) }).save(out('sprites/items-big.png'), 64); // for the bag and menus
 hdItems.save(out('sprites/items.png'), 64);
 console.log('Art written.');

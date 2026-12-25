@@ -82,18 +82,23 @@ export function addDarkness(scene: Phaser.Scene) {
   return scene.add.image(0, 0, 'darkness').setDepth(25);
 }
 
-const DUSK = 0xd9582a;
-const NIGHT = 0x0b1445;
+// The screen is multiplied by these colors, so dark things stay dark and light things turn blue.
+const DAY = 0xffffff;
+const DUSK = 0xf0a080;
+const NIGHT = 0x5566cc;
 
 /** A color over the whole screen for evening and night. */
 export function addSky(scene: Phaser.Scene) {
-  const sky = scene.add.rectangle(-4, -4, 490, 282, NIGHT, 0).setOrigin(0).setScrollFactor(0).setDepth(24);
+  const sky = scene.add.rectangle(-4, -4, 490, 282, DAY).setOrigin(0).setScrollFactor(0).setDepth(24).setBlendMode(Phaser.BlendModes.MULTIPLY);
   return {
     /** `dark` goes from 0 (day) to 1 (night). */
-    set(dark: number, strength = 0.58) {
-      const c = Phaser.Display.Color.Interpolate.ColorWithColor(
-        Phaser.Display.Color.ValueToColor(DUSK), Phaser.Display.Color.ValueToColor(NIGHT), 100, Math.min(100, dark * 170));
-      sky.setFillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), dark * strength);
+    set(dark: number, strength = 1) {
+      const mix = (from: number, to: number, part: number) => {
+        const c = Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(from), Phaser.Display.Color.ValueToColor(to), 100, part * 100);
+        return Phaser.Display.Color.GetColor(c.r, c.g, c.b);
+      };
+      const color = dark < 0.4 ? mix(DAY, DUSK, dark / 0.4) : mix(DUSK, NIGHT, (dark - 0.4) / 0.6);
+      sky.setFillStyle(mix(DAY, color, strength));
     },
   };
 }

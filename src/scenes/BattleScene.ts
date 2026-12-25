@@ -380,7 +380,7 @@ export class BattleScene extends Phaser.Scene {
       this.add.tileSprite(EXIT.left, 238, EXIT.right - EXIT.left, 34, 'tile', frame(TILE.path)).setOrigin(0);
       addText(this, 240, 256, 'RUN v', '#5a3a24').setOrigin(0.5);
     }
-    if (!cave) addSky(this).set(darknessAt(session.state.data.time), 0.4); // lighter than outside, so attacks stay clear
+    if (!cave) addSky(this).set(darknessAt(session.state.data.time), 0.6); // lighter than outside, so attacks stay clear
     if (swamp) addFog(this, 0.35);
     addAir(this, this.config.arena);
   }

@@ -139,8 +139,10 @@ export function canvas(w, h, { hd = false, px = Buffer.alloc(w * h * 4) } = {}) 
       limitColors(small, colors);
       return canvas(W, H, { px: small });
     },
-    save(path, colors = 28) {
-      if (hd) return this.retro(colors).save(path);
+    /** `colors` limits a picture that is already at game size. */
+    save(path, colors) {
+      if (hd) return this.retro(colors ?? 28).save(path);
+      if (colors) limitColors(px, colors);
       const raw = Buffer.alloc((w * 4 + 1) * h);
       for (let y = 0; y < h; y++) px.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4);
       const chunk = (type, data) => {
@@ -162,7 +164,7 @@ export function canvas(w, h, { hd = false, px = Buffer.alloc(w * h * 4) } = {}) 
   };
 }
 
-const gap = (a, b) => (a[0] - b[0]) ** 2 * 0.3 + (a[1] - b[1]) ** 2 * 0.59 + (a[2] - b[2]) ** 2 * 0.11;
+export const gap = (a, b) => (a[0] - b[0]) ** 2 * 0.3 + (a[1] - b[1]) ** 2 * 0.59 + (a[2] - b[2]) ** 2 * 0.11;
 
 /** Repaints a picture with only a few colors, chosen from the picture itself. */
 function limitColors(px, count) {

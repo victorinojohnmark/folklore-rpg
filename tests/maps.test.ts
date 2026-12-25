@@ -56,7 +56,7 @@ describe.each(Object.keys(AREAS))('map: %s', (area) => {
   it('lets the player reach everything', () => {
     for (const p of points) {
       const tiles = [...reach(p)].map((key) => key.split(',').map((n) => Number(n) * 16 + 8));
-      for (const t of things) {
+      for (const t of things.filter((thing) => thing.type !== 'prop')) {
         const [x, y] = [t.x + t.width / 2, t.y + t.height / 2];
         const nearest = Math.min(...tiles.map(([tx, ty]) => Math.hypot(tx - x, ty - y)));
         expect(nearest, `${t.name} from ${p.name}`).toBeLessThan(28);

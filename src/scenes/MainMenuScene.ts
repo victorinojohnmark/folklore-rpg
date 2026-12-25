@@ -37,16 +37,14 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     this.drawBackground();
-    this.add.rectangle(0, 0, 480, 270, 0x14141f, 0.35).setOrigin(0).setDepth(40);
+    this.add.rectangle(0, 0, 480, 270, 0x0b1020, 0.3).setOrigin(0).setDepth(40);
     addAir(this, 'village');
-    addText(this, 240, 58, 'Filipino Folklore', '#f9dc5c', 24).setDepth(50).setOrigin(0.5).setStroke('#2a1d2b', 6);
-    addText(this, 240, 88, 'SURVIVAL RPG', '#ffffff', 16).setDepth(50).setOrigin(0.5).setStroke('#2a1d2b', 6);
-    addText(this, 240, 110, '(working title)', '#c9d3ea').setDepth(50).setOrigin(0.5);
-
-    addPanel(this, 120, 136, 240, 24 + this.options.length * 18).setDepth(49);
-    this.rows = this.options.map((_, i) => addText(this, 136, 150 + i * 18, '').setDepth(50));
-    addText(this, 240, 228, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setDepth(50).setOrigin(0.5);
-    addText(this, 240, 246, 'Dodge: Shift    Bag: B    Sound on/off: M', '#c9d3ea').setDepth(50).setOrigin(0.5);
+    this.add.image(240, 78, 'logo').setDepth(50);
+    addPanel(this, 120, 158, 240, 24 + this.options.length * 18, { inner: false }).setDepth(49);
+    this.rows = this.options.map((_, i) => addText(this, 136, 172 + i * 18, '').setDepth(50));
+    this.add.rectangle(0, 224, 480, 38, 0x0b1020, 0.75).setOrigin(0).setDepth(48);
+    addText(this, 240, 234, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setDepth(50).setOrigin(0.5);
+    addText(this, 240, 252, 'Dodge: Shift    Bag: B    Sound on/off: M', '#c9d3ea').setDepth(50).setOrigin(0.5);
   }
 
   update() {

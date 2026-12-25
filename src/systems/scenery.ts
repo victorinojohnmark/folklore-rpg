@@ -4,8 +4,10 @@ import { addFire, addNightLight } from './effects';
 
 /** Large pictures from sprites/props. */
 export const SCENERY_IMAGES = [
-  'tree1', 'tree2', 'tree3', 'palm', 'bamboo', 'banana', 'bush', 'pot', 'well', 'mound', 'rock', 'crystal',
-  'campfire', 'mangrove1', 'mangrove2', 'sign', 'boat', 'hut1', 'hut2', 'hut3', 'stall', 'counter', 'cave-mouth',
+  'store', 'store-counter', 'long-hut', 'kubo', 'big-palm', 'small-palm', 'garden-bush', 'stone-well', 'stone-face', 'boat-brown', 'boat-red',
+  'wood-fence', 'notice', 'leaf-pot', 'fern', 'fern2', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix',
+  'tree1', 'tree2', 'tree3', 'bamboo', 'banana', 'bush', 'pot', 'rock', 'crystal',
+  'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 
@@ -15,8 +17,6 @@ interface Piece {
   /** Moves the picture, in pixels from the middle of the tile's bottom edge. */
   dx?: number;
   dy?: number;
-  /** Only draw for the first tile in a row of the same kind. */
-  firstOnly?: boolean;
   /** Moves the line that decides what is in front, without moving the picture. */
   front?: number;
 }
@@ -26,30 +26,30 @@ const PIECES: Record<number, Piece> = {
   [T.trunk]: { images: ['tree1', 'tree2', 'tree1', 'tree3', 'tree2'] },
   [T.mangrove]: { images: ['mangrove1', 'mangrove2'], dy: 3 },
   [T.bamboo]: { images: ['bamboo'] },
-  [T.palmTrunk]: { images: ['palm'] },
+  [T.palmTrunk]: { images: ['big-palm', 'small-palm'] },
   [T.banana]: { images: ['banana'] },
   [T.bush]: { images: ['bush'], dy: 1 },
   [T.pot]: { images: ['pot'] },
-  [T.well]: { images: ['well'], dy: 3 },
-  [T.mound]: { images: ['mound'], dy: 3 },
+  [T.mound]: { images: ['stone-face'], dy: 3 },
   [T.rock]: { images: ['rock'], dy: 1 },
   [T.crystal]: { images: ['crystal'] },
   [T.campfire]: { images: ['campfire'], dy: 2 },
   [T.sign]: { images: ['sign'] },
-  [T.boatL]: { images: ['boat'], dx: 8, dy: 4 },
-  [T.door]: { images: ['hut1', 'hut2', 'hut3'], dx: 8, dy: 3, front: -3 },
-  [T.awning]: { images: ['stall'], dx: 32, dy: 32, front: -20, firstOnly: true },
   [T.balete]: { images: ['balete'], dy: 4 },
   [T.silverTree]: { images: ['silver-tree'] },
   [T.lamp]: { images: ['lamp'], dy: 1 },
   [T.feast]: { images: ['feast'], dy: 3 },
   [T.palace]: { images: ['palace'], dx: 8, dy: 8, front: -6 },
-  [T.counter]: { images: ['counter'], dx: 32, firstOnly: true },
 };
 const HIDDEN = new Set<number>([
   ...Object.keys(PIECES).map(Number), T.leaves, T.bambooTop, T.palm1, T.palm2, T.palm3, T.palm4, T.palm5, T.palm6,
-  T.roof, T.roofL, T.roofR, T.wall, T.window, T.boatR, T.goods,
+  T.wall,
 ]);
+
+/** Warm light at night: x and y from the bottom middle of the picture, and size. */
+const WINDOWS: Record<string, [number, number, number][]> = {
+  'long-hut': [[2, -46, 0.6]], kubo: [[2, -34, 0.7]], store: [[6, -26, 1]],
+};
 
 const GRASS = new Set<number>([T.grass, T.grass2, T.flowers]);
 const FOREST = new Set<number>([T.forest, T.forest2, T.forestFlowers, T.tallGrass]);
@@ -86,20 +86,25 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
       if (!HIDDEN.has(tile.index)) return;
       tile.setVisible(false);
       const piece = PIECES[tile.index];
-      if (!piece || (piece.firstOnly && [T.counter, T.goods, T.awning].some((t) => t === at(layer, tile.x - 1, tile.y)))) return;
+      if (!piece) return;
       const name = piece.images[(tile.x * 7 + tile.y * 13) % piece.images.length];
       const baseX = x + tile.x * 16 + 8;
       const baseY = y + tile.y * 16 + 16;
       const depth = 10 + (tile.y * 16 + 16 + (piece.dy ?? 0) + (piece.front ?? 0)) * 0.001;
       const image = scene.add.image(baseX + (piece.dx ?? 0), baseY + (piece.dy ?? 0), name).setOrigin(0.5, 1).setDepth(depth);
-      if (image.height > 40 && name !== 'stall' && name !== 'palace') tall.push(image);
-      if (name.startsWith('hut')) for (const side of [-41, 33]) lights.push(addNightLight(scene, image.x + side, image.y - 27, 0.5));
+      if (image.height > 40 && name !== 'palace') tall.push(image);
       if (name === 'lamp') lights.push(addNightLight(scene, image.x, image.y - 28, 0.8));
       if (name === 'palace') lights.push(addNightLight(scene, image.x, image.y - 24, 1.3));
       if (name === 'balete') lights.push(addNightLight(scene, image.x, image.y - 16, 0.7));
-      if (name === 'stall') lights.push(addNightLight(scene, image.x, image.y - 12, 0.9));
       if (name === 'campfire') addFire(scene, baseX, baseY - 9, depth + 0.0001, at(ground, tile.x, tile.y) >= T.caveFloor && at(ground, tile.x, tile.y) <= T.rock ? 1 : 0.35); // weaker in daylight
     });
+  }
+  // Large things placed as objects of type "prop". Their point is the middle of the bottom edge.
+  for (const { type, name, x: px = 0, y: py = 0 } of ground.tilemap.getObjectLayer('things')?.objects ?? []) {
+    if (type !== 'prop') continue;
+    const image = scene.add.image(Math.round(x + px), Math.round(y + py), name).setOrigin(0.5, 1).setDepth(10 + (py - 4) * 0.001);
+    if (image.height > 60 && name !== 'store') tall.push(image);
+    for (const [dx, dy, size] of WINDOWS[name] ?? []) lights.push(addNightLight(scene, image.x + dx, image.y + dy, size));
   }
   ground.forEachTile((tile) => {
     const first = tile.index === T.caveDoor && at(ground, tile.x - 1, tile.y) !== T.caveDoor && at(ground, tile.x, tile.y + 1) !== T.caveDoor;
@@ -130,13 +135,19 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
 
 /** Ferns, flowers and stones on open grass. Only for looks: the player walks over them. */
 function addPlants(scene: Phaser.Scene, ground: Layer, others: Layer[], at: (l: Layer, x: number, y: number) => number, x: number, y: number) {
+  const people = (ground.tilemap.getObjectLayer('things')?.objects ?? []).filter((o) => o.type !== 'prop');
   ground.forEachTile((tile) => {
     const forest = FOREST.has(tile.index) && tile.index !== T.tallGrass, garden = tile.index === T.garden;
     if ((!forest && !garden && !GRASS.has(tile.index)) || others.some((l) => at(l, tile.x, tile.y))) return;
+    // Keep people, doors and the front of buildings clear.
+    if (others.some((l) => at(l, tile.x, tile.y - 1) === T.wall || at(l, tile.x, tile.y + 1) === T.wall)) return;
+    if (people.some((o) => Math.abs(o.x! - tile.x * 16 - 8) < 26 && Math.abs(o.y! - tile.y * 16 - 8) < 26)) return;
     const pick = (Math.imul(tile.x + 11, 73856093) ^ Math.imul(tile.y + 5, 19349663)) >>> 0;
-    if (pick % 100 >= (forest ? 9 : 12)) return;
-    const frame = garden ? [5, 5, 2][(pick >>> 8) % 3] : forest ? [4, 4, 5, 3][(pick >>> 8) % 4] : [0, 1, 2, 1, 2, 3][(pick >>> 8) % 6];
-    scene.add.image(x + tile.x * 16 + 8, y + tile.y * 16 + 6, 'decor', frame).setDepth(1.5);
+    if (pick % 100 >= (forest ? 12 : 15)) return;
+    const px = x + tile.x * 16 + 8, py = y + tile.y * 16 + 14;
+    if (garden) return void scene.add.image(px, py - 8, 'decor', [5, 5, 2][(pick >>> 8) % 3]).setDepth(1.5);
+    const kinds = forest ? ['fern', 'fern2', 'fern', 'fern2', 'flowers-blue'] : ['fern', 'fern2', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix'];
+    scene.add.image(px, py, kinds[(pick >>> 8) % kinds.length]).setOrigin(0.5, 1).setDepth(10 + (tile.y * 16 + 8) * 0.001);
   });
 }
 

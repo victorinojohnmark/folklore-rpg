@@ -30,7 +30,7 @@ export interface AreaConfig {
 }
 
 export const AREAS: Record<AreaId, AreaConfig> = {
-  village: { title: 'Baryo', mood: 'village', music: 'village', dogs: [{ x: 470, y: 330 }],
+  village: { title: 'Baryo', mood: 'village', music: 'village', dogs: [{ x: 430, y: 372 }],
     // Safe by day only.
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['forest-aswang', 'night-manananggal'] },
   },

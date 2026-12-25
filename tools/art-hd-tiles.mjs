@@ -19,7 +19,7 @@ export function drawHdGround(sheet) {
       put(x - 2, y + 1, 5, p[0]);
     }
   };
-  const G = ['3f8a2c', '5aa834', '6dba3c', '86cf48', 'b2e566'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'], M = ['17383a', '234f49', '2e6154', '3f7a5e', '66a273'];
+  const G = ['5a9430', '82b83c', '98c947', 'acd955', 'd2ee80'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'], M = ['17383a', '234f49', '2e6154', '3f7a5e', '66a273'];
   const bloom = (c, x, y, petal, middle) => { for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) c.oval(x + dx, y + dy, 1.5, 1.5, petal); c.rect(x - 1, y - 1, 2, 2, middle); };
   tile('grass', lawn(G, 5, 7)); tile('grass2', lawn(G, 81, 13));
   tile('flowers', (c) => { lawn(G, 5, 6)(c); bloom(c, 8, 9, 'f2606a', 'ffe28a'); bloom(c, 23, 21, 'fffdf0', 'f2b63d'); bloom(c, 13, 25, 'ff9fb0', 'fff1c9'); });
@@ -37,10 +37,10 @@ export function drawHdGround(sheet) {
     for (let i = 0; i < 34; i++) put(Math.floor(rand() * 32), Math.floor(rand() * 32), 3 + Math.floor(rand() * 8), p[rand() < 0.5 ? 0 : 2]);
     for (let i = 0; i < stones; i++) { const x = 4 + rand() * 22, y = 4 + rand() * 22; c.oval(x, y + 1, 3, 2, p[3]); c.oval(x, y, 2.6, 1.6, p[4]); }
   };
-  const E = ['dcb273', 'e8c384', 'f0d096', 'b98d55', 'f7dfae'];
+  const E = ['e6c186', 'f1d099', 'f8ddac', 'c79c66', 'fce9c4'];
   tile('path', earth(E, 3, 1)); tile('path2', earth(E, 44, 3));
   tile('sand', earth(['ecd396', 'f5e0aa', 'fbebc0', 'd9ba7c', 'fff6da'], 12, 1));
-  const S = ['43344c', '51415a', '5e4c68', '30243a', '7a6687'];
+  const S = ['432f42', '533a4c', '634758', '2c1e30', '85636e'];
   tile('caveFloor', earth(S, 8, 1)); tile('cave2', (c) => { earth(S, 21, 0)(c); c.line(6, 7, 14, 13, 1, S[3]); c.line(14, 13, 12, 22, 1, S[3]); c.line(14, 13, 22, 16, 1, S[3]); });
   tile('rubble', (c) => { earth(S, 8, 0)(c); for (const [x, y, r] of [[7, 20, 4], [20, 9, 3.4], [24, 24, 3]]) { c.oval(x, y + 1.5, r + 1, r * 0.8, S[3]); c.ball(x, y, r, r * 0.75, ['54466a', '7a6a96', 'a898c4']); } });
   const waves = (name, p, f) => tile(name, (c) => {
@@ -49,7 +49,7 @@ export function drawHdGround(sheet) {
     for (let i = 0; i < 26; i++) put(Math.floor(rand() * 32) + f * 3, Math.floor(rand() * 32), 3 + Math.floor(rand() * 6), p[rand() < 0.5 ? 0 : 2]);
     for (const [x, y, w] of [[3, 6, 7], [19, 12, 6], [8, 20, 5], [22, 27, 7]]) { put(x + f * 3, y, w, p[3]); put(x + f * 3 + 1, y - 1, w - 3, p[4]); }
   });
-  ['water', 'water2', 'water3'].forEach((n, f) => waves(n, ['1c86cf', '2a9be0', '3fb0ec', '7fd4f6', 'd8f5ff'], f));
+  ['water', 'water2', 'water3'].forEach((n, f) => waves(n, ['0884dc', '0c9fec', '28b4f6', '7cdcfc', 'e6faff'], f));
   ['bog', 'bog2', 'bog3'].forEach((n, f) => waves(n, ['123c4a', '184a57', '215c66', '3a8486', '8fdcc4'], f));
   tile('rice', (c) => {
     c.rect(0, 0, 32, 32, '47732f'); const rand = seeded(6);
@@ -90,7 +90,7 @@ export function drawHdGround(sheet) {
  */
 export function drawHdFringe(path) {
   const img = canvas(32 * 8, 32 * 6, { hd: true });
-  const G = ['3f8a2c', '5aa834', '6dba3c', '86cf48', 'b2e566'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'];
+  const G = ['5a9430', '82b83c', '98c947', 'acd955', 'd2ee80'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'];
   const kinds = [[G, false], [F, false], [G, true], [F, true], [['c9a968', 'e3c888', 'f5e0aa', 'fbebc0', 'fff6da'], true], [['17383a', '234f49', '2e6154', '3f7a5e', '66a273'], true]];
   kinds.forEach(([p, wet], row) => {
     const wave = (i) => Math.round(7 + 2 * Math.sin((i / 32) * Math.PI * 4) + 1.4 * Math.sin((i / 32) * Math.PI * 10 + 1));

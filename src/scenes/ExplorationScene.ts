@@ -172,7 +172,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (this.ui.menuOpen) {
       this.player.move({ x: 0, y: 0 });
       this.prompt.setVisible(false);
-      return this.ui.menuInput(this.controls.verticalPressed(), action, this.controls.cancelPressed());
+      return this.ui.menuInput(this.controls.verticalPressed(), action, this.controls.cancelPressed(), this.controls.horizontalPressed());
     }
     if (this.controls.bagPressed()) return this.openBag();
 
@@ -203,7 +203,7 @@ export class ExplorationScene extends Phaser.Scene {
   private drawTime() {
     const { timeless } = AREAS[session.state.data.area];
     const dark = timeless ? 0.8 : darknessAt(session.state.data.time);
-    this.sky?.set(dark, timeless ? 0.3 : undefined);
+    this.sky?.set(dark, timeless ? 0.45 : undefined);
     this.scenery.setNight(dark);
     this.lantern?.setAlpha(dark * 0.5);
   }
@@ -390,10 +390,10 @@ export class ExplorationScene extends Phaser.Scene {
         };
       }),
       ...entries(data.bag).map(([id, count]): MenuItem => ({
-        label: `${ITEMS[id].name} x${count}`, icon: ITEMS[id].icon, about: ITEMS[id].about,
+        label: ITEMS[id].name, count: String(count), icon: ITEMS[id].icon, about: ITEMS[id].about,
         run: () => this.eat(id),
       })),
-    ]);
+    ], { grid: true });
   }
 
   /** Reminds the player before a dungeon trip. */

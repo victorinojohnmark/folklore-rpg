@@ -51,6 +51,9 @@ export class InputController {
   reset() {
     this.keyboard.resetKeys();
   }
+  horizontalPressed() {
+    return Number(pressed(this.held.right)) - Number(pressed(this.held.left));
+  }
   verticalPressed() {
     return Number(pressed(this.held.down)) - Number(pressed(this.held.up));
   }

@@ -4,7 +4,7 @@ import { inflateSync } from 'node:zlib';
 import { canvas } from './canvas.mjs';
 
 /** Reads an 8-bit RGB PNG. Returns [r, g, b] for a pixel. */
-function readPng(path) {
+export function readPng(path) {
   const file = readFileSync(path);
   const [w, h] = [file.readUInt32BE(16), file.readUInt32BE(20)];
   if (file[24] !== 8 || file[25] !== 2) throw new Error('concept.png must be an 8-bit RGB PNG');
@@ -27,12 +27,12 @@ function readPng(path) {
   return (x, y) => { const k = (y * w + x) * 3; return [data[k], data[k + 1], data[k + 2]]; };
 }
 
-const hex = (rgb) => rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+export const hex = (rgb) => rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 
-const light = ([r, g, b]) => r * 0.3 + g * 0.59 + b * 0.11;
+export const light = ([r, g, b]) => r * 0.3 + g * 0.59 + b * 0.11;
 
 /** Removes loose bits that are not joined to the main picture. */
-function keepBiggest(pixels) {
+export function keepBiggest(pixels) {
   const seen = new Set(), parts = [];
   const id = (x, y) => y * 1000 + x;
   pixels.forEach((row, y0) => row.forEach((p0, x0) => {
@@ -76,7 +76,7 @@ function grow(pic, size) {
 }
 
 /** A picture with see-through parts: rows of [r, g, b] or null. */
-function cut(get, x0, y0, w, h, { size = h, dropShadow = false, holes = 1, clean = 2 } = {}) {
+export function cut(get, x0, y0, w, h, { size = h, dropShadow = false, holes = 1, clean = 2 } = {}) {
   const pale = ([r, g, b]) => Math.min(r, g, b) > 205 && Math.max(r, g, b) - Math.min(r, g, b) < 22;
   const gray = ([r, g, b]) => dropShadow && r > 95 && b >= r && b - r < 45 && Math.abs(r - g) < 22;
   const pixels = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => get(x0 + x, y0 + y)));
@@ -100,15 +100,15 @@ function cut(get, x0, y0, w, h, { size = h, dropShadow = false, holes = 1, clean
   if (size === h) return pixels;
   return shrink(pixels, size);
 }
-const trim = (pic) => {
+export const trim = (pic) => {
   const rows = pic.map((r, y) => (r.some(Boolean) ? y : -1)).filter((y) => y >= 0);
   const cols = pic[0].map((_, x) => (pic.some((r) => r[x]) ? x : -1)).filter((x) => x >= 0);
   return pic.slice(rows[0], rows.at(-1) + 1).map((r) => r.slice(cols[0], cols.at(-1) + 1));
 };
-const mirror = (pic) => pic.map((r) => [...r].reverse());
+export const mirror = (pic) => pic.map((r) => [...r].reverse());
 
 /** Draws a picture with its feet at (x, bottom). `bend` can move each pixel. */
-function stamp(c, pic, x, bottom, bend = (px, py) => [px, py]) {
+export function stamp(c, pic, x, bottom, bend = (px, py) => [px, py]) {
   const w = pic[0].length, h = pic.length;
   pic.forEach((row, y) => row.forEach((p, i) => {
     if (!p) return;
@@ -118,20 +118,20 @@ function stamp(c, pic, x, bottom, bend = (px, py) => [px, py]) {
 }
 
 // Villagers share the hero's body. Colors go from dark to light.
-const VILLAGERS = {
+export const VILLAGERS = {
   'aling-rosa': { size: 76, hair: ['6d6a86', 'aba8c0', 'e6e4f2'], scarf: ['a3875a', 'e0cc98', 'fff3cf'], shirt: ['23503f', '3f7d62', '6cb08d'], skirt: ['432c57', '6a4785', '9470b2'], bun: true },
   'mang-tomas': { size: 82, hair: ['221612', '3d2a1c', '61432c'], skin: 0.84, scarf: ['a5a5b6', 'dedee8', 'ffffff'], shirt: ['4c6a2c', '7ba046', 'b0cd74'], pants: ['4b3421', '755637', '9c7a52'], hat: true },
   'aling-nena': { size: 78, hair: ['17101e', '33243a', '5e4465'], scarf: ['b5762a', 'f2b63d', 'ffe08a'], shirt: ['9c4218', 'e06c28', 'ffa65c'], skirt: ['651a28', '96293b', 'c2505e'], apron: true, band: true, tail: true },
   totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
 };
 const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-const ramp = (colors, t) => {
+export const ramp = (colors, t) => {
   const k = Math.max(0, Math.min(0.999, t)) * 2, i = Math.floor(k), [a, b] = [rgb(colors[i]), rgb(colors[i + 1])];
   return a.map((v, c) => v + (b[c] - v) * (k - i));
 };
 
 /** Gives the hero's picture other colors, clothes and hair. */
-function dress(pic, look, view) {
+export function dress(pic, look, view) {
   if (!look.size) return pic;
   const h = pic.length, w = pic[0].length;
   const dyed = pic.map((row, y) => row.map((p) => {
@@ -219,6 +219,10 @@ export function drawFromConcept(out) {
     c.rect(24, top + 5, 17, 3, 'd9a441'); for (const [x, h] of [[24, 4], [28, 6], [32, 8], [36, 6], [40, 4]]) c.line(x, top + 5, x, top + 6 - h, 1, 'ffe08a'); c.rect(31, top + 5, 3, 2, 'e8505b');
   }
   fairy.save(out('engkantada'));
+  const face = canvas(56, 56), fc = face.cell(0, 0, 56, 56);
+  fc.rect(0, 0, 56, 56, '1b2947'); fc.rect(0, 40, 56, 16, '16213c');
+  for (let y = 0; y < 56; y++) for (let x = 0; x < 56; x++) { const k = ((y - 3 + 88 - lady.length - 6) * fairy.w + x + 4) * 4; if (k >= 0 && fairy.px[k + 3]) fc.dot(x, y, hex([...fairy.px.subarray(k, k + 3)])); }
+  face.save(out('portraits/engkantada'), 32);
 
   // ---- Tikbalang: calm, warning, attack, tired, calm. It faces right in the game ----
   const horse = grow(mirror(trim(cut(get, 14, 818, 74, 122, { dropShadow: true, holes: 0.7 }))), 150);

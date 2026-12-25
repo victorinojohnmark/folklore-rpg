@@ -41,7 +41,7 @@ export const BATTLES: Record<string, BattleConfig> = {
   },
   'first-fight': {
     enemies: ['aswang'], arena: 'forest', music: 'battle', canEscape: false,
-    intro: ['Something with long hair crawls out of the dark. An Aswang hunts travelers near the bridge!', 'SPACE swings your sword. SHIFT dodges, and nothing can hurt you while you dodge.', 'When its eyes turn red, it is about to leap. Move aside, then strike while it is tired!'],
+    intro: ['Wings beat above you. An Aswang dives at travelers near the bridge!', 'SPACE swings your sword. SHIFT dodges, and nothing can hurt you while you dodge.', 'When its eyes turn red, it is about to leap. Move aside, then strike while it is tired!'],
   },
   'hall-fight': { enemies: ['aswang', 'aswang'], arena: 'cave', music: 'battle', canEscape: false },
   'treasure-fight': { enemies: ['tiyanak', 'aswang'], arena: 'cave', music: 'battle', canEscape: false },
