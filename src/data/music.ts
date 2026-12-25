@@ -1,0 +1,53 @@
+/** Notes are "name:length" in eighth notes, "-" is silence. Each voice repeats on its own. */
+export interface Voice {
+  wave: OscillatorType;
+  volume: number;
+  /** pluck fades fast like a string; hold stays like a flute. */
+  shape: 'pluck' | 'hold';
+  notes: string;
+}
+export interface Track {
+  bpm: number;
+  voices: Voice[];
+}
+
+// The village melody opens with a small motif: G A C E. Other tracks reuse it in their own mood.
+export const MUSIC: Record<string, Track> = {
+  village: {
+    bpm: 96,
+    voices: [
+      { wave: 'triangle', volume: 0.16, shape: 'hold', notes: 'G4:1 A4:1 C5:2 E5:3 -:1 D5:1 C5:1 A4:2 G4:3 -:1 A4:1 C5:1 D5:2 E5:1 D5:1 C5:2 D5:4 -:4 G4:1 A4:1 C5:2 E5:2 G5:2 A5:2 G5:1 E5:1 D5:3 -:1 C5:1 D5:1 E5:1 D5:1 C5:2 A4:2 C5:4 -:4' },
+      { wave: 'triangle', volume: 0.1, shape: 'pluck', notes: 'C3 G3 C4 G3 E3 G3 C4 G3 A2 E3 A3 E3 C3 E3 A3 E3 F2 C3 F3 C3 A2 C3 F3 C3 G2 D3 G3 D3 B2 D3 G3 D3' },
+    ],
+  },
+  forest: {
+    bpm: 80,
+    voices: [
+      { wave: 'sine', volume: 0.17, shape: 'hold', notes: 'E4:1 G4:1 A4:2 C5:4 -:4 B4:1 A4:1 G4:2 E4:4 -:4 D4:1 E4:1 G4:2 A4:4 -:4 G4:2 E4:2 D4:2 E4:6 -:4' },
+      { wave: 'triangle', volume: 0.09, shape: 'pluck', notes: 'A2:2 E3:1 A3:1 C4:2 -:2 G2:2 D3:1 G3:1 B3:2 -:2 F2:2 C3:1 F3:1 A3:2 -:2 E2:2 B2:1 E3:1 G3:2 -:2' },
+    ],
+  },
+  cave: {
+    bpm: 60,
+    voices: [
+      { wave: 'sine', volume: 0.13, shape: 'hold', notes: 'D4:2 F4:2 A4:5 -:7 G#4:2 F4:2 D4:5 -:7' },
+      { wave: 'triangle', volume: 0.13, shape: 'hold', notes: 'D2:8 -:4 C2:4 A#1:8 -:4 A1:4' },
+      { wave: 'triangle', volume: 0.05, shape: 'pluck', notes: '-:5 A5:1 -:6 F5:1 -:8 D6:1 -:4' },
+    ],
+  },
+  battle: {
+    bpm: 150,
+    voices: [
+      { wave: 'square', volume: 0.045, shape: 'pluck', notes: 'E4 G4 A4 C5:2 A4 G4 A4 E4 G4 A4 D5:2 C5 A4 G4 E4 G4 A4 C5:2 D5 E5 D5 C5 A4 G4 A4:2 -:3' },
+      { wave: 'triangle', volume: 0.15, shape: 'pluck', notes: 'A2 A2 E3 A2 A2 E3 A2 G2 F2 F2 C3 F2 G2 G2 D3 G2' },
+    ],
+  },
+  boss: {
+    bpm: 164,
+    voices: [
+      { wave: 'square', volume: 0.05, shape: 'pluck', notes: 'D4 F4 G4 A#4:2 A4 F4 D4 D4 F4 G4 C5:2 A#4 A4 F4 D5:2 C5 A#4 A4 F4 G4 A4 G#4:2 F4 D4:3 -:2' },
+      { wave: 'sawtooth', volume: 0.05, shape: 'pluck', notes: 'D2 D2 D3 D2 D2 D3 D2 C2 A#1 A#1 A#2 A#1 C2 C2 C3 C2' },
+      { wave: 'triangle', volume: 0.16, shape: 'pluck', notes: 'D2:2 -:1 D2:1 D2:2 -:2' },
+    ],
+  },
+};

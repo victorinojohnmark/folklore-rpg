@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { audio } from '../systems/audio';
 import { GameState } from '../systems/GameState';
 import { InputController } from '../systems/InputController';
 import { load, session } from '../systems/SaveManager';
@@ -22,6 +23,7 @@ export class MainMenuScene extends Phaser.Scene {
       this.scene.launch('UI');
       this.scene.start('Exploration');
     };
+    audio.music('village');
     this.selected = 0;
     this.options = [{ label: 'New Game', run: () => start(new GameState()) }];
     if (saved) {

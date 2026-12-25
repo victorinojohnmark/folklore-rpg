@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { GOALS } from '../data/text';
+import { audio } from '../systems/audio';
 import { DialogueSession } from '../systems/DialogueSession';
 import { session } from '../systems/SaveManager';
 import { addPanel, addText } from '../ui/text';
@@ -70,6 +71,7 @@ export class UIScene extends Phaser.Scene {
   advance() {
     if (!this.dialogue) return;
     this.dialogue.advance();
+    audio.sfx.blip();
     if (!this.dialogue.finished) return;
     this.dialogue = null;
     this.box.setVisible(false);

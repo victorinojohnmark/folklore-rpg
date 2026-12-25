@@ -8,10 +8,12 @@ export class InputController {
   private readonly held: Record<'up' | 'down' | 'left' | 'right', Key[]>;
   private readonly action: Key[];
   private readonly dodge: Key[];
+  private readonly keyboard: Phaser.Input.Keyboard.KeyboardPlugin;
 
   constructor(scene: Phaser.Scene) {
     const keyboard = scene.input.keyboard;
     if (!keyboard) throw new Error('Keyboard input is not available');
+    this.keyboard = keyboard;
     const keys = (...names: string[]) => names.map((name) => keyboard.addKey(name));
     this.held = {
       up: keys('UP', 'W'), down: keys('DOWN', 'S'), left: keys('LEFT', 'A'), right: keys('RIGHT', 'D'),
@@ -33,6 +35,10 @@ export class InputController {
   }
   dodgePressed() {
     return pressed(this.dodge);
+  }
+  /** Forgets held keys. Needed after a scene sleeps, because it misses key releases. */
+  reset() {
+    this.keyboard.resetKeys();
   }
   verticalPressed() {
     return Number(pressed(this.held.down)) - Number(pressed(this.held.up));
