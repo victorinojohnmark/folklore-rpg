@@ -5,7 +5,7 @@ import { addFire, addNightLight } from './effects';
 /** Large pictures from sprites/props. */
 export const SCENERY_IMAGES = [
   'tree1', 'tree2', 'tree3', 'palm', 'bamboo', 'banana', 'bush', 'pot', 'well', 'mound', 'rock', 'crystal',
-  'campfire', 'sign', 'boat', 'hut1', 'hut2', 'hut3', 'stall', 'counter',
+  'campfire', 'mangrove1', 'mangrove2', 'sign', 'boat', 'hut1', 'hut2', 'hut3', 'stall', 'counter',
 ];
 
 interface Piece {
@@ -23,6 +23,7 @@ interface Piece {
 // Maps are drawn with simple tiles in Tiled. The game hides those and shows these pictures instead.
 const PIECES: Record<number, Piece> = {
   [T.trunk]: { images: ['tree1', 'tree2', 'tree1', 'tree3', 'tree2'] },
+  [T.mangrove]: { images: ['mangrove1', 'mangrove2'], dy: 3 },
   [T.bamboo]: { images: ['bamboo'] },
   [T.palmTrunk]: { images: ['palm'] },
   [T.banana]: { images: ['banana'] },
@@ -46,7 +47,11 @@ const HIDDEN = new Set<number>([
 
 const GRASS = new Set<number>([T.grass, T.grass2, T.flowers]);
 const FOREST = new Set<number>([T.forest, T.forest2, T.forestFlowers, T.tallGrass]);
-const WATER = new Set<number>([T.water, T.water2, T.water3]);
+const MUD = new Set<number>([T.mud, T.mud2]);
+/** Each water tile and the one that comes after it. */
+const WATER = new Map<number, number>([
+  [T.water, T.water2], [T.water2, T.water3], [T.water3, T.water], [T.bog, T.bog2], [T.bog2, T.bog3], [T.bog3, T.bog],
+]);
 const SOFT = new Set<number>([T.path, T.path2, T.sand, T.rice]);
 const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const CORNERS = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
@@ -89,7 +94,7 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   scene.time.addEvent({
     delay: WATER_MS, loop: true,
     callback: () => ground.forEachTile((tile) => {
-      if (WATER.has(tile.index)) tile.index = tile.index === T.water ? T.water2 : tile.index === T.water2 ? T.water3 : T.water;
+      tile.index = WATER.get(tile.index) ?? tile.index;
     }),
   });
 
@@ -116,6 +121,7 @@ function addFringe(scene: Phaser.Scene, ground: Layer, at: (l: Layer, x: number,
       const next = at(ground, tile.x + dx, tile.y + dy);
       if (GRASS.has(next)) return wet ? 2 : 0;
       if (FOREST.has(next)) return wet ? 3 : 1;
+      if (wet && MUD.has(next)) return 5;
       return wet && next === T.sand ? 4 : -1;
     };
     const place = (r: number, column: number) => fringe.create(tile.x * 16, tile.y * 16, r * FRINGE_COLUMNS + column);

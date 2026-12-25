@@ -41,6 +41,23 @@ export function drawProps(out) {
     c.leaves(24, 27, 14, 8, DARK_LEAF, rand); c.leaves(24, 13, 17, 12, DARK_LEAF, rand);
   });
 
+  // Mangroves stand on arching roots.
+  const mangrove = (seed, flip) => (r, c) => {
+    const rand = seeded(seed), wood = ['2c2422', '4d3d34', '7a6350'], X = (x) => (flip ? 55 - x : x);
+    for (const [x, back] of [[8, 1], [16, 1], [40, 1], [48, 1], [12, 0], [22, 0], [35, 0], [45, 0]]) {
+      for (let t = 0; t <= 1; t += 0.02) {
+        const px = 28 + (x - 28) * Math.sin((t * Math.PI) / 2), py = 34 + 27 * t * t;
+        c.rect(X(px), py, 2, 2, wood[back ? 0 : 1]); if (!back) c.dot(X(px), py, wood[2]);
+      }
+    }
+    c.limb(X(28), 40, X(26), 24, 4, 3, wood);
+    const green = ['0f2f33', '17443f', '22604e', '37805b', '5ba56c', '8fcf82'];
+    c.leaves(X(14), 23, 12, 8, green, rand); c.leaves(X(41), 22, 12, 9, green, rand); c.leaves(X(28), 13, 17, 11, green, rand);
+    for (const [x, len] of [[8, 9], [20, 6], [37, 8], [47, 10]]) { c.rect(X(x), 28, 1, len, '37805b'); c.dot(X(x), 28 + len, '8fcf82'); }
+  };
+  prop('mangrove1', 56, 62, mangrove(12, false));
+  prop('mangrove2', 56, 62, mangrove(58, true));
+
   prop('palm', 64, 68, (r, c) => {
     for (let y = 24; y < 67; y++) {
       const x = Math.round(30 + Math.sin((y - 24) / 26) * 3);

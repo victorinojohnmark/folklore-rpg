@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS } from '../src/data/areas';
-import { BATTLES } from '../src/data/battles';
+import { BATTLES, LIGHTS } from '../src/data/battles';
 import { ENEMIES } from '../src/data/enemies';
 import { MUSIC } from '../src/data/music';
 import { parseNotes } from '../src/systems/audio';
@@ -68,6 +68,12 @@ describe('TorchPuzzle', () => {
     expect([p.light('a'), p.light('a'), p.light('c')]).toEqual(['lit', 'already', 'wrong']);
     expect(p.lit).toEqual([]);
     expect([p.light('a'), p.light('b'), p.light('c')]).toEqual(['lit', 'lit', 'solved']);
+  });
+});
+
+describe('swamp quest', () => {
+  it('has three fixed lights that wait for the White Lady', () => {
+    for (const id of LIGHTS) expect(BATTLES[id]).toMatchObject({ needs: 'lady-met', canEscape: false });
   });
 });
 

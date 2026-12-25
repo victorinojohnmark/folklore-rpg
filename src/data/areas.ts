@@ -1,5 +1,5 @@
 export type AreaId =
-  | 'village' | 'forest'
+  | 'village' | 'forest' | 'swamp'
   | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss';
 
 export interface EncounterConfig {
@@ -13,7 +13,9 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
-  mood: 'village' | 'forest' | 'cave';
+  mood: 'village' | 'forest' | 'cave' | 'swamp';
+  /** From 0 to 1. It clears when the swamp quest is done. */
+  fog?: number;
   music: string;
   /** Food can only be eaten in dungeons. */
   dungeon?: boolean;
@@ -34,6 +36,11 @@ export const AREAS: Record<AreaId, AreaConfig> = {
     music: 'forest',
     encounters: { graceSteps: 80, chance: 0.01, battles: ['forest-aswang', 'forest-tiyanak', 'forest-pair'] },
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['forest-pair', 'forest-tiyanak', 'night-manananggal'] },
+  },
+  swamp: {
+    title: 'Sleeping Bakawan', mood: 'swamp', music: 'swamp', fog: 0.8,
+    encounters: { graceSteps: 80, chance: 0.01, battles: ['swamp-santelmo', 'swamp-mixed', 'swamp-tiyanak'] },
+    nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['swamp-mixed', 'swamp-pair', 'night-manananggal'] },
   },
   'cave-entrance': { title: 'Cave of Lost Paths', mood: 'cave', music: 'cave', dungeon: true },
   'cave-hall': { title: 'Echoing Hall', mood: 'cave', music: 'cave', dungeon: true },

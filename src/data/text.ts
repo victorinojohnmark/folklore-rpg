@@ -47,10 +47,11 @@ export const VILLAGERS: Record<string, Speaker> = {
           'You are back! And that golden hair... The Tikbalang gave you its trust.',
           'In the old stories, whoever holds its golden hair earns its respect. The paths will be safe again.',
           'You did well, anak. Come, there is hot sinigang waiting.',
-          'THE END of this first adventure. Thank you for playing! You can keep exploring.',
+          'Fishermen see lights in the bakawan, south of the forest. The roots there will open for you now. Go when you are ready.',
         ],
       },
-      { when: 'quest-done', pages: ['The forest feels calm again. Rest, anak. There will be other adventures.'] },
+      { when: 'quest-done', pages: ['The swamp path is in the south of the forest. If a lady in white calls you, listen first. Not every spirit is cruel.'] },
+      { when: 'anting-anting', pages: ['The boats came home last night! They followed a light in the bakawan.', 'That anting-anting suits you. You have a good heart, anak. Rest now. There will be other adventures.'] },
     ],
   },
   'aling-nena': {
@@ -68,6 +69,31 @@ export const VILLAGERS: Record<string, Speaker> = {
     talks: [
       { pages: ['Careful out there. If you hear a baby crying in the forest, do not run to it.', 'It could be a Tiyanak. It pretends to be a baby, then it jumps at you. Step aside, then strike.'] },
       { when: 'won-tikbalang', pages: ['No crying in the forest last night. I finally slept well!'] },
+    ],
+  },
+  'white-lady': {
+    name: 'White Lady',
+    talks: [
+      {
+        sets: 'lady-met',
+        pages: [
+          'You can see me? And you did not run... Please, stay a moment.',
+          'Long ago I waited here with a lantern, to guide my love\'s boat home. The storm took him, and broke my lantern.',
+          'Its three lights still wander in this swamp. The Santelmo keep them, and will not let go.',
+          'Bring the lights back to me. Then I can guide the lost boats home again.',
+        ],
+      },
+      { when: 'lady-met', pages: ['Three lights: one to the west, one to the east, and one to the south. Be careful of the fire.'] },
+      {
+        when: 'lights-found', sets: 'anting-anting',
+        pages: [
+          'You found them all... Look, the lantern shines again. The fog is lifting.',
+          'Take this anting-anting. He wore it at sea. It will protect you, as it could not protect him.',
+          'You received the ANTING-ANTING! In every fight, it blocks the first hit.',
+          'THE END of this adventure, for now. Thank you for playing! You can keep exploring.',
+        ],
+      },
+      { when: 'anting-anting', pages: ['Three boats passed safely last night. Thank you, kind one.'] },
     ],
   },
   totoy: {
@@ -100,6 +126,9 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
   'village-sign': { name: 'Sign', talks: [{ pages: ['EAST: Whispering Forest. Travelers, please be careful.'] }] },
   'forest-sign': { name: 'Sign', talks: [{ pages: ['WEST: Baryo.  EAST: bridge and cave.', 'Someone wrote below: "Be polite to the mound in the south."'] }] },
   'cave-sign': { name: 'Old sign', talks: [{ pages: ['The words are faded. You can only read "...paths" and "...lost".'] }] },
+  'swamp-sign': { name: 'Sign', talks: [{ pages: ['SOUTH: the bakawan. Fishermen, do not follow the lights!'] }] },
+  'swamp-post': { name: 'Old sign', talks: [{ pages: ['Stay on the walkways. The water is deeper than it looks.'] }] },
+  'swamp-campfire': { name: 'Campfire', effect: 'rest', talks: [{ pages: ['A fisherman left this fire. You rest and feel fully healed.'] }] },
   nuno: {
     name: 'Nuno sa Punso',
     effect: 'bless',
@@ -117,9 +146,10 @@ export const CHESTS: Record<string, { pages: string[]; gives: string }> = {
 };
 
 /** `needs` is the flag that opens the gate. With `key`, having that flag lets you open it by hand. */
-export const GATES: Record<string, { needs: string; key?: string; locked: string; opened: string }> = {
+export const GATES: Record<string, { needs: string; key?: string; locked: string; opened: string; roots?: boolean }> = {
   'stone-gate': { needs: 'torches-lit', locked: 'Heavy stone bars. There is no keyhole. Something else must open them.', opened: '' },
   'moon-gate': { needs: 'moon-gate-open', key: 'moon-key', locked: 'A locked gate with a moon-shaped keyhole.', opened: 'The Moon Key turns. The gate slides open.' },
+  'root-gate': { needs: 'won-tikbalang', locked: 'Living roots block the path. They tighten when you touch them. Something in this forest does not trust you yet.', opened: '', roots: true },
   'forest-gate': { needs: 'won-tikbalang', locked: 'You feel fresh air behind this gate, but it will not move.', opened: '' },
 };
 
@@ -139,6 +169,11 @@ export const EVENTS: Record<string, { name: string; sprite: string; pages: strin
 };
 
 export const FIRST_NIGHT = ['The sun is down. At night, even the village is not safe.', 'Rest at your home to sleep until morning, or be ready to fight.'];
+
+/** Shown after winning a light. The number of lights found is added. */
+export const LIGHT_FOUND = 'The Santelmo lets go. A small, warm light floats into your hands.';
+/** Flag for the amulet that blocks the first hit in every fight. */
+export const AMULET = 'anting-anting';
 
 /** Shown after winning these battles. */
 export const AFTER_BATTLE: Record<string, Speaker> = {
@@ -164,5 +199,8 @@ export const GOALS: { when?: string; text: string }[] = [
   { when: 'moon-key', text: 'Use the Moon Key' },
   { when: 'moon-gate-open', text: 'Face the Tikbalang' },
   { when: 'won-tikbalang', text: 'Return to Aling Rosa' },
-  { when: 'quest-done', text: '' },
+  { when: 'quest-done', text: 'Go south, to the swamp' },
+  { when: 'lady-met', text: 'Find the three lights' },
+  { when: 'lights-found', text: 'Return to the White Lady' },
+  { when: 'anting-anting', text: '' },
 ];

@@ -136,7 +136,7 @@ drawProps((name) => out(`sprites/props/${name}.png`));
 
 // ---- People (3 frames x 4 directions, 24x32) ----
 const EYES = '2b2336', SHOE = '5a3a24';
-function person(file, { hair, skin = 'f0b98a', shirt, scarf, pants, hat, bun }) {
+function person(file, { dress, hair, skin = 'f0b98a', shirt, scarf, pants, hat, bun }) {
   const mix = (hex, k) => [0, 2, 4].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k + (k > 1 ? 14 : 0)))).toString(16).padStart(2, '0')).join('');
   const hairLight = mix(hair, 1.45), shirtDark = mix(shirt, 0.78), scarfDark = scarf && mix(scarf, 0.7);
   const img = canvas(72, 128);
@@ -152,7 +152,7 @@ function person(file, { hair, skin = 'f0b98a', shirt, scarf, pants, hat, bun }) 
       b(4, 4, 16, 11, hair); b(6, 2, 12, 14, hair);
       if (bun) { b(9, 0, 6, 3, hair); b(10, 0, 3, 1, hairLight); }
       if (!bun && !hat) { b(5, 3, 2, 2, hair); b(9, 1, 3, 2, hair); b(15, 2, 4, 2, hair); b(3, 8, 1, 4, hair); b(20, 8, 1, 4, hair); }
-      const cheek = 'e58f78', skinDark = 'd6946a';
+      const cheek = dress ? 'cdb9dc' : 'e58f78', skinDark = mix(skin, 0.84);
       if (dir === 'down') {
         b(6, 8, 12, 8, skin); b(6, 15, 12, 1, skinDark);
         for (const x of [8, 14]) { b(x, 10, 2, 4, EYES); b(x, 10, 1, 2, 'ffffff'); }
@@ -166,6 +166,11 @@ function person(file, { hair, skin = 'f0b98a', shirt, scarf, pants, hat, bun }) 
       if (dir === 'down' || dir === 'up') { b(7, 21, 1, 2, shirtDark); b(16, 18, 1, 5, shirtDark); b(9, 22, 6, 1, shirtDark); }
       b(7, 23, 10, 1, SHOE); if (dir === 'down') b(11, 23, 2, 1, 'f2b63d');
       if (scarf) { b(7, 16, 10, 2, scarf); b(7, 17, 10, 1, scarfDark); if (dir === 'down') { b(11, 18, 3, 3, scarf); b(13, 19, 1, 2, scarfDark); } if (dir === 'up') b(9, 18, 2, 3, scarfDark); }
+      if (dress) { // a long gown, and hair down to the waist
+        b(6, 18, 12, 12, shirt); b(5, 24, 14, 6, shirt); b(16, 18, 2, 12, shirtDark); b(9, 25, 1, 5, shirtDark); b(13, 26, 1, 4, shirtDark);
+        b(3, 9, 3, 13, hair); b(18, 9, 3, 13, hair); if (dir === 'up') b(5, 10, 14, 13, hair);
+        if (dir === 'down') { b(9, 20, 6, 2, skin); b(11, 18, 2, 1, 'bfe6e0'); }
+      }
       if (hat) { b(1, 6, 22, 2, '9a6c34'); b(2, 6, 20, 1, 'c4924e'); b(4, 4, 16, 2, 'dfb46c'); b(7, 2, 10, 2, 'e8c486'); b(10, 1, 4, 1, 'f7dca0'); b(6, 5, 12, 1, 'b98645'); }
       c.outline('2a1d2b');
     }
@@ -177,6 +182,7 @@ person('aling-rosa', { hair: 'c9c6d2', shirt: '4f8a6a', scarf: 'e6d3a0', pants: 
 person('mang-tomas', { hair: '4a3426', skin: 'd99b6c', shirt: '9cba5a', pants: '7a5a3a', hat: true });
 person('aling-nena', { hair: '2f2530', shirt: 'e8752e', scarf: 'f2b63d', pants: '8a2430', bun: true });
 person('totoy', { hair: '3a2a20', skin: 'e0a878', shirt: '3f8fd0', pants: 'a8502f' });
+person('white-lady', { hair: '1d1a2b', skin: 'e6e4f2', shirt: 'eef3ff', pants: 'eef3ff', dress: true });
 
 // ---- Things (16x16 frames in one row) ----
 const things = canvas(16 * 12, 16);
@@ -202,11 +208,11 @@ thing(7, heart('e8505b', '4a4458'));
 thing(8, heart('4a4458', '4a4458'));
 thing(9, (r, c) => { c.oval(7.5, 7.5, 7, 6.5, '6a5a8c'); c.oval(6, 6, 4, 3.5, '9a8abf'); c.outline('1a1428'); });
 thing(10, (r, c) => c.oval(7.5, 9, 7, 4, '14101c'));
-thing(11, (r, c) => { for (let i = 0; i < 4; i++) c.line(3 + i * 2, 13 - i, 6 + i * 2, 2 + i, 1, 'f9dc5c'); });
+thing(11, (r, c) => { const wood = ['33251f', '5a4334', '8a6a4e']; c.limb(1, 14, 14, 3, 2.4, 1.6, wood); c.limb(1, 3, 14, 13, 2, 2.4, wood); c.limb(7, 0, 8, 15, 1.6, 2, wood); r(4, 5, 2, 2, '5ba56c'); r(11, 9, 2, 2, '5ba56c'); }); // living roots
 things.save(out('sprites/things.png'));
 
 // ---- Items (16x16 frames in one row, same order as src/data/items.ts) ----
-const items = canvas(16 * 13, 16);
+const items = canvas(16 * 18, 16);
 const item = (i, draw) => { const c = items.cell(i * 16, 0, 16, 16); draw(c.rect, c); c.shade(); c.outline('2a1d2b'); };
 const bowl = (r, c, soup) => { c.oval(7.5, 9, 6.5, 5, 'a8502f'); c.oval(7.5, 7, 6.5, 3, 'cf7245'); c.oval(7.5, 7, 5, 2, soup); r(5, 13, 6, 1, '7d3820'); };
 item(0, (r, c) => { c.line(3, 11, 10, 3, 3, '7fae3f'); c.line(3, 11, 10, 3, 1, 'b4d466'); r(6, 8, 3, 1, '4f7a2c'); });
@@ -222,6 +228,11 @@ item(9, (r, c) => { c.line(5, 10, 12, 3, 2, 'd5dce8'); c.line(3, 8, 7, 12, 2, 'f
 item(10, (r, c) => { c.line(2, 13, 10, 5, 2, 'b4d466'); c.line(10, 5, 13, 2, 3, 'f3ead6'); r(8, 6, 3, 2, 'd8393f'); });
 item(11, (r, c) => { c.line(6, 9, 11, 3, 4, 'aeb8c8'); c.line(8, 9, 13, 4, 2, 'eef3fa'); c.line(2, 13, 5, 10, 3, '6b4426'); });
 item(12, (r, c) => { c.oval(7.5, 8, 5, 5.5, 'f2b63d'); c.oval(7, 7.5, 3, 3.5, 'f9dc5c'); r(7, 6, 1, 4, 'b9743a'); });
+item(13, (r, c) => { c.ball(7.5, 8, 6, 5.5, ['b9a7c9', 'e6def0', 'ffffff']); for (const x of [4, 7, 10]) c.line(7, 13, x, 4, 1, 'c9b8dc'); });
+item(14, (r, c) => { const red = ['8a2a1c', 'd9552f', 'f59a5c']; c.ball(7.5, 9, 5, 3.6, red); c.ball(2.5, 5, 2.2, 2, red); c.ball(12.5, 5, 2.2, 2, red); for (const x of [3, 5, 10, 12]) r(x, 12, 1, 2, red[1]); r(6, 5, 1, 2, '2a1d2b'); r(9, 5, 1, 2, '2a1d2b'); });
+item(15, (r, c) => { bowl(r, c, 'f7e3b0'); r(5, 5, 5, 2, 'e8653a'); r(4, 7, 2, 1, '55a653'); r(10, 7, 2, 1, '55a653'); });
+item(16, (r, c) => { c.poly([[4, 10], [11, 1], [15, 2], [14, 5], [6, 12]], 'c3ccda'); c.line(5, 10, 12, 2, 1, 'ffffff'); c.line(1, 14, 4, 11, 2, '6b4426'); r(3, 9, 5, 2, 'f2b63d'); });
+item(17, (r, c) => { c.line(3, 1, 7, 6, 1, 'c9a24a'); c.line(12, 1, 8, 6, 1, 'c9a24a'); c.ball(7.5, 9.5, 5, 5, ['9a6a1e', 'e0a93a', 'ffe58a']); c.poly([[7.5, 6], [11, 12], [4, 12]], '8a2a1c'); r(7, 9, 1, 2, 'ffe58a'); });
 items.save(out('sprites/items.png'));
 
 // ---- Sword slash (32x32, pointing right) ----

@@ -130,7 +130,7 @@ class MapBuilder {
 // ---- Forest ----
 {
   const m = new MapBuilder(56, 40, 'forest');
-  const roads = [[0, 20, 19, 2], [17, 8, 2, 13], [17, 8, 20, 2], [35, 8, 2, 19], [35, 25, 14, 2], [47, 6, 2, 20]];
+  const roads = [[35, 27, 2, 13], [0, 20, 19, 2], [17, 8, 2, 13], [17, 8, 20, 2], [35, 8, 2, 19], [35, 25, 14, 2], [47, 6, 2, 20]];
   for (let i = 0; i < 56 * 40; i++) if ((i * 7919) % 11 === 0) m.ground[i] = T.tallGrass;
   for (let i = 0; i < 56 * 40; i++) if (m.ground[i] === T.forest) { if ((i * 31) % 7 < 2) m.ground[i] = T.forest2; else if ((i * 17) % 29 === 0) m.ground[i] = T.forestFlowers; }
   for (const [x, y, w, h] of [[4, 25, 8, 4], [21, 14, 4, 8], [39, 29, 9, 5], [5, 7, 7, 5]]) m.fill('ground', x, y, w, h, 'tallGrass');
@@ -166,6 +166,12 @@ class MapBuilder {
     while (!m.isFree(free, y)) free++;
     m.add('gather', name, free + 0.5, y + 0.5);
   }
+  // Way to the swamp, closed by living roots.
+  m.fill('solid', 35, 38, 2, 2, null); m.fill('above', 34, 37, 4, 3, null); m.fill('solid', 34, 35, 1, 4, 'bush'); m.fill('solid', 37, 35, 1, 4, 'bush');
+  m.put(33, 33, 'sign'); m.add('look', 'swamp-sign', 33.5, 33.5);
+  m.add('gate', 'root-gate', 35, 35, { w: 2, h: 1 });
+  m.add('point', 'from-swamp', 36, 34);
+  m.add('exit', 'to-swamp', 35, 39.3, { w: 2, h: 0.7, to: 'swamp', at: 'from-forest' });
   // Nuno's clearing in the south.
   m.put(12, 33, 'mound');
   for (const [x, y] of [[10, 32], [14, 32], [10, 35], [14, 35]]) m.put(x, y, 'bush');
@@ -183,6 +189,34 @@ class MapBuilder {
   m.add('fight', 'first-fight', 25, 7, { w: 1, h: 4 });
   m.add('event', 'tikbalang-sighting', 32, 15, { w: 9, h: 1, showX: 41 * 16, showY: 15 * 16 });
   m.save('forest');
+}
+
+// ---- Swamp: muddy islands joined by wooden walkways ----
+{
+  const m = new MapBuilder(48, 36, 'bog');
+  const islands = [[24, 5, 7.5, 5], [24, 17.5, 8, 4.8], [6, 18, 5, 6], [41, 17.5, 5.5, 7], [23, 30, 10, 4.5]];
+  const island = (x, y, grow = 0) => islands.some(([cx, cy, rx, ry]) =>
+    ((x + 0.5 - cx) / (rx + grow)) ** 2 + ((y + 0.5 - cy) / (ry + grow)) ** 2 <= 1 + (((x * 7 + y * 11) % 5) - 2) * 0.03);
+  for (let y = 0; y < 36; y++) for (let x = 0; x < 48; x++) if (island(x, y)) m.fill('ground', x, y, 1, 1, (x * 31 + y * 17) % 7 < 2 ? 'mud2' : 'mud');
+  const walks = [[23, 0, 2, 3], [23, 8, 2, 7], [9, 17, 9, 2], [30, 17, 8, 2], [23, 20, 2, 7], [40, 22, 2, 8], [31, 29, 11, 2]];
+  for (const w of walks) m.fill('ground', ...w, 'dock');
+  const nearWalk = (x, y) => walks.some(([a, b, w, h]) => x >= a - 1 && x <= a + w && y >= b - 1 && y <= b + h + 1);
+  const keep = [[24, 17], [5, 15], [42, 14], [18, 31], [27, 5], [20, 4]];
+  for (let y = 2; y < 36; y++) for (let x = 0; x < 48; x++) {
+    const n = Math.floor(Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 * 100);
+    if (nearWalk(x, y) || keep.some(([a, b]) => Math.hypot(x - a, y - b) < 3)) continue;
+    if (!island(x, y)) { if (n < 7) m.put(x, y, 'mangrove'); else if (n < 15) m.put(x, y, 'lily'); else if (n < 21 && island(x, y, 1.5)) m.put(x, y, 'reeds'); }
+    else if (n < 6) m.put(x, y, 'mangrove');
+  }
+  m.put(27, 4, 'campfire'); m.put(20, 3, 'sign'); m.put(26, 15, 'rock'); m.put(21, 15, 'rock');
+  m.add('point', 'spawn', 24, 4); m.add('point', 'from-forest', 24, 3);
+  m.add('exit', 'to-forest', 23, 0, { w: 2, h: 0.8, to: 'forest', at: 'from-swamp' });
+  m.add('look', 'swamp-campfire', 27.5, 4.5); m.add('look', 'swamp-post', 20.5, 3.5);
+  m.add('npc', 'white-lady', 24.5, 16.8);
+  m.add('fight', 'light-1', 3, 16, { w: 5, h: 2 }); m.add('fight', 'light-2', 39, 15, { w: 5, h: 2 }); m.add('fight', 'light-3', 16, 31, { w: 4, h: 2 });
+  for (const [item, spots] of Object.entries({ capiz: [[7, 21], [43, 20], [27, 31], [20, 6]], crab: [[4, 20], [38, 19], [29, 29], [21, 28]] }))
+    for (const [x, y] of spots) { m.put(x, y, null); m.add('gather', item, x + 0.5, y + 0.5); }
+  m.save('swamp');
 }
 
 // ---- Dungeon: five rooms, each about one screen ----

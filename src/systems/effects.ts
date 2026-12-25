@@ -42,6 +42,31 @@ export function addLightTextures(scene: Phaser.Scene) {
   });
 }
 
+/** Slow drifting fog. `amount` goes from 0 to 1. */
+export function addFog(scene: Phaser.Scene, amount: number) {
+  if (!scene.textures.exists('fog')) {
+    const size = 256;
+    const texture = scene.textures.createCanvas('fog', size, size);
+    if (!texture) return;
+    const c = texture.getContext();
+    c.fillStyle = 'rgba(170,225,215,0.13)';
+    for (let i = 0; i < 26; i++) {
+      const [x, y, rx, ry] = [(i * 97) % size, (i * 61) % size, 34 + ((i * 13) % 34), 8 + ((i * 7) % 12)];
+      // Draw past each edge too, so the picture repeats without a line.
+      for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+        c.beginPath();
+        c.ellipse(x + ox, y + oy, rx, ry, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    texture.refresh();
+  }
+  for (const [speed, depth] of [[9000, 22], [14000, 23]]) {
+    const fog = scene.add.tileSprite(-4, -4, 490, 282, 'fog').setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(amount);
+    scene.tweens.add({ targets: fog, tilePositionX: depth === 22 ? 256 : -256, duration: speed * 2, repeat: -1 });
+  }
+}
+
 export function addGlow(scene: Phaser.Scene, x: number, y: number, strength = 1, scale = 1) {
   const glow = scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(27).setScale(scale).setAlpha(strength);
   scene.tweens.add({ targets: glow, scale: scale * 1.08, alpha: strength * 0.8, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -79,7 +104,7 @@ export function addNightLight(scene: Phaser.Scene, x: number, y: number, scale: 
   return scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(26).setScale(scale).setAlpha(0);
 }
 
-export type Mood = 'village' | 'forest' | 'cave';
+export type Mood = 'village' | 'forest' | 'cave' | 'swamp';
 
 /** Small things floating in the air: petals, leaves and fireflies, or cave dust. */
 export function addAir(scene: Phaser.Scene, mood: Mood) {
@@ -93,5 +118,6 @@ export function addAir(scene: Phaser.Scene, mood: Mood) {
     drift([0xa3d86a, 0xd9c25a], { speedX: { min: -20, max: -8 }, speedY: { min: 10, max: 20 }, frequency: 650 });
     drift([0xf6ff9a], { speedX: { min: -8, max: 8 }, speedY: { min: -8, max: 4 }, lifespan: 3200, frequency: 380 });
   }
+  if (mood === 'swamp') drift([0x7fffd4, 0xb8ffe0], { speedX: { min: -5, max: 5 }, speedY: { min: -10, max: -3 }, lifespan: 4000, frequency: 260 });
   if (mood === 'cave') drift([0xb9a8e6], { speedX: { min: -4, max: 4 }, speedY: { min: -7, max: -2 }, scale: 0.5, frequency: 500 });
 }

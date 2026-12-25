@@ -1,13 +1,14 @@
 import * as Phaser from 'phaser';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
+import { AMULET } from '../data/text';
 import { TILE } from '../data/tiles';
 import { WEAPONS } from '../data/weapons';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { darknessAt } from '../systems/clock';
-import { addAir, addFire, addSky } from '../systems/effects';
+import { addAir, addFire, addFog, addSky } from '../systems/effects';
 import { wear } from '../systems/gear';
 import { InputController } from '../systems/InputController';
 import { velocityFor, type Direction, type Facing } from '../systems/movement';
@@ -29,6 +30,7 @@ const DODGE = { ms: 260, cooldown: 620, speed: 240 };
 const LEGS = { radius: 13, panicMs: 2000, againMs: 5500 };
 const SAFE_AFTER_HIT_MS = 1000;
 const ROCK_FALL_MS = 850;
+const EMBER = { radius: 8, lifeMs: 3500 };
 const ANGLE: Record<Facing, number> = { right: 0, down: 90, left: 180, up: 270 };
 
 /** One real-time fight. Exploration sleeps while this runs, then wakes with the result. */
@@ -43,6 +45,9 @@ export class BattleScene extends Phaser.Scene {
   /** The Manananggal's lower half, if she is here. */
   private legs: Phaser.GameObjects.Sprite | null = null;
   private legsReadyAt = 0;
+  /** The anting-anting blocks one hit in each fight. */
+  private protected = false;
+  private embers: { image: Phaser.GameObjects.Image; vx: number; vy: number; damage: number; until: number }[] = [];
   private over = false;
   private now = 0;
   private swingAt = -Infinity;
@@ -81,6 +86,8 @@ export class BattleScene extends Phaser.Scene {
     const legsOwner = this.config.enemies.some((enemy) => ENEMIES[enemy].legs);
     this.legs = legsOwner ? this.add.sprite(Phaser.Math.Between(0, 1) ? 110 : 370, 150, 'manananggal-legs', 0).setDepth(10.15) : null;
     this.legsReadyAt = 0;
+    this.protected = session.state.has(AMULET);
+    this.embers = [];
     const count = this.config.enemies.length;
     this.enemies = this.config.enemies.map((enemy, i) =>
       new Enemy(this, 240 + (i - (count - 1) / 2) * 110, 100, enemy));
@@ -110,6 +117,7 @@ export class BattleScene extends Phaser.Scene {
     this.now += ms;
     this.updatePlayer(action, dodge);
     this.updateEnemies(ms);
+    this.updateEmbers(ms);
     this.drawMarks();
     this.checkEscape();
   }
@@ -166,6 +174,12 @@ export class BattleScene extends Phaser.Scene {
     const y = this.player.y + 4 + Math.sin(rad) * reach;
     this.slash.setPosition(x, y).setAngle(ANGLE[this.player.facing]).setScale(reach / 20, radius / 19);
     this.hitLegs(x, y, radius);
+    for (const ember of [...this.embers]) {
+      if (Math.hypot(ember.image.x - x, ember.image.y - y) < radius + EMBER.radius) {
+        audio.sfx.block();
+        this.removeEmber(ember);
+      }
+    }
     for (const enemy of this.enemies) {
       if (this.hitThisSwing.has(enemy)) continue;
       if (Math.hypot(enemy.x - x, enemy.y - y) > radius + enemy.config.radius) continue;
@@ -196,6 +210,13 @@ export class BattleScene extends Phaser.Scene {
   private hurtPlayer(damage: number) {
     if (this.over || this.dodging || this.now < this.safeUntil) return;
     this.safeUntil = this.now + SAFE_AFTER_HIT_MS;
+    if (this.protected) {
+      this.protected = false;
+      audio.sfx.rest();
+      const ring = this.add.image(this.player.x, this.player.y, 'glow').setDepth(16).setScale(0.3);
+      this.tweens.add({ targets: ring, scale: 1.2, alpha: 0, duration: 500, onComplete: () => ring.destroy() });
+      return;
+    }
     session.state.hurt(damage);
     audio.sfx.hurt();
     this.cameras.main.shake(120, 0.008);
@@ -209,10 +230,51 @@ export class BattleScene extends Phaser.Scene {
       const before = enemy.brain.mode;
       enemy.think(ms, this.player);
       if (before !== 'windup' && enemy.brain.mode === 'windup') audio.sfx.warn();
+      if (before !== 'dash' && enemy.brain.mode === 'dash') this.shoot(enemy);
       if (enemy.brain.crashed && enemy.config.enraged) this.crash(enemy);
       const distance = Math.hypot(enemy.x - this.player.x, enemy.y - (this.player.y + 4));
       if (enemy.brain.mode === 'dash' && distance < enemy.config.radius + 8) this.hurtPlayer(enemy.config.damage);
     }
+  }
+
+  private shotAngles(enemy: Enemy): number[] {
+    const { shots } = enemy.config;
+    if (!shots) return [];
+    const middle = Math.atan2(enemy.brain.aim.y, enemy.brain.aim.x);
+    return Array.from({ length: shots.count }, (_, i) =>
+      middle + Phaser.Math.DegToRad((i - (shots.count - 1) / 2) * shots.spread));
+  }
+
+  private shoot(enemy: Enemy) {
+    const { shots, damage } = enemy.config;
+    if (!shots) return;
+    audio.sfx.flame();
+    for (const angle of this.shotAngles(enemy)) {
+      this.embers.push({
+        image: this.add.image(enemy.x, enemy.y, 'ember').setDepth(26),
+        vx: Math.cos(angle) * shots.speed, vy: Math.sin(angle) * shots.speed, damage, until: this.now + EMBER.lifeMs,
+      });
+    }
+  }
+
+  private updateEmbers(ms: number) {
+    for (const ember of [...this.embers]) {
+      const { image } = ember;
+      image.x += (ember.vx * ms) / 1000;
+      image.y += (ember.vy * ms) / 1000;
+      image.angle += ms * 0.4;
+      if (Math.hypot(image.x - this.player.x, image.y - (this.player.y + 4)) < EMBER.radius + 6) {
+        if (!this.dodging) this.removeEmber(ember);
+        this.hurtPlayer(ember.damage);
+      } else if (this.now > ember.until || !ARENA.contains(image.x, image.y)) {
+        this.removeEmber(ember);
+      }
+    }
+  }
+
+  private removeEmber(ember: (typeof this.embers)[number]) {
+    Phaser.Utils.Array.Remove(this.embers, ember);
+    this.tweens.add({ targets: ember.image, alpha: 0, scale: 0.3, duration: 120, onComplete: () => ember.image.destroy() });
   }
 
   /** The boss hits a wall. When it is angry, rocks fall near the player. */
@@ -263,7 +325,8 @@ export class BattleScene extends Phaser.Scene {
         const length = Math.min(120, (config.dashSpeed * config.dashMs) / 1000);
         const night = this.config.arena === 'cave' ? 0 : darknessAt(session.state.data.time);
         this.marks.lineStyle(config.radius, 0xff5a4a, 0.3 + night * 0.4); // stronger in the dark
-        this.marks.lineBetween(enemy.x, enemy.y + 6, enemy.x + brain.aim.x * length, enemy.y + 6 + brain.aim.y * length);
+        if (!config.shots) this.marks.lineBetween(enemy.x, enemy.y + 6, enemy.x + brain.aim.x * length, enemy.y + 6 + brain.aim.y * length);
+        for (const a of this.shotAngles(enemy)) this.marks.lineBetween(enemy.x, enemy.y, enemy.x + Math.cos(a) * 90, enemy.y + Math.sin(a) * 90);
       }
       if (config.enraged) {
         this.marks.fillStyle(0x14101c, 0.9).fillRect(138, 252, 204, 10);
@@ -275,7 +338,10 @@ export class BattleScene extends Phaser.Scene {
   private drawArena() {
     const cave = this.config.arena === 'cave';
     const frame = (tile: number) => tile - 1; // pictures count from zero
-    const [plain, other, special] = cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble] : [TILE.forest, TILE.forest2, TILE.tallGrass];
+    const swamp = this.config.arena === 'swamp';
+    const [plain, other, special] = cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
+      : swamp ? [TILE.mud, TILE.mud2, TILE.mud2] : [TILE.forest, TILE.forest2, TILE.tallGrass];
+    const trees = swamp ? ['mangrove1', 'mangrove2'] : ['tree1', 'tree2', 'tree3'];
     this.add.tileSprite(0, 0, 480, 272, 'tile', frame(plain)).setOrigin(0);
     for (let i = 0; i < 90; i++) {
       this.add.image(Phaser.Math.Between(0, 29) * 16 + 8, Phaser.Math.Between(2, 16) * 16 + 8, 'tile', frame(i % 3 ? other : special));
@@ -292,7 +358,7 @@ export class BattleScene extends Phaser.Scene {
       for (const x of [120, 360]) addFire(this, x, 34, 3);
     } else {
       const tree = (x: number, y: number, i: number) =>
-        this.add.image(x, y, ['tree1', 'tree2', 'tree3'][i % 3]).setOrigin(0.5, 1).setDepth(y > 230 ? 19 : 2 + y * 0.001);
+        this.add.image(x, y, trees[i % trees.length]).setOrigin(0.5, 1).setDepth(y > 230 ? 19 : 2 + y * 0.001);
       for (let i = 0; i < 17; i++) tree(i * 30, 50 + (i % 2) * 4, i);
       for (let i = 0; i < 7; i++) for (const x of [2, 478]) tree(x + (i % 2 ? 7 : -5) * (x < 240 ? 1 : -1), 82 + i * 28, i + (x < 240 ? 0 : 1));
       for (let i = 0; i < 17; i++) {
@@ -305,6 +371,7 @@ export class BattleScene extends Phaser.Scene {
       addText(this, 240, 256, 'RUN v', '#5a3a24').setOrigin(0.5);
     }
     if (!cave) addSky(this).set(darknessAt(session.state.data.time), 0.4); // lighter than outside, so attacks stay clear
+    if (swamp) addFog(this, 0.35);
     addAir(this, this.config.arena);
   }
 
@@ -323,6 +390,7 @@ export class BattleScene extends Phaser.Scene {
     this.player.anims.stop();
     this.slash.setVisible(false);
     this.marks.clear();
+    for (const ember of [...this.embers]) this.removeEmber(ember);
     for (const enemy of this.enemies) enemy.setVelocity(0, 0);
     if (outcome === 'win') {
       const coins = this.config.enemies.reduce((sum, id) => sum + ENEMIES[id].coins, 0);

@@ -4,6 +4,8 @@ import { canvas, seeded } from './canvas.mjs';
 const GRASS = ['4f9a3e', '5fae47', '6dbb4e', '86cd5c', 'a5de72'];
 const FOREST = ['2c6b3c', '367a43', '418a4b', '529c52', '6eb45e'];
 
+const MUD = ['23443f', '2f5a4c', '3a6b55', '4a7d5c', '6a9a68'];
+
 /** Draws the ground tiles over the simple ones. */
 export function drawGround(tile) {
   const lawn = (colors, seed, tufts) => (r, c) => {
@@ -28,6 +30,23 @@ export function drawGround(tile) {
     for (const [x, h] of [[1, 8], [4, 11], [7, 9], [10, 12], [13, 8]]) {
       c.line(x, 15, x - 1, 15 - h + 3, 1, FOREST[0]); c.line(x + 1, 15, x + 1, 15 - h, 1, FOREST[4]); c.line(x + 2, 15, x + 3, 15 - h + 2, 1, FOREST[3]);
     }
+  });
+  tile('mud', lawn(MUD, 7, 1));
+  tile('mud2', lawn(MUD, 33, 3));
+  ['bog', 'bog2', 'bog3'].forEach((name, f) => tile(name, (r) => {
+    r(0, 0, 16, 16, '1c4a55');
+    for (const [x, y, w] of [[2, 4, 5], [10, 9, 4], [4, 13, 4]]) {
+      for (let k = 0; k < w; k++) { r((x + f * 2 + k) % 16, y, 1, 1, '34717a'); r((x + f * 2 + k + 1) % 16, y + 1, 1, 1, '163c48'); }
+    }
+    r((8 + f * 3) % 15, 6, 1, 1, '7fd6c0');
+  }));
+  tile('lily', (r, c) => {
+    c.ball(6, 6, 4.5, 3, ['1f5c4a', '3b8a5c', '6dbb72']); c.line(6, 6, 10, 5, 1, '1c4a55');
+    c.ball(11, 12, 3.4, 2.2, ['1f5c4a', '3b8a5c', '6dbb72']); r(5, 4, 3, 2, 'f7c6dc'); r(6, 3, 1, 1, 'fff1f7'); r(6, 4, 1, 1, 'ffe15a');
+  });
+  tile('reeds', (r, c) => {
+    for (const [x, h] of [[2, 11], [5, 14], [9, 12], [13, 9]]) { c.line(x, 15, x + 1, 15 - h, 1, '5f8c5a'); c.line(x + 1, 15, x + 3, 15 - h + 4, 1, '3b6a50'); }
+    r(6, 1, 2, 4, '8a5c3a'); r(10, 3, 2, 4, '8a5c3a');
   });
   const dirt = (seed, stones) => (r) => {
     const rand = seeded(seed);
@@ -94,11 +113,11 @@ export function drawGround(tile) {
 /**
  * Edges drawn over a tile where its neighbor is grass (or sand).
  * Columns: north, east, south, west, then corners NE, SE, SW, NW.
- * Rows: grass, forest, grass by water, forest by water, sand by water.
+ * Rows: grass, forest, grass by water, forest by water, sand by water, mud by water.
  */
 export function drawFringe(path) {
-  const img = canvas(16 * 8, 16 * 5);
-  const kinds = [[GRASS, false], [FOREST, false], [GRASS, true], [FOREST, true], [['c9a968', 'e3c888', 'f1dca6', 'fbebc2', 'fff5d8'], true]];
+  const img = canvas(16 * 8, 16 * 6);
+  const kinds = [[GRASS, false], [FOREST, false], [GRASS, true], [FOREST, true], [['c9a968', 'e3c888', 'f1dca6', 'fbebc2', 'fff5d8'], true], [MUD, true]];
   kinds.forEach(([colors, wet], row) => {
     const depthAt = (i) => [3, 4, 4, 3, 2, 3, 4, 5, 4, 3, 3, 2, 3, 4, 4, 3][i];
     for (let col = 0; col < 8; col++) {

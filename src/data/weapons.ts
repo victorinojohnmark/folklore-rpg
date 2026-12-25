@@ -1,6 +1,6 @@
 import type { ItemId } from './items';
 
-export type WeaponId = 'sword' | 'bamboo-spear' | 'iron-bolo';
+export type WeaponId = 'sword' | 'bamboo-spear' | 'iron-bolo' | 'kampilan';
 
 export interface WeaponConfig {
   name: string;
@@ -27,5 +27,9 @@ export const WEAPONS: Record<WeaponId, WeaponConfig> = {
   'iron-bolo': {
     name: 'Iron Bolo', icon: 11, about: 'A heavy blade. Hits twice as hard.', damage: 2, reach: 20, radius: 20, cooldownMs: 420,
     durability: 60, craft: { iron: 3, bamboo: 1 }, repair: { iron: 1 },
+  },
+  kampilan: {
+    name: 'Kampilan', icon: 16, about: 'A long blade from Mindanao. Strong, with long reach.', damage: 2, reach: 28, radius: 23, cooldownMs: 400,
+    durability: 90, craft: { iron: 4, capiz: 2, bamboo: 1 }, repair: { iron: 1, capiz: 1 },
   },
 };

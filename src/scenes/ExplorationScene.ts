@@ -1,9 +1,9 @@
 import * as Phaser from 'phaser';
 import { AREAS, type AreaId } from '../data/areas';
-import { BATTLES } from '../data/battles';
+import { BATTLES, LIGHTS } from '../data/battles';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, LIGHT_FOUND, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
 } from '../data/text';
 import { PRICES, sellPrice } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -12,7 +12,7 @@ import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { addToBag, BAG_SLOTS, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
 import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
-import { addAir, addDarkness, addFire, addNightLight, addSky, type Sky } from '../systems/effects';
+import { addAir, addDarkness, addFire, addFog, addNightLight, addSky, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { equip, hitsLeft, useWorkbench } from '../systems/gear';
 import { InputController } from '../systems/InputController';
@@ -101,6 +101,8 @@ export class ExplorationScene extends Phaser.Scene {
     const above = layer('above', 20); // drawn over the player
     this.scenery = addScenery(this, ground, solid, above);
     addAir(this, AREAS[area].mood);
+    const { fog } = AREAS[area];
+    if (fog) addFog(this, state.has(AMULET) ? fog * 0.25 : fog);
     this.darkness = AREAS[area].dungeon ? addDarkness(this) : null;
     this.sky = AREAS[area].dungeon ? null : addSky(this);
     this.lantern = AREAS[area].dungeon ? null : addNightLight(this, 0, 0, 1);
@@ -261,7 +263,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.ui.say(speaker.name, [...talk.pages, ...extraPages], {
       portrait,
       onDone: () => {
-        if (talk.sets === 'quest-done') audio.sfx.find();
+        if (talk.sets === 'quest-done' || talk.sets === AMULET) audio.sfx.find();
         if (talk.sets) session.state.set(talk.sets);
         this.saveNow();
         if (speaker.shop) this.openShop();
@@ -566,7 +568,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (session.state.has(needs)) return;
     const bars = this.physics.add.staticGroup();
     for (let x = area.left; x < area.right; x += 16) {
-      for (let y = area.top; y < area.bottom; y += 16) bars.create(x + 8, y + 8, 'things', 5).setDepth(5);
+      for (let y = area.top; y < area.bottom; y += 16) bars.create(x + 8, y + 8, 'things', GATES[name].roots ? 11 : 5).setDepth(GATES[name].roots ? 10 + y * 0.001 + 0.016 : 5).setScale(GATES[name].roots ? 1.5 : 1);
     }
     const collider = this.physics.add.collider(this.player, bars);
     const usable: Usable = {
@@ -597,9 +599,9 @@ export class ExplorationScene extends Phaser.Scene {
 
   private addFight(id: string, area: Phaser.Geom.Rectangle) {
     if (session.state.has(`won-${id}`)) return;
-    const { waiting } = BATTLES[id];
+    const { waiting, needs } = BATTLES[id];
     if (waiting) this.add.sprite(area.centerX, area.top - 45, waiting, 0).setDepth(5).setName(`waiting-${id}`);
-    const trigger = { area, run: () => this.startBattle(id) };
+    const trigger = { area, run: () => { if (!needs || session.state.has(needs)) this.startBattle(id); } };
     this.triggers.push(trigger);
     this.fights.set(id, trigger);
   }
@@ -642,6 +644,12 @@ export class ExplorationScene extends Phaser.Scene {
       session.state.set(`won-${id}`);
       this.children.getByName(`waiting-${id}`)?.destroy();
       this.openGates();
+      if (LIGHTS.includes(id)) {
+        const found = LIGHTS.filter((l) => session.state.has(`won-${l}`)).length;
+        if (found === LIGHTS.length) session.state.set('lights-found');
+        audio.sfx.find();
+        this.ui.say('Light', [`${LIGHT_FOUND} (${found} of ${LIGHTS.length})`]);
+      }
       if (AFTER_BATTLE[id]) this.talk(AFTER_BATTLE[id]);
     }
     this.saveNow();

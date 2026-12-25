@@ -24,6 +24,8 @@ export interface EnemyConfig extends AttackConfig {
   approach: 'circle' | 'lure' | 'stalk';
   /** Shortest time between attacks. */
   approachMs: number;
+  /** Throws fire instead of dashing. `spread` is the angle between shots, in degrees. */
+  shots?: { count: number; speed: number; spread: number };
   /** Her lower half stands in the arena. Hitting it makes her panic. */
   legs?: boolean;
   /** Bosses only: changes at half health. */
@@ -41,8 +43,14 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     approach: 'lure', speed: 0, approachMs: 500,
     windupMs: 450, dashSpeed: 260, dashMs: 330, dashes: 2, tiredMs: 1300,
   },
+  santelmo: {
+    name: 'Santelmo', sprite: 'santelmo', hp: 4, damage: 1, coins: 8, radius: 12,
+    approach: 'circle', speed: 45, approachMs: 1100,
+    windupMs: 700, dashSpeed: 0, dashMs: 250, dashes: 2, tiredMs: 1300,
+    shots: { count: 3, speed: 125, spread: 24 },
+  },
   manananggal: {
-    name: 'Manananggal', sprite: 'manananggal', hp: 8, damage: 2, coins: 12, radius: 14, legs: true,
+    name: 'Manananggal', sprite: 'manananggal', hp: 8, damage: 2, coins: 12, radius: 15, legs: true,
     approach: 'circle', speed: 75, approachMs: 1200,
     windupMs: 550, dashSpeed: 240, dashMs: 600, dashes: 2, tiredMs: 1000,
   },
