@@ -1,4 +1,4 @@
-// Cuts scenery, creatures, faces and the logo out of docs/concept.png, already at game size.
+// Cuts creatures and faces out of docs/concept.png, already at game size.
 import { canvas } from './canvas.mjs';
 import { cut, dress, fit, hex, keepBiggest, light, mirror, ramp, readPng, stamp, trim, VILLAGERS } from './concept.mjs';
 
@@ -47,10 +47,6 @@ export function drawScenes(out) {
     if (edge) img.cell(0, 0, img.w, img.h).outline('1d1420');
     img.save(out(name), colors);
   };
-  const scene = (name, points, ground, fix, k = SCENE) => save(`props/${name}`, fit(lift(points, ground, fix), k), 32, ['store', 'long-hut'].includes(name));
-
-  // ---- Logo, without the "TBD" label ----
-  save('logo', trim(lift([[34, 47], [60, 43], [160, 52], [166, 44], [192, 44], [200, 54], [250, 54], [260, 72], [260, 90], [272, 104], [294, 112], [294, 158], [264, 164], [262, 182], [100, 185], [92, 182], [60, 182], [58, 160], [32, 160], [22, 130], [20, 96], [26, 60]], ['lawn', 'path'])), 48);
 
   // ---- Creatures: calm, warning, attack, tired, calm ----
   const sheet = (name, pic, size, pose) => {

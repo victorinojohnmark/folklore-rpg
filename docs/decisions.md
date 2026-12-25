@@ -48,8 +48,9 @@ Agreed on 2026-12-25. These add to `design.md`.
 
 ## Matching the concept image
 
-- The concept image decides how the game looks. Characters, creatures, faces, dog, logo and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
+- The concept image decides how the game looks. Characters, creatures, faces, dog and the mangroves are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
 - Buildings, trees, plants, boats, the cave entrance, rock walls and small things are original drawings in `tools/art-scenery.mjs`, inspired by the concept: streaky straw, dark wood, layered leaves, and a dark outline around every part. Cropping them from the concept was rejected twice. The mangroves are the exception (`tools/concept-mangroves.mjs`): the owner likes them as they are.
+- The logo (`tools/art-logo.mjs`) and the items (`tools/art-items.mjs`, `tools/make-art.mjs`) are original drawings.
 - The camera follows whole pixels only, pictures sit on whole pixels, and movement runs once per drawn frame. Without this, scenery shakes while walking.
 - A big tree becomes a small one where it would hide a sign, a plant to pick or a person.
 - The clock is a sun by day and a moon by night. It shrinks in eighths to show how much of the day or night is left.

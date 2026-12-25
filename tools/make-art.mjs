@@ -4,6 +4,8 @@ import { drawCreatures } from './art-creatures.mjs';
 import { drawHdProps } from './art-hd-props.mjs';
 import { drawHdFringe, drawHdGround } from './art-hd-tiles.mjs';
 import { drawFromConcept } from './concept.mjs';
+import { ITEM_ART } from './art-items.mjs';
+import { drawLogo } from './art-logo.mjs';
 import { drawClock } from './art-clock.mjs';
 import { drawMangroves } from './concept-mangroves.mjs';
 import { drawScenery } from './art-scenery.mjs';
@@ -184,15 +186,10 @@ things.save(out('sprites/things.png'));
 const items = canvas(16 * 18, 16);
 const item = (i, draw) => { const c = items.cell(i * 16, 0, 16, 16); draw(c.rect, c); c.shade(); c.outline('2a1d2b'); };
 const bowl = (r, c, soup) => { c.oval(7.5, 9, 6.5, 5, 'a8502f'); c.oval(7.5, 7, 6.5, 3, 'cf7245'); c.oval(7.5, 7, 5, 2, soup); r(5, 13, 6, 1, '7d3820'); };
-item(0, (r, c) => { c.line(3, 11, 10, 3, 3, '7fae3f'); c.line(3, 11, 10, 3, 1, 'b4d466'); r(6, 8, 3, 1, '4f7a2c'); });
-item(1, (r, c) => { c.oval(7.5, 8, 6, 6, '6b4426'); c.oval(6, 6, 3, 3, '8f6036'); r(8, 5, 1, 1, '2a1d2b'); r(11, 5, 1, 1, '2a1d2b'); r(9, 8, 1, 1, '2a1d2b'); });
 item(2, (r, c) => { r(7, 7, 1, 7, '2f7d43'); c.oval(4.5, 6, 3, 2, '55a653'); c.oval(10.5, 5, 3, 2, '6fc05a'); c.oval(7.5, 3, 2, 2, '55a653'); c.oval(10, 10, 2.5, 1.5, '3f9a48'); });
 item(3, (r, c) => { c.line(3, 4, 6, 10, 4, '9a5a30'); c.line(6, 10, 11, 10, 3, '9a5a30'); r(4, 5, 1, 4, 'c98752'); r(8, 11, 3, 1, 'c98752'); });
 item(4, (r, c) => { for (const x of [4, 7, 10]) { r(x, 5, 1, 9, '8fbf3f'); c.oval(x, 4, 1.5, 3, 'f2d23d'); } r(4, 10, 7, 2, 'b98645'); });
-item(5, (r, c) => { c.oval(7.5, 9, 6.5, 4.5, 'c98a45'); c.oval(7, 7.5, 5, 2.5, 'e8bd6d'); r(4, 8, 8, 1, 'a87332'); });
-item(6, (r, c) => { bowl(r, c, 'e0b45a'); r(4, 6, 2, 2, '3f9a48'); r(9, 6, 2, 1, 'e8505b'); r(7, 7, 2, 1, '6fc05a'); });
 item(7, (r, c) => { c.line(2, 11, 8, 4, 3, '7a4aa0'); c.line(6, 12, 12, 5, 3, '9a62c4'); r(6, 6, 2, 2, 'fff6e0'); r(10, 7, 2, 2, 'fff6e0'); });
-item(8, (r, c) => { c.oval(7.5, 9, 6.5, 5, '6d7480'); c.oval(6, 7, 4, 3, '9aa2b1'); r(9, 9, 3, 2, 'cf7245'); r(5, 10, 2, 2, 'cf7245'); });
 item(9, (r, c) => { c.line(5, 10, 12, 3, 2, 'd5dce8'); c.line(3, 8, 7, 12, 2, 'f2b63d'); c.line(2, 13, 4, 11, 2, '6b4426'); });
 item(10, (r, c) => { c.line(2, 13, 10, 5, 2, 'b4d466'); c.line(10, 5, 13, 2, 3, 'f3ead6'); r(8, 6, 3, 2, 'd8393f'); });
 item(11, (r, c) => { c.line(6, 9, 11, 3, 4, 'aeb8c8'); c.line(8, 9, 13, 4, 2, 'eef3fa'); c.line(2, 13, 5, 10, 3, '6b4426'); });
@@ -217,16 +214,17 @@ slash.save(out('sprites/slash.png'));
 
 drawCreatures((name) => out(`sprites/${name}.png`));
 // Last, so the designs from the concept image replace the simpler ones.
-const conceptItem = drawFromConcept((name) => out(`sprites/${name}.png`));
+drawFromConcept((name) => out(`sprites/${name}.png`));
 drawClock((name) => out(`sprites/${name}.png`));
 drawMangroves((name) => out(`sprites/${name}.png`));
 drawScenery((name) => out(`sprites/${name}.png`));
+drawLogo((name) => out(`sprites/${name}.png`));
 drawScenes((name) => out(`sprites/${name}.png`));
 const hdItems = items.doubled();
 ['bamboo', 'coconut', , , , 'pandesal', 'sinigang', , 'iron'].forEach((name, i) => {
   const c = hdItems.cell(i * 32, 0, 32, 32);
   c.clear();
-  conceptItem(c, name);
+  ITEM_ART[name](c);
 });
 canvas(hdItems.w, hdItems.h, { px: Buffer.from(hdItems.px) }).save(out('sprites/items-big.png'), 64); // for the bag and menus
 hdItems.save(out('sprites/items.png'), 64);

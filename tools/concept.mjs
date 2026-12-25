@@ -1,4 +1,4 @@
-// Cuts characters and items out of docs/concept.png and prepares them for the game.
+// Cuts characters out of docs/concept.png and prepares them for the game.
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { canvas, gap } from './canvas.mjs';
@@ -308,12 +308,4 @@ export function drawFromConcept(out) {
   const dog = canvas(64 * 2, 64, { hd: true });
   for (let f = 0; f < 2; f++) stamp(dog.cell(f * 64, 0, 64, 64), pup, 32, 60, (x, y) => [x, y + (f && y < -14 ? 1 : 0)]);
   dog.save(out('dog'));
-
-  return (c, name) => { // item pictures, 32x32
-    const box = { bamboo: [1322, 632], coconut: [1462, 632], iron: [1392, 744], sinigang: [1153, 632], pandesal: [1232, 632], crystal: [1462, 744] }[name];
-    if (!box) return false;
-    const pic = trim(cut(get, box[0], box[1], 52, 52, { size: 32 }));
-    stamp(c, pic, 16, 16 + Math.ceil(pic.length / 2));
-    return true;
-  };
 }
