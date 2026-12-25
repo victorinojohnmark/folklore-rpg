@@ -5,7 +5,7 @@ import { drawHdProps } from './art-hd-props.mjs';
 import { drawHdFringe, drawHdGround } from './art-hd-tiles.mjs';
 import { drawFromConcept } from './concept.mjs';
 import { drawClock } from './art-clock.mjs';
-import { drawVillage } from './art-village.mjs';
+import { drawConceptProps } from './concept-props.mjs';
 import { drawScenes } from './concept-scenes.mjs';
 import { drawFurniture } from './art-furniture.mjs';
 import { drawProps } from './art-props.mjs';
@@ -218,7 +218,7 @@ drawCreatures((name) => out(`sprites/${name}.png`));
 // Last, so the designs from the concept image replace the simpler ones.
 const conceptItem = drawFromConcept((name) => out(`sprites/${name}.png`));
 drawClock((name) => out(`sprites/${name}.png`));
-drawVillage((name) => out(`sprites/${name}.png`));
+drawConceptProps((name) => out(`sprites/${name}.png`));
 drawScenes((name) => out(`sprites/${name}.png`));
 const hdItems = items.doubled();
 ['bamboo', 'coconut', , , , 'pandesal', 'sinigang', , 'iron'].forEach((name, i) => {

@@ -19,7 +19,7 @@ export function drawHdGround(sheet) {
       put(x - 2, y + 1, 5, p[0]);
     }
   };
-  const G = ['5a9430', '82b83c', '98c947', 'acd955', 'd2ee80'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'], M = ['17383a', '234f49', '2e6154', '3f7a5e', '66a273'];
+  const G = ['5a9430', '82b83c', '98c947', 'acd955', 'd2ee80'], F = ['3f7d2c', '5c9c34', '6fb03c', '84c247', 'aedc6a'], M = ['17383a', '234f49', '2e6154', '3f7a5e', '66a273'];
   const bloom = (c, x, y, petal, middle) => { for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) c.oval(x + dx, y + dy, 1.5, 1.5, petal); c.rect(x - 1, y - 1, 2, 2, middle); };
   tile('grass', lawn(G, 5, 7)); tile('grass2', lawn(G, 81, 13));
   tile('flowers', (c) => { lawn(G, 5, 6)(c); bloom(c, 8, 9, 'f2606a', 'ffe28a'); bloom(c, 23, 21, 'fffdf0', 'f2b63d'); bloom(c, 13, 25, 'ff9fb0', 'fff1c9'); });
@@ -52,8 +52,8 @@ export function drawHdGround(sheet) {
   ['water', 'water2', 'water3'].forEach((n, f) => waves(n, ['0884dc', '0c9fec', '28b4f6', '7cdcfc', 'e6faff'], f));
   ['bog', 'bog2', 'bog3'].forEach((n, f) => waves(n, ['123c4a', '184a57', '215c66', '3a8486', '8fdcc4'], f));
   tile('rice', (c) => {
-    c.rect(0, 0, 32, 32, '47732f'); const rand = seeded(6);
-    for (const y of [15, 31]) { c.rect(0, y - 1, 32, 2, '2f5a4a'); for (let x = 0; x < 32; x += 2) { const h = 9 + rand() * 5, l = (rand() - 0.5) * 4; c.line(x, y - 1, x + l, y - h, 1, ['6fa53c', '93c348', 'b9d957'][Math.floor(rand() * 3)]); if (rand() < 0.5) c.dot(x + l, y - h, 'f6e27a'); } }
+    c.rect(0, 0, 32, 32, '7a962c'); const rand = seeded(6);
+    for (const y of [15, 31]) { c.rect(0, y - 1, 32, 2, '3f7a3a'); for (let x = 0; x < 32; x += 2) { const h = 9 + rand() * 5, l = (rand() - 0.5) * 4; c.line(x, y - 1, x + l, y - h, 1, ['8fae2e', 'b4cc3c', 'd6e25a'][Math.floor(rand() * 3)]); if (rand() < 0.5) c.dot(x + l, y - h, 'f6e27a'); } }
   });
   const planks = (c) => {
     const rand = seeded(9);
@@ -90,7 +90,7 @@ export function drawHdGround(sheet) {
  */
 export function drawHdFringe(path) {
   const img = canvas(32 * 8, 32 * 6, { hd: true });
-  const G = ['5a9430', '82b83c', '98c947', 'acd955', 'd2ee80'], F = ['1f5a30', '2f7438', '3b8641', '51a04b', '7fc45c'];
+  const G = ['5a9430', '82b83c', '98c947', 'acd955', 'd2ee80'], F = ['3f7d2c', '5c9c34', '6fb03c', '84c247', 'aedc6a'];
   const kinds = [[G, false], [F, false], [G, true], [F, true], [['c9a968', 'e3c888', 'f5e0aa', 'fbebc0', 'fff6da'], true], [['17383a', '234f49', '2e6154', '3f7a5e', '66a273'], true]];
   kinds.forEach(([p, wet], row) => {
     const wave = (i) => Math.round(7 + 2 * Math.sin((i / 32) * Math.PI * 4) + 1.4 * Math.sin((i / 32) * Math.PI * 10 + 1));

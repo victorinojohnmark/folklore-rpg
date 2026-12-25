@@ -5,8 +5,8 @@ import { addFire, addNightLight } from './effects';
 /** Large pictures from sprites/props. */
 export const SCENERY_IMAGES = [
   'store', 'store-counter', 'long-hut', 'kubo', 'big-palm', 'small-palm', 'garden-bush', 'stone-well', 'stone-face', 'boat-brown', 'boat-red',
-  'wood-fence', 'notice', 'leaf-pot', 'fern', 'fern2', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix',
-  'tree1', 'tree2', 'tree3', 'bamboo', 'banana', 'bush', 'pot', 'rock', 'crystal',
+  'wood-fence', 'notice', 'leaf-pot', 'fern', 'fern2', 'leafy', 'spiky', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix',
+  'tree1', 'tree2', 'tree3', 'tree-small', 'bamboo', 'banana', 'bush', 'pot', 'rock', 'crystal',
   'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
@@ -75,11 +75,18 @@ export interface Scenery {
 
 type Layer = Phaser.Tilemaps.TilemapLayer;
 
+/** Everything placed on the map except pictures: people, signs, exits, plants to pick. */
+const peopleIn = (ground: Layer) => (ground.tilemap.getObjectLayer('things')?.objects ?? []).filter((o) => o.type !== 'prop');
+
 /** Draws the scenery for a map. `x` and `y` move everything, like the layers' own position. */
 export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, above: Layer, x = 0, y = 0): Scenery {
   const tall: Phaser.GameObjects.Image[] = [];
   const lights: Phaser.GameObjects.Image[] = [];
   const at = (layer: Layer, tx: number, ty: number) => layer.getTileAt(tx, ty)?.index ?? 0;
+
+  const people = peopleIn(ground);
+  /** True when a big tree here would cover a sign, a plant to pick or a person. */
+  const hidesSomething = (tx: number, ty: number) => people.some((o) => ['look', 'gather', 'npc'].includes(o.type) && Math.abs(o.x! - tx * 16 - 8) < 38 && o.y! < ty * 16 + 2 && o.y! > ty * 16 - 58);
 
   for (const layer of [solid, above]) {
     layer.forEachTile((tile) => {
@@ -87,7 +94,8 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
       tile.setVisible(false);
       const piece = PIECES[tile.index];
       if (!piece) return;
-      const name = piece.images[(tile.x * 7 + tile.y * 13) % piece.images.length];
+      let name = piece.images[(tile.x * 7 + tile.y * 13) % piece.images.length];
+      if (/^tree\d/.test(name) && hidesSomething(tile.x, tile.y)) name = 'tree-small';
       const baseX = x + tile.x * 16 + 8;
       const baseY = y + tile.y * 16 + 16;
       const depth = 10 + (tile.y * 16 + 16 + (piece.dy ?? 0) + (piece.front ?? 0)) * 0.001;
@@ -135,7 +143,7 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
 
 /** Ferns, flowers and stones on open grass. Only for looks: the player walks over them. */
 function addPlants(scene: Phaser.Scene, ground: Layer, others: Layer[], at: (l: Layer, x: number, y: number) => number, x: number, y: number) {
-  const people = (ground.tilemap.getObjectLayer('things')?.objects ?? []).filter((o) => o.type !== 'prop');
+  const people = peopleIn(ground);
   ground.forEachTile((tile) => {
     const forest = FOREST.has(tile.index) && tile.index !== T.tallGrass, garden = tile.index === T.garden;
     if ((!forest && !garden && !GRASS.has(tile.index)) || others.some((l) => at(l, tile.x, tile.y))) return;
@@ -146,7 +154,7 @@ function addPlants(scene: Phaser.Scene, ground: Layer, others: Layer[], at: (l: 
     if (pick % 100 >= (forest ? 12 : 15)) return;
     const px = x + tile.x * 16 + 8, py = y + tile.y * 16 + 14;
     if (garden) return void scene.add.image(px, py - 8, 'decor', [5, 5, 2][(pick >>> 8) % 3]).setDepth(1.5);
-    const kinds = forest ? ['fern', 'fern2', 'fern', 'fern2', 'flowers-blue'] : ['fern', 'fern2', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix'];
+    const kinds = forest ? ['fern', 'fern2', 'leafy', 'spiky', 'fern', 'leafy', 'flowers-orange'] : ['fern', 'fern2', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix'];
     scene.add.image(px, py, kinds[(pick >>> 8) % kinds.length]).setOrigin(0.5, 1).setDepth(10 + (tile.y * 16 + 8) * 0.001);
   });
 }
