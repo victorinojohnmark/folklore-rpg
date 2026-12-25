@@ -87,7 +87,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The sign at the start of the forest says in which direction the cave and swamp are today.
 - Chests with 8 to 20 coins are hidden in the wild. They return with every new forest.
 - The village still has fights at night, as decided earlier.
-- Map key: Tab. M was already used for sound.
+- A small map is always shown under the clock, in the village and the forest. Map key: Tab. M was already used for sound.
 
 ## Plan for a bigger game
 

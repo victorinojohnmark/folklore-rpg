@@ -45,6 +45,9 @@ interface Gate {
 type MapObject = Phaser.Types.Tilemaps.TiledObject;
 
 const SAVE_EVERY_MS = 3000;
+/** Shown on the map of the village, in pixels. */
+const VILLAGE_PLACES = ([['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
+  .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
 /** How close the player must be to find a place, in pixels. */
 const FIND_DISTANCE = 130;
 
@@ -150,6 +153,8 @@ export class ExplorationScene extends Phaser.Scene {
       this.physics.add.collider(this.player, l);
     }
     for (const object of objects) this.addObject(object);
+    const hasMap = area === 'village' || area === 'forest';
+    this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: area === 'forest' ? state.data.world : null } : null);
     if (this.regions.length) this.setFog = addFog(this, 0);
 
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
@@ -187,6 +192,7 @@ export class ExplorationScene extends Phaser.Scene {
     const [x, y] = [Math.round(this.player.x), Math.round(this.player.y)];
     this.lantern?.setPosition(x, y);
     this.darkness?.setPosition(x, y);
+    this.ui.followOnMap(this.player.feet);
   }
 
   update(_time: number, delta: number) {
@@ -390,7 +396,7 @@ export class ExplorationScene extends Phaser.Scene {
     const [tx, ty] = [Math.floor(x / 16), Math.floor(y / 16)];
     if (this.lastLook === `${tx},${ty}`) return;
     this.lastLook = `${tx},${ty}`;
-    look(world, tx, ty);
+    if (look(world, tx, ty)) this.ui.repaintMap();
 
     const zone = this.regions.find((r) => r.area.contains(x, y))?.id ?? area;
     if (zone !== this.zone) {
@@ -409,13 +415,13 @@ export class ExplorationScene extends Phaser.Scene {
   private openMap() {
     const { state } = session;
     const { world, area } = state.data;
-    if (area === 'village') return this.ui.say('Map', ['This is Baryo, your home. The forest is to the east.', 'It changes every time you leave the village, so your map of it always starts empty.']);
+    if (area === 'village') return this.ui.openMap({ player: this.player.feet, places: VILLAGE_PLACES });
     if (area !== 'forest' || !world) return this.ui.say('Map', ['You have no map of this place.']);
     const goal = state.pick(GOALS).at;
     // The golden hair of the Tikbalang shows the way, even to places not found yet.
     const known = [...this.landmarks].filter(([name]) => name === 'village' || world.found.includes(name) || (name === goal && state.has('won-tikbalang')));
-    this.ui.openWorldMap({
-      world, tiles: this.cache.tilemap.get('forest').data as TiledMap, player: this.player.feet,
+    this.ui.openMap({
+      player: this.player.feet,
       places: known.map(([name, { x, y }]) => ({ label: LANDMARKS[name].label, x, y, goal: name === goal })),
     });
   }
