@@ -41,6 +41,7 @@ export class BattleScene extends Phaser.Scene {
   private controls!: InputController;
   private enemies: Enemy[] = [];
   private slash!: Phaser.GameObjects.Image;
+  private blade!: Phaser.GameObjects.Image;
   private marks!: Phaser.GameObjects.Graphics;
   /** The Manananggal's lower half, if she is here. */
   private legs: Phaser.GameObjects.Sprite | null = null;
@@ -81,6 +82,7 @@ export class BattleScene extends Phaser.Scene {
     this.player = new Player(this, 240, 200);
     this.player.facing = 'up';
     this.slash = this.add.image(0, 0, 'slash').setDepth(15).setVisible(false);
+    this.blade = this.add.image(0, 0, 'items', 9).setOrigin(0.12, 0.88).setDepth(14).setScale(1.25).setVisible(false);
     if (session.state.data.strong) this.slash.setTint(STRONG_COLOR);
 
     const legsOwner = this.config.enemies.some((enemy) => ENEMIES[enemy].legs);
@@ -99,7 +101,7 @@ export class BattleScene extends Phaser.Scene {
     const seen = `seen-${id}`;
     if (this.config.intro && !(this.config.introOnce && session.state.has(seen))) {
       if (this.config.introOnce) session.state.set(seen);
-      this.ui.say(names, this.config.intro);
+      this.ui.say(names, this.config.intro, { portrait: this.config.portrait });
     }
   }
 
@@ -152,7 +154,10 @@ export class BattleScene extends Phaser.Scene {
       if (this.now - this.wantSwingAt < SWING.bufferMs && this.now >= this.swingAt + this.weapon.cooldownMs) this.startSwing();
       const facing = this.player.facing;
       this.player.move(direction, swinging ? RUN_SPEED * 0.4 : RUN_SPEED);
-      if (swinging) this.player.facing = facing;
+      if (swinging) {
+        this.player.facing = facing;
+        this.player.strike();
+      }
     }
     this.player.setAlpha(this.dodging ? 0.5 : this.now < this.safeUntil && Math.floor(this.now / 80) % 2 ? 0.3 : 1);
     this.updateSwing(swinging && !this.dodging);
@@ -167,12 +172,17 @@ export class BattleScene extends Phaser.Scene {
 
   private updateSwing(active: boolean) {
     this.slash.setVisible(active);
+    this.blade.setVisible(active);
     if (!active) return;
     const { reach, radius, damage } = this.weapon;
     const rad = Phaser.Math.DegToRad(ANGLE[this.player.facing]);
     const x = this.player.x + Math.cos(rad) * reach;
     const y = this.player.y + 4 + Math.sin(rad) * reach;
     this.slash.setPosition(x, y).setAngle(ANGLE[this.player.facing]).setScale(reach / 20, radius / 19);
+    // The weapon turns with the swing. Its picture points up and to the right.
+    const part = (this.now - this.swingAt) / SWING.ms;
+    this.blade.setFrame(this.weapon.icon).setAngle(ANGLE[this.player.facing] + 45 - 60 + part * 120)
+      .setPosition(this.player.x + Math.cos(rad) * 9, this.player.y + 6 + Math.sin(rad) * 9);
     this.hitLegs(x, y, radius);
     for (const ember of [...this.embers]) {
       if (Math.hypot(ember.image.x - x, ember.image.y - y) < radius + EMBER.radius) {
@@ -389,6 +399,7 @@ export class BattleScene extends Phaser.Scene {
     this.player.setVelocity(0, 0).setAlpha(1);
     this.player.anims.stop();
     this.slash.setVisible(false);
+    this.blade.setVisible(false);
     this.marks.clear();
     for (const ember of [...this.embers]) this.removeEmber(ember);
     for (const enemy of this.enemies) enemy.setVelocity(0, 0);

@@ -1,12 +1,12 @@
 import * as Phaser from 'phaser';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 
-export const PLAYER_FRAME = { frameWidth: 24, frameHeight: 32 };
+export const PLAYER_FRAME = { frameWidth: 32, frameHeight: 40 };
 
 const WALK_SPEED = 80; // pixels per second = 5 tiles per second
 export const PERSON_ROWS: Facing[] = ['down', 'left', 'right', 'up']; // sprite sheet row order
-const FEET = 11; // from the middle of the sprite down to the feet
-const FRAMES_PER_ROW = 3; // stand, step, step
+export const FEET = 16; // from the middle of the sprite down to the feet
+export const FRAMES_PER_ROW = 5; // stand, step, step, attack, blink
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: Facing = 'down';
@@ -20,7 +20,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.shadow = scene.add.image(x, y, 'shadow').setDepth(9);
 
     // Only the feet collide, so the head can overlap walls behind the player.
-    (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(7, 23);
+    (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(11, 32);
     this.setCollideWorldBounds(true);
 
     PERSON_ROWS.forEach((facing, row) => {
@@ -49,6 +49,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
   placeFeet({ x, y }: Direction) {
     this.setPosition(x, y - FEET);
+  }
+
+  /** Shows the attack pose. Call every frame while swinging. */
+  strike() {
+    this.anims.stop();
+    this.setFrame(PERSON_ROWS.indexOf(this.facing) * FRAMES_PER_ROW + 3);
   }
 
   move(dir: Direction, speed = WALK_SPEED) {

@@ -20,7 +20,7 @@ export interface EnemyConfig extends AttackConfig {
   coins: number;
   /** Size of its body, in pixels from the middle. */
   radius: number;
-  /** circle: flies around you. lure: sits and waits. stalk: walks toward you. */
+  /** circle: moves around you. lure: sits and waits. stalk: walks toward you. */
   approach: 'circle' | 'lure' | 'stalk';
   /** Shortest time between attacks. */
   approachMs: number;

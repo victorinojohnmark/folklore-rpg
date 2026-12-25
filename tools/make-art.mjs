@@ -1,6 +1,7 @@
 // Draws all the art. Run with: npm run art
 import { mkdirSync } from 'node:fs';
 import { drawCreatures } from './art-creatures.mjs';
+import { drawPeople } from './art-people.mjs';
 import { drawProps } from './art-props.mjs';
 import { drawFringe, drawGround } from './art-tiles.mjs';
 import { canvas } from './canvas.mjs';
@@ -134,55 +135,8 @@ drawFringe(out('tiles/fringe.png'));
 mkdirSync(out('sprites/props'), { recursive: true });
 drawProps((name) => out(`sprites/props/${name}.png`));
 
-// ---- People (3 frames x 4 directions, 24x32) ----
-const EYES = '2b2336', SHOE = '5a3a24';
-function person(file, { dress, hair, skin = 'f0b98a', shirt, scarf, pants, hat, bun }) {
-  const mix = (hex, k) => [0, 2, 4].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k + (k > 1 ? 14 : 0)))).toString(16).padStart(2, '0')).join('');
-  const hairLight = mix(hair, 1.45), shirtDark = mix(shirt, 0.78), scarfDark = scarf && mix(scarf, 0.7);
-  const img = canvas(72, 128);
-  ['down', 'left', 'right', 'up'].forEach((dir, row) => {
-    for (let f = 0; f < 3; f++) {
-      const c = img.cell(f * 24, row * 32, 24, 32);
-      const r = c.rect, bob = f ? 1 : 0;
-      const b = (x, y, w, h, col) => r(x, y + bob, w, h, col);
-      r(8, 24, 3, f === 1 ? 4 : 5, pants); r(13, 24, 3, f === 2 ? 4 : 5, pants);
-      r(8, f === 1 ? 28 : 29, 3, 2, SHOE); r(13, f === 2 ? 28 : 29, 3, 2, SHOE);
-      b(7, 17, 10, 7, shirt); b(7, 23, 10, 1, SHOE);
-      b(5, 18, 2, 5, skin); b(17, 18, 2, 5, skin); b(5, 18, 2, 2, shirt); b(17, 18, 2, 2, shirt);
-      b(4, 4, 16, 11, hair); b(6, 2, 12, 14, hair);
-      if (bun) { b(9, 0, 6, 3, hair); b(10, 0, 3, 1, hairLight); }
-      if (!bun && !hat) { b(5, 3, 2, 2, hair); b(9, 1, 3, 2, hair); b(15, 2, 4, 2, hair); b(3, 8, 1, 4, hair); b(20, 8, 1, 4, hair); }
-      const cheek = dress ? 'cdb9dc' : 'e58f78', skinDark = mix(skin, 0.84);
-      if (dir === 'down') {
-        b(6, 8, 12, 8, skin); b(6, 15, 12, 1, skinDark);
-        for (const x of [8, 14]) { b(x, 10, 2, 4, EYES); b(x, 10, 1, 2, 'ffffff'); }
-        b(6, 13, 2, 1, cheek); b(16, 13, 2, 1, cheek); b(11, 14, 2, 1, skinDark);
-        b(6, 7, 3, 3, hair); b(9, 7, 4, 2, hair); b(13, 7, 2, 1, hair); b(15, 7, 3, 3, hair); // fringe
-      }
-      if (dir === 'left') { b(5, 8, 9, 8, skin); b(5, 15, 9, 1, skinDark); b(7, 10, 2, 4, EYES); b(7, 10, 1, 2, 'ffffff'); b(6, 13, 1, 1, cheek); b(5, 7, 8, 2, hair); b(11, 8, 3, 3, hair); }
-      if (dir === 'right') { b(10, 8, 9, 8, skin); b(10, 15, 9, 1, skinDark); b(15, 10, 2, 4, EYES); b(16, 10, 1, 2, 'ffffff'); b(17, 13, 1, 1, cheek); b(11, 7, 8, 2, hair); b(10, 8, 3, 3, hair); }
-      b(8, 3, 5, 1, hairLight); b(6, 4, 3, 1, hairLight); b(7, 5, 1, 1, hairLight);
-      if (dir === 'up') { b(8, 8, 1, 4, hairLight); b(14, 9, 1, 4, hairLight); }
-      if (dir === 'down' || dir === 'up') { b(7, 21, 1, 2, shirtDark); b(16, 18, 1, 5, shirtDark); b(9, 22, 6, 1, shirtDark); }
-      b(7, 23, 10, 1, SHOE); if (dir === 'down') b(11, 23, 2, 1, 'f2b63d');
-      if (scarf) { b(7, 16, 10, 2, scarf); b(7, 17, 10, 1, scarfDark); if (dir === 'down') { b(11, 18, 3, 3, scarf); b(13, 19, 1, 2, scarfDark); } if (dir === 'up') b(9, 18, 2, 3, scarfDark); }
-      if (dress) { // a long gown, and hair down to the waist
-        b(6, 18, 12, 12, shirt); b(5, 24, 14, 6, shirt); b(16, 18, 2, 12, shirtDark); b(9, 25, 1, 5, shirtDark); b(13, 26, 1, 4, shirtDark);
-        b(3, 9, 3, 13, hair); b(18, 9, 3, 13, hair); if (dir === 'up') b(5, 10, 14, 13, hair);
-        if (dir === 'down') { b(9, 20, 6, 2, skin); b(11, 18, 2, 1, 'bfe6e0'); }
-      }
-      if (hat) { b(1, 6, 22, 2, '9a6c34'); b(2, 6, 20, 1, 'c4924e'); b(4, 4, 16, 2, 'dfb46c'); b(7, 2, 10, 2, 'e8c486'); b(10, 1, 4, 1, 'f7dca0'); b(6, 5, 12, 1, 'b98645'); }
-      c.outline('2a1d2b');
-    }
-  });
-  img.save(out(`sprites/${file}.png`));
-}
-person('player', { hair: '3a2f4a', shirt: 'f3ead6', scarf: 'd8393f', pants: '34507c' });
-person('aling-rosa', { hair: 'c9c6d2', shirt: '4f8a6a', scarf: 'e6d3a0', pants: '6b4a7c', bun: true });
-person('mang-tomas', { hair: '4a3426', skin: 'd99b6c', shirt: '9cba5a', pants: '7a5a3a', hat: true });
-person('aling-nena', { hair: '2f2530', shirt: 'e8752e', scarf: 'f2b63d', pants: '8a2430', bun: true });
-person('totoy', { hair: '3a2a20', skin: 'e0a878', shirt: '3f8fd0', pants: 'a8502f' });
-person('white-lady', { hair: '1d1a2b', skin: 'e6e4f2', shirt: 'eef3ff', pants: 'eef3ff', dress: true });
+mkdirSync(out('sprites/portraits'), { recursive: true });
+drawPeople((name) => out(`sprites/${name}.png`));
 
 // ---- Things (16x16 frames in one row) ----
 const things = canvas(16 * 12, 16);

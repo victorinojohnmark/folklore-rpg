@@ -7,6 +7,8 @@ import { addLightTextures } from '../systems/effects';
 import { SCENERY_IMAGES } from '../systems/scenery';
 import { FONT } from '../ui/text';
 
+const PORTRAITS = [...Object.keys(VILLAGERS), 'nuno', 'tikbalang'];
+
 export class PreloadScene extends Phaser.Scene {
   constructor() {
     super('Preload');
@@ -24,11 +26,13 @@ export class PreloadScene extends Phaser.Scene {
     for (const name of SCENERY_IMAGES) this.load.image(name, `sprites/props/${name}.png`);
     this.load.spritesheet('manananggal-legs', 'sprites/manananggal-legs.png', { frameWidth: 32, frameHeight: 40 });
     this.load.image('ember', 'sprites/ember.png');
+    this.load.spritesheet('furniture', 'sprites/furniture.png', { frameWidth: 24, frameHeight: 24 });
+    for (const name of PORTRAITS) this.load.image(`portrait-${name}`, `sprites/portraits/${name}.png`);
     this.load.image('slash', 'sprites/slash.png');
     for (const person of ['player', ...Object.keys(VILLAGERS)]) {
       this.load.spritesheet(person, `sprites/${person}.png`, PLAYER_FRAME);
     }
-    for (const [name, size] of [['aswang', 48], ['santelmo', 48], ['tiyanak', 48], ['manananggal', 96], ['tikbalang', 80]] as const) {
+    for (const [name, size] of [['aswang', 64], ['santelmo', 48], ['tiyanak', 48], ['manananggal', 96], ['tikbalang', 80]] as const) {
       this.load.spritesheet(name, `sprites/${name}.png`, { frameWidth: size, frameHeight: size });
     }
     for (const area of Object.keys(AREAS)) this.load.tilemapTiledJSON(area, `maps/${area}.tmj`);

@@ -37,23 +37,39 @@ export function drawCreatures(out) {
     c.rect(x + 1, y, 1, 2, WHITE); c.rect(x + w - 2, y, 1, 2, WHITE);
   };
 
-  creature('aswang', 48, (c, f, step) => {
-    const fur = ['2c2038', '4a3659', '6f5482'], skin = ['a57e9c', 'cfaac4', 'ecd0e0'], w = ['4a1a38', '8f3358', 'c2577a'];
-    const y = f === TIRED ? 5 : f === ATTACK ? 2 : step;
-    const lift = [step ? -2 : 7, 14, -4, -9][f];
-    wing(c, 19, 22 + y, -1, 18, lift, w); wing(c, 28, 22 + y, 1, 18, lift, w);
-    c.limb(20, 35 + y, 18, 40 + y, 2, 1.5, fur); c.limb(27, 35 + y, 29, 40 + y, 2, 1.5, fur);
-    for (const x of [16, 19, 28, 31]) c.rect(x, 41 + y, 1, 2, WHITE);
-    c.ball(23.5, 31 + y, 7.5, 7.5, fur); c.ball(23.5, 32 + y, 4.5, 5, skin);
-    c.limb(17, 28 + y, f === ATTACK ? 13 : 16, 34 + y, 2, 1.5, fur); c.limb(30, 28 + y, f === ATTACK ? 34 : 31, 34 + y, 2, 1.5, fur);
-    for (const s of [-1, 1]) { // ears
-      c.poly([[23.5 + s * 4, 13 + y], [23.5 + s * 13, 3 + y], [23.5 + s * 11, 17 + y]], fur[1]);
-      c.poly([[23.5 + s * 6, 13 + y], [23.5 + s * 11.5, 6 + y], [23.5 + s * 10, 15 + y]], w[2]);
+  // Looks like a thin person with long hair, but moves on all fours and has claws and a long tongue.
+  creature('aswang', 64, (c, f, step) => {
+    const skin = ['56506e', '8b86a3', 'c0bcd0'], hair = ['0f0c16', '221c2e', '40364f'], cloth = ['3d2230', '65384a', '8f5866'];
+    const y = [step, 5, -4, 7][f], M = 31.5;
+    const claws = (x, cy, up) => { for (const d of [-3, -1, 1, 3]) c.line(x + d, cy, x + d * 1.5, cy + (up ? -5 : 4), 1, WHITE); };
+    // Bent back legs.
+    for (const s of [-1, 1]) {
+      const kx = M + s * (f === ATTACK ? 12 : 15), ky = 36 + y;
+      c.limb(M + s * 6, 42 + y, kx, ky, 4, 3, skin); c.limb(kx, ky, M + s * (f === ATTACK ? 9 : 13), f === ATTACK ? 54 : 54, 2.8, 2, skin);
+      c.ball(M + s * (f === ATTACK ? 9 : 13), 55, 3.6, 2, skin);
     }
-    c.ball(23.5, 17 + y, 11, 9.5, fur); c.ball(23.5, 19 + y, 8.5, 7, skin);
-    c.poly([[17, 9 + y], [23, 16 + y], [24, 16 + y], [31, 9 + y]], fur[1]); // hair point
-    eyes(c, [18, 26], 16 + y, f); c.rect(23, 21 + y, 2, 1, skin[0]);
-    fangs(c, 20, 23 + y, 8, f === ATTACK);
+    c.ball(M, 38 + y, 9, 9, cloth); for (let i = 0; i < 6; i++) c.line(M - 7 + i * 2.8, 44 + y, M - 8 + i * 3, 49 + y + (i % 2) * 2, 2, cloth[i % 2]);
+    // Long hair down the back.
+    for (const s of [-1, 1]) for (const [dx, len] of [[10, 20], [6, 26]]) c.limb(M + s * dx, 18 + y, M + s * (dx + 3) + (step ? 1 : 0), 20 + len + y, 4, 1, hair);
+    // Arms: on the ground, raised, or reaching.
+    const [ex, ey, hx, hy] = [[13, 40, 9, 54], [17, 28, 20, 14], [17, 32, 22, 42], [14, 44, 17, 55]][f];
+    for (const s of [-1, 1]) {
+      const up = f === WARN, base = f === CALM || f === TIRED ? 0 : y;
+      c.limb(M + s * 7, 31 + y, M + s * ex, ey + base, 3, 2.3, skin); c.limb(M + s * ex, ey + base, M + s * hx, hy + base, 2.3, 1.9, skin);
+      c.ball(M + s * hx, hy + base, 2.8, 2.2, skin); claws(M + s * hx, hy + base, up);
+    }
+    // Head and messy hair.
+    c.ball(M, 20 + y, 11.5, 11.5, hair); c.ball(M, 23 + y, 8, 9, skin);
+    c.poly([[M - 11, 27 + y], [M - 11, 14 + y], [M - 4, 8 + y], [M + 5, 8 + y], [M + 11, 14 + y], [M + 11, 27 + y], [M + 7, 20 + y], [M + 5, 25 + y], [M + 2, 16 + y], [M - 1, 21 + y], [M - 4, 16 + y], [M - 7, 26 + y]], hair[1]);
+    for (const [a, b, d, e] of [[-7, 15, -3, 10], [-3, 13, 2, 9], [4, 13, 7, 14]]) c.line(M + a, b + y, M + d, e + y, 1, hair[2]);
+    for (const s of [-1, 1]) {
+      const x = s < 0 ? M - 6 : M + 3;
+      if (f === TIRED) { c.rect(x, 24 + y, 4, 1, hair[0]); continue; }
+      c.oval(x + 1.5, 23.5 + y, 2.8, 2.4, '2a2236'); c.rect(x, 22 + y, 3, 3, f === CALM ? GOLD : RED); c.dot(x + 1, 23 + y, hair[0]); c.dot(x, 22 + y, WHITE);
+    }
+    const wide = f === ATTACK || f === WARN;
+    c.rect(M - 4, 28 + y, 9, wide ? 4 : 2, '4a1020'); for (const x of [-4, -1, 1, 4]) c.rect(M + x, 28 + y, 1, 2, WHITE);
+    if (wide) { c.limb(M, 31 + y, M + 3, 39 + y, 1.6, 1, ['8e1f3a', 'd84a68', 'ff8fa0']); } // long tongue
   });
 
   creature('tiyanak', 48, (c, f, step) => {

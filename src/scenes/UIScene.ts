@@ -33,7 +33,8 @@ export class UIScene extends Phaser.Scene {
   private speaker!: Phaser.GameObjects.Text;
   private body!: Phaser.GameObjects.Text;
   private more!: Phaser.GameObjects.Text;
-  private portrait!: Phaser.GameObjects.Sprite;
+  private portrait!: Phaser.GameObjects.Image;
+  private portraitFrame!: Phaser.GameObjects.Rectangle;
   private dialogue: DialogueSession | null = null;
   private onDone?: () => void;
   private menu: { title: string | (() => string); items: () => MenuItem[]; selected: number } | null = null;
@@ -57,12 +58,13 @@ export class UIScene extends Phaser.Scene {
     this.goal = addText(this, 472, 8, '', '#f9dc5c').setOrigin(1, 0).setStroke('#14141f', 4);
     this.banner = addText(this, 240, 48, '', '#ffffff', 16).setOrigin(0.5).setStroke('#14141f', 6).setAlpha(0);
 
-    this.portrait = this.add.sprite(BOX.x + 34, BOX.y + 46, 'player', 0).setScale(2).setCrop(0, 0, 24, 24);
+    this.portraitFrame = this.add.rectangle(BOX.x + 7, BOX.y + 7, 58, 58, 0xd9b566).setOrigin(0);
+    this.portrait = this.add.image(BOX.x + 8, BOX.y + 8, 'portrait-nuno').setOrigin(0);
     this.speaker = addText(this, 0, BOX.y + 9, '', '#f9dc5c');
     this.body = addText(this, 0, BOX.y + 24, '');
     this.more = addText(this, BOX.x + BOX.w - 16, BOX.y + BOX.h - 14, 'v', '#f9dc5c');
     this.box = this.add.container(0, 0, [
-      addPanel(this, BOX.x, BOX.y, BOX.w, BOX.h), this.portrait, this.speaker, this.body, this.more,
+      addPanel(this, BOX.x, BOX.y, BOX.w, BOX.h), this.portraitFrame, this.portrait, this.speaker, this.body, this.more,
     ]).setVisible(false);
     this.tweens.add({ targets: this.more, y: '+=2', duration: 300, yoyo: true, repeat: -1 });
   }
@@ -81,11 +83,12 @@ export class UIScene extends Phaser.Scene {
     return this.dialogue !== null;
   }
 
-  /** Opens the dialogue box. `portrait` is a person's sprite sheet. */
+  /** Opens the dialogue box. `portrait` is a name from sprites/portraits. */
   say(name: string, pages: string[], { portrait, onDone }: { portrait?: string; onDone?: () => void } = {}) {
-    const left = BOX.x + (portrait ? 66 : 12);
+    const left = BOX.x + (portrait ? 76 : 12);
     this.portrait.setVisible(!!portrait);
-    if (portrait) this.portrait.setTexture(portrait, 0).setCrop(0, 0, 24, 24);
+    this.portraitFrame.setVisible(!!portrait);
+    if (portrait) this.portrait.setTexture(`portrait-${portrait}`);
     this.speaker.setText(name).setX(left);
     this.body.setX(left).setWordWrapWidth(BOX.x + BOX.w - left - 14);
     // Wrap first, so words do not jump to the next line while being typed.

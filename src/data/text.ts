@@ -10,6 +10,8 @@ export interface Talk {
 export interface Speaker {
   name: string;
   talks: Talk[];
+  /** A picture from sprites/portraits. Villagers use their own name. */
+  portrait?: string;
   /** Given for free whenever the player has none in the bag, so there is always some food. */
   gift?: { item: ItemId; page: string };
   /** Said at night instead of the usual talks. */
@@ -131,6 +133,7 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
   'swamp-campfire': { name: 'Campfire', effect: 'rest', talks: [{ pages: ['A fisherman left this fire. You rest and feel fully healed.'] }] },
   nuno: {
     name: 'Nuno sa Punso',
+    portrait: 'nuno',
     effect: 'bless',
     talks: [
       { sets: 'nuno-blessing', pages: ['You bow your head and say, "Tabi-tabi po."', 'Two small eyes blink inside the mound. "Hm! A polite one. Take my blessing."', 'You gained one more heart, and you are fully healed.'] },
@@ -179,6 +182,7 @@ export const AMULET = 'anting-anting';
 export const AFTER_BATTLE: Record<string, Speaker> = {
   tikbalang: {
     name: 'Tikbalang',
+    portrait: 'tikbalang',
     talks: [{
       pages: [
         'Enough... You are strong, and you did not run.',

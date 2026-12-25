@@ -55,6 +55,7 @@ export class ExplorationScene extends Phaser.Scene {
   /** Fixed fights that are still to be won, by battle id. */
   private fights = new Map<string, Trigger>();
   private torches = new Map<string, Phaser.GameObjects.Sprite>();
+  private flames = new Map<string, Phaser.GameObjects.Sprite>();
   private puzzle!: TorchPuzzle;
   private lastFeet: Direction = { x: 0, y: 0 };
   /** Kept when changing areas, so walking in and out does not reset the safe steps. */
@@ -85,6 +86,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.gates = [];
     this.fights.clear();
     this.torches.clear();
+    this.flames.clear();
     this.puzzle = new TorchPuzzle(Object.keys(TORCHES).sort((a, b) => TORCHES[a].order - TORCHES[b].order));
     this.leaving = false;
 
@@ -177,7 +179,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.player.move(this.controls.direction());
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
-    this.prompt.setVisible(!!target).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 18);
+    this.prompt.setVisible(!!target).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 22);
     if (target && action) return target.use();
     const trigger = this.triggers.find((t) => t.area.contains(x, y));
     const walked = Math.hypot(x - this.lastFeet.x, y - this.lastFeet.y);
@@ -261,7 +263,7 @@ export class ExplorationScene extends Phaser.Scene {
     const usual = session.state.pick(speaker.talks);
     const talk = speaker.night && isNight(session.state.data.time) ? { pages: speaker.night } as typeof usual : usual;
     this.ui.say(speaker.name, [...talk.pages, ...extraPages], {
-      portrait,
+      portrait: portrait ?? speaker.portrait,
       onDone: () => {
         if (talk.sets === 'quest-done' || talk.sets === AMULET) audio.sfx.find();
         if (talk.sets) session.state.set(talk.sets);
@@ -337,7 +339,7 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private floatText(text: string) {
-    const label = addText(this, Math.round(this.player.x), Math.round(this.player.y) - 24, text)
+    const label = addText(this, Math.round(this.player.x), Math.round(this.player.y) - 28, text)
       .setOrigin(0.5, 1).setStroke('#14141f', 4).setDepth(31);
     this.tweens.add({ targets: label, y: label.y - 16, alpha: 0, duration: 1100, onComplete: () => label.destroy() });
   }
@@ -513,8 +515,10 @@ export class ExplorationScene extends Phaser.Scene {
 
   // ---- Dungeon parts ----
 
+  /** Chest (0 closed, 1 open) or torch stand (2). */
   private addSolid(x: number, y: number, frame: number) {
-    const sprite = this.physics.add.staticSprite(x, y, 'things', frame).setDepth(10 + y * 0.001);
+    const sprite = this.physics.add.staticSprite(x, y - 4, 'furniture', frame).setDepth(10 + (y + 8) * 0.001);
+    (sprite.body as Phaser.Physics.Arcade.StaticBody).setSize(16, 14).setOffset(4, 9);
     this.physics.add.collider(this.player, sprite);
     return sprite;
   }
@@ -537,10 +541,11 @@ export class ExplorationScene extends Phaser.Scene {
 
   private addTorch(name: string, x: number, y: number) {
     const solved = session.state.has('torches-lit');
-    const torch = this.addSolid(x, y, solved ? 3 : 2);
+    const torch = this.addSolid(x, y, 2);
     this.torches.set(name, torch);
-    if (solved) addFire(this, x, y - 6, 11);
-    addText(this, x, y - 16, TORCHES[name].mark, '#c9b8e6').setOrigin(0.5).setDepth(29);
+    if (solved) addFire(this, x, y - 14, 11);
+    else this.flames.set(name, this.add.sprite(x, y - 14, 'fire').play('fire').setDepth(11).setVisible(false));
+    addText(this, x, y - 28, TORCHES[name].mark, '#c9b8e6').setOrigin(0.5).setDepth(29);
     if (solved) return;
     this.usables.push({ x, y, use: () => this.lightTorch(name) });
   }
@@ -548,7 +553,7 @@ export class ExplorationScene extends Phaser.Scene {
   private lightTorch(name: string) {
     if (session.state.has('torches-lit')) return;
     const result = this.puzzle.light(name);
-    this.torches.forEach((torch, key) => torch.setFrame(this.puzzle.lit.includes(key) ? 3 : 2));
+    this.flames.forEach((flame, key) => flame.setVisible(this.puzzle.lit.includes(key)));
     if (result === 'wrong') {
       audio.sfx.wrong();
       this.ui.say('Torch', [TORCH_TEXT.wrong]);
@@ -558,7 +563,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (result === 'solved') {
       session.state.set('torches-lit');
       audio.sfx.gate();
-      this.torches.forEach((lit) => addFire(this, lit.x, lit.y - 6, 11));
+      this.torches.forEach((lit) => addFire(this, lit.x, lit.y - 10, 11));
       this.ui.say('Torch', [TORCH_TEXT.solved]);
     }
   }

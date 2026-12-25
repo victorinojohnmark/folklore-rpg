@@ -8,6 +8,8 @@ export interface BattleConfig {
   intro?: string[];
   /** Show the intro only the first time. */
   introOnce?: boolean;
+  /** Picture for the intro. */
+  portrait?: string;
   /** This creature waits in the room before the fight. */
   waiting?: string;
   /** The fight only starts once this flag is set. */
@@ -39,12 +41,12 @@ export const BATTLES: Record<string, BattleConfig> = {
   },
   'first-fight': {
     enemies: ['aswang'], arena: 'forest', music: 'battle', canEscape: false,
-    intro: ['Wings beat above you. An Aswang dives at travelers near the bridge!', 'SPACE swings your sword. SHIFT dodges, and nothing can hurt you while you dodge.', 'When its eyes turn red, it is about to swoop. Move aside, then strike while it is tired!'],
+    intro: ['Something with long hair crawls out of the dark. An Aswang hunts travelers near the bridge!', 'SPACE swings your sword. SHIFT dodges, and nothing can hurt you while you dodge.', 'When its eyes turn red, it is about to leap. Move aside, then strike while it is tired!'],
   },
   'hall-fight': { enemies: ['aswang', 'aswang'], arena: 'cave', music: 'battle', canEscape: false },
   'treasure-fight': { enemies: ['tiyanak', 'aswang'], arena: 'cave', music: 'battle', canEscape: false },
   tikbalang: {
-    enemies: ['tikbalang'], arena: 'cave', music: 'boss', canEscape: false, waiting: 'tikbalang',
+    enemies: ['tikbalang'], arena: 'cave', music: 'boss', canEscape: false, waiting: 'tikbalang', portrait: 'tikbalang',
     intro: ['Another human? You came to steal from me, like the others!', 'Then run in circles until you are lost forever!'],
   },
 };
