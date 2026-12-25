@@ -8,17 +8,18 @@ import {
   AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HOOK, HORN, LANDMARKS, LEVELS, MIRROR, MIRROR_TEXT, POST_TEXT, waterLevel, LOW_TIDE, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { TILE as T } from '../data/tiles';
+import { BAGS, CHARMS, FIREFLY_MAP, FIREFLY_PRICE, FORGE, type CharmId } from '../data/charms';
 import { PRICES, sellPrice } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
-import { addToBag, BAG_SLOTS, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
+import { addToBag, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
 import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
 import { addAir, addDarkness, addFire, addFog, addGlow, addNightLight, addSky, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { EmberPuzzle } from '../systems/EmberPuzzle';
-import { equip, hitsLeft, useWorkbench } from '../systems/gear';
+import { bagSlots, buyBag, buyCharm, equip, forge, hitsLeft, ownedWeapons, repairAll, repairPrice, useWorkbench, weaponOf, wearCharm } from '../systems/gear';
 import { directionTo, look, newWorld } from '../systems/exploration';
 import { hookLanding } from '../systems/HookLine';
 import { InputController } from '../systems/InputController';
@@ -294,7 +295,7 @@ export class ExplorationScene extends Phaser.Scene {
 
     const { encounters, nightEncounters } = AREAS[this.zone];
     const danger = isNight(session.state.data.time) ? nightEncounters ?? encounters : encounters;
-    const battle = danger && this.encounters.walk(walked, danger);
+    const battle = danger && this.encounters.walk(walked, session.state.data.charm === 'tagabulag' ? { ...danger, chance: danger.chance / 2 } : danger);
     if (battle) this.startBattle(battle);
   }
 
@@ -408,7 +409,7 @@ export class ExplorationScene extends Phaser.Scene {
           this.openGates(); // some roads open because of a talk
         }
         this.saveNow();
-        if (speaker.shop) this.openShop();
+        if (speaker.shop) this.openShop(speaker.shop);
         if (talk.choices) this.choose(speaker.name, talk.choices);
         if (talk.goes) this.goTo(talk.goes.to, talk.goes.at);
         if (talk.ending) this.end();
@@ -426,7 +427,7 @@ export class ExplorationScene extends Phaser.Scene {
         if (sets) session.state.set(sets);
         if (heart) session.state.addHeart();
         if (sets) audio.sfx.find();
-        else audio.sfx.wrong();
+        else if (result !== 'visit-city') audio.sfx.wrong();
         this.ui.say(name, pages, { portrait, onDone: () => this.goTo(goes.to, goes.at) });
       },
     })));
@@ -569,7 +570,7 @@ export class ExplorationScene extends Phaser.Scene {
     const usable: Usable = {
       x, y,
       use: () => {
-        if (!addToBag(session.state.data.bag, item)) {
+        if (!addToBag(session.state.data.bag, item, bagSlots(session.state.data))) {
           return this.ui.say('Bag', ['Your bag is full. Store materials at home, or eat some food in the cave.']);
         }
         session.state.data.picked.push(id);
@@ -597,7 +598,7 @@ export class ExplorationScene extends Phaser.Scene {
   /** Free food for a player who has none. Returns the page to show, if any. */
   private takeGift({ gift }: Speaker): string[] {
     const { bag } = session.state.data;
-    if (!gift || bag[gift.item] || !addToBag(bag, gift.item)) return [];
+    if (!gift || bag[gift.item] || !addToBag(bag, gift.item, bagSlots(session.state.data))) return [];
     return [gift.page];
   }
 
@@ -658,14 +659,14 @@ export class ExplorationScene extends Phaser.Scene {
 
   private openBag() {
     const { data } = session.state;
-    this.ui.openMenu(() => `Bag  ${slotsUsed(data.bag)}/${BAG_SLOTS} slots`, () => [
-      ...(['sword', ...Object.keys(data.weapons)] as WeaponId[]).map((id): MenuItem => {
-        const { name, icon, about, durability } = WEAPONS[id];
+    this.ui.openMenu(() => `Bag  ${slotsUsed(data.bag)}/${bagSlots(data)} slots`, () => [
+      ...ownedWeapons(data).map((id): MenuItem => {
+        const { name, icon, about, durability } = weaponOf(data, id);
         const left = hitsLeft(data, id);
         const condition = !durability ? '' : left ? ` ${Math.ceil((left / durability) * 100)}%` : ' (broken)';
         return {
           label: `${name}${condition}${data.weapon === id ? ' - in use' : ''}`, icon,
-          about: left ? about : 'Broken. Repair it at the workbench in your home.',
+          about: left ? about : 'Broken. Repair it at home, or ask Mang Berting.',
           run: () => {
             if (equip(data, id)) audio.sfx.swing();
             else audio.sfx.wrong();
@@ -676,6 +677,7 @@ export class ExplorationScene extends Phaser.Scene {
         label: ITEMS[id].name, count: String(count), icon: ITEMS[id].icon, about: ITEMS[id].about,
         run: () => this.eat(id),
       })),
+      ...(data.charms.length ? [{ label: 'Charms', icon: CHARMS[data.charm ?? data.charms[0]].icon, about: data.charm ? `You wear: ${CHARMS[data.charm].name}.` : 'You wear none.', run: () => this.openCharms() }] : []),
       { label: 'Journal', icon: 18, about: `Now: ${session.state.pick(GOALS).text || 'Enjoy the new morning.'}`, run: () => this.openJournal() },
     ], { grid: true });
   }
@@ -717,13 +719,75 @@ export class ExplorationScene extends Phaser.Scene {
     }));
   }
 
-  private openShop() {
+  /** The sound of buying, or of not being able to. */
+  private trade(ok: boolean, sound: () => void = audio.sfx.pick) {
+    if (!ok) return audio.sfx.wrong();
+    sound();
+    this.saveNow();
+  }
+
+  private openShop(shop: NonNullable<Speaker['shop']>) {
+    if (shop === 'forge') this.openForge();
+    else if (shop === 'charms') this.openCharmShop();
+    else if (shop === 'weaver') this.openWeaver();
+    else this.openStore();
+  }
+
+  /** The blacksmith: better weapons that stay better, and repairs for coins. */
+  private openForge() {
     const { data } = session.state;
-    const trade = (ok: boolean) => {
-      if (!ok) return audio.sfx.wrong();
-      audio.sfx.pick();
-      this.saveNow();
-    };
+    this.ui.openMenu(() => `Forge  (${data.coins} coins)`, () => [
+      ...ownedWeapons(data).map((id): MenuItem => {
+        const { name, icon } = weaponOf(data, id), next = FORGE[data.forged[id] ?? 0];
+        if (!next) return { label: `${name}: finished`, icon, about: 'Berting looks at it for a long time. "I cannot make it better. Nobody can."', run: () => audio.sfx.wrong() };
+        return {
+          label: `${next.name} ${name}: ${next.coins}`, icon, about: `${next.about} It never wears off.\n${this.needsText(next.needs)}`,
+          run: () => this.trade(forge(data, id) === 'done', audio.sfx.find),
+        };
+      }),
+      ...(repairPrice(data) ? [{ label: `Repair everything: ${repairPrice(data)}`, about: 'All your weapons, as good as new. No materials needed.', run: () => this.trade(repairAll(data)) }] : []),
+    ]);
+  }
+
+  private openCharmShop() {
+    const { data } = session.state;
+    this.ui.openMenu(() => `Charms  (${data.coins} coins)`, () => (Object.keys(CHARMS) as CharmId[]).map((id): MenuItem => {
+      const { name, icon, price, about } = CHARMS[id], owned = data.charms.includes(id);
+      return { label: owned ? `${name}: yours` : `${name}: ${price}`, icon, about: owned ? `${about}\nChange charms in your bag.` : about, run: () => this.trade(buyCharm(data, id), audio.sfx.find) };
+    }));
+  }
+
+  private openWeaver() {
+    const { data } = session.state;
+    this.ui.openMenu(() => `Weaver  (${data.coins} coins)`, () => {
+      const next = BAGS[data.bagSize + 1], map = session.state.has(FIREFLY_MAP);
+      return [
+        next ? { label: `${next.name}: ${next.price}`, icon: 22, about: `A bigger bag, with ${next.slots} slots. Now you have ${bagSlots(data)}.`, run: () => this.trade(buyBag(data), audio.sfx.find) }
+          : { label: 'Great Bayong: yours', icon: 22, about: 'The biggest bag she can weave.', run: () => audio.sfx.wrong() },
+        {
+          label: map ? 'Firefly Map: yours' : `Firefly Map: ${FIREFLY_PRICE}`, icon: 23, about: 'Shows the rooms and chests of every dungeon. Secret rooms stay secret.',
+          run: () => {
+            const ok = !map && data.coins >= FIREFLY_PRICE;
+            if (ok) { data.coins -= FIREFLY_PRICE; session.state.set(FIREFLY_MAP); }
+            this.trade(ok, audio.sfx.find);
+          },
+        },
+      ];
+    });
+  }
+
+  /** In the bag: choose the one charm to wear. */
+  private openCharms() {
+    const { data } = session.state;
+    this.ui.openMenu('Wear one charm', () => data.charms.map((id): MenuItem => ({
+      label: `${CHARMS[id].name}${data.charm === id ? ' - worn' : ''}`, icon: CHARMS[id].icon, about: CHARMS[id].about,
+      run: () => { wearCharm(data, id); this.trade(true); },
+    })));
+  }
+
+  private openStore() {
+    const { data } = session.state;
+    const trade = (ok: boolean) => this.trade(ok);
     const sell = () => this.ui.openMenu(() => `Sell  (${data.coins} coins)`, () =>
       entries(data.bag).filter(([id]) => PRICES[id]).map(([id, count]) => ({
         label: `${ITEMS[id].name} x${count}: +${sellPrice(id)}`, icon: ITEMS[id].icon, about: 'Sell one.',
@@ -738,7 +802,7 @@ export class ExplorationScene extends Phaser.Scene {
       ...entries(PRICES).map(([id, price]): MenuItem => ({
         label: `${ITEMS[id].name}: ${price}`, icon: ITEMS[id].icon, about: `${ITEMS[id].about}\nYou have ${countOf(id, data.bag, data.storage)}.`,
         run: () => {
-          const ok = data.coins >= price && addToBag(data.bag, id);
+          const ok = data.coins >= price && addToBag(data.bag, id, bagSlots(data));
           if (ok) data.coins -= price;
           trade(ok);
         },
@@ -805,7 +869,7 @@ export class ExplorationScene extends Phaser.Scene {
       return {
         label: `${food.name} (have ${bag[recipe.makes] ?? 0})`, icon: food.icon, about: `${this.needsText(recipe.needs)}\n${food.about}`,
         run: () => {
-          const result = cook(recipe, bag, storage);
+          const result = cook(recipe, bag, storage, bagSlots(session.state.data));
           if (result === 'cooked') {
             audio.sfx.find();
             return this.saveNow();

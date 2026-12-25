@@ -1,3 +1,4 @@
+import { FIREFLY_MAP } from '../data/charms';
 import * as Phaser from 'phaser';
 import type { AreaId } from '../data/areas';
 import { keysHeld, roomFlag, type Dungeon, type Link } from '../data/dungeon';
@@ -41,7 +42,7 @@ export interface MapMarks {
 const MINI = { x: 414, y: 64, w: 56, h: 40 };
 const MENU = { x: 12, y: 66, w: 250, row: 18 };
 const CARD = { x: 268, w: 200, h: 132 };
-const GRID = { columns: 4, rows: 3, slot: 38 };
+const GRID = { columns: 4, rows: 4, slot: 38 };
 /** The pause button, next to the hearts. Taps a little outside it count too. */
 const PAUSE = { x: 170, y: 7, size: 20, around: 9 };
 const BOX = { x: 8, y: 188, w: 464, h: 76 };
@@ -304,13 +305,13 @@ export class UIScene extends Phaser.Scene {
   /** What the player knows: rooms they entered, and doors seen from those rooms. */
   private knownRooms() {
     const { plan, room } = this.dungeon!, has = (flag: string) => session.state.has(flag);
-    const been = (id: AreaId) => has(roomFlag(id));
+    const been = (id: AreaId) => has(roomFlag(id)), all = has(FIREFLY_MAP);
     const open = ({ gate }: Link) => !gate || has(GATES[gate].needs);
-    const links = plan.links.filter((link) => (been(link.rooms[0]) || been(link.rooms[1])) && (open(link) || !GATES[link.gate!].crack));
+    const links = plan.links.filter((link) => (been(link.rooms[0]) || been(link.rooms[1]) || (all && !link.rooms.some((id) => plan.rooms[id]!.secret))) && (open(link) || !GATES[link.gate!].crack));
     const next = new Set(links.flatMap((link) => link.rooms));
     const rooms = (Object.entries(plan.rooms) as [AreaId, NonNullable<Dungeon['rooms'][AreaId]>][])
       .filter(([id, { secret }]) => been(id) || (next.has(id) && !secret))
-      .map(([id, { x, y, label, chests = [] }]) => ({ id, x, y, label, been: been(id), here: id === room, chest: been(id) && chests.some((c) => !has(CHESTS[c].gives)) }));
+      .map(([id, { x, y, label, chests = [] }]) => ({ id, x, y, label, been: been(id), named: been(id) || all, here: id === room, chest: (been(id) || all) && chests.some((c) => !has(CHESTS[c].gives)) }));
     return { rooms, links: links.map((link) => ({ ...link, open: open(link) })), at: (id: AreaId) => plan.rooms[id]! };
   }
 
@@ -358,12 +359,12 @@ export class UIScene extends Phaser.Scene {
       g.fillRect(Math.min(p.x, q.x) - 2, Math.min(p.y, q.y) - 2, Math.abs(p.x - q.x) + 4, Math.abs(p.y - q.y) + 4);
       if (!open) locks.push([(p.x + q.x) / 2, (p.y + q.y) / 2, !!GATES[gate!].smallKey]);
     }
-    for (const { id, label, been, here, chest } of rooms) {
+    for (const { id, label, been, named, here, chest } of rooms) {
       const { x, y } = middle(id);
       g.fillStyle(0x0b1020).fillRect(x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2);
       g.fillStyle(here ? 0xffe08a : been ? 0x9fb2d4 : 0x39405e).fillRect(x - w / 2, y - h / 2, w, h);
       g.fillStyle(been ? 0x4c5a8c : 0x1b2036).fillRect(x - w / 2 + 2, y - h / 2 + 2, w - 4, h - 4);
-      this.menuParts.add(addText(this, x, y - 3, been ? label : '?', here ? '#ffe08a' : been ? '#ffffff' : '#7f8fc0').setOrigin(0.5, 0));
+      this.menuParts.add(addText(this, x, y - 3, named ? label : '?', here ? '#ffe08a' : been ? '#ffffff' : '#7f8fc0').setOrigin(0.5, 0));
       if (chest) icon(x + w / 2, y - 6, 0);
       if (here) this.menuParts.add(this.add.image(x - w / 2 - 4, y - 2, 'hud-head').setScale(0.5));
     }

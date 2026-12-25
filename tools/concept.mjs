@@ -126,6 +126,10 @@ export const VILLAGERS = {
   dalisay: { size: 62, hair: ['17101e', '33243a', '5e4465'], skin: 0.9, scarf: ['a8741e', 'f2b63d', 'ffe58a'], shirt: ['23506a', '3f86a8', '84c6dc'], skirt: ['7a1f2c', 'b43240', 'e0626a'], tail: true },
   'lolo-isko': { size: 78, hair: ['8a8894', 'cfceda', 'fbfaff'], skin: 0.82, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['a3875a', 'e0cc98', 'fff3cf'], pants: ['23405a', '3f6a88', '74a4bc'], hat: true },
   maya: { size: 62, hair: ['17101e', '33243a', '5e4465'], skin: 0.86, scarf: ['9c4218', 'e06c28', 'ffa65c'], shirt: ['a8741e', 'f2b63d', 'ffe58a'], skirt: ['1f5a5a', '2f8a88', '74c8bc'], tail: true },
+  'mang-berting': { size: 80, hair: ['2a2630', '55505e', '8a8494'], skin: 0.78, scarf: ['3a2418', '6e4630', 'a87048'], shirt: ['4a3a34', '8a7466', 'c4ac98'], pants: ['2c2a38', '4a485c', '727088'], leather: true },
+  // The engkanto of the night market: one has a taro leaf for a hat, the other silver hair.
+  ambo: { size: 56, hair: ['4a3a2a', '7c6446', 'b89a6c'], face: ['5c7a4c', '9cbc78', 'd0e4a8'], scarf: ['8a4a18', 'd8862c', 'ffc860'], shirt: ['5a2c4c', '8c4a78', 'c47cac'], pants: ['3a2c24', '64503c', '94795a'], leaf: true },
+  lira: { size: 74, hair: ['6c7494', 'b4bedc', 'f2f6ff'], face: ['8a84b4', 'd4cdec', 'fbf6ff'], scarf: ['1f5a5a', '3fa89c', '9ce8d4'], shirt: ['3a3470', '6a5cac', 'a89ce0'], skirt: ['1f3a58', '3a6a90', '7cb4d0'], tail: true },
   totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
 };
 /** They share the hero's build too, with long hair and a gown. Their large faces come from the concept. */
@@ -209,6 +213,19 @@ export function dress(pic, look, view) {
   }
   if (look.bun) { c.ball(view === 'side' ? 24 : 32, top + 1, 9.5, 8.5, ['1a1020', '1a1020', '1a1020']); c.ball(view === 'side' ? 24 : 32, top + 1, 8.5, 7.5, look.hair); c.line(view === 'side' ? 18 : 26, top + 8, view === 'side' ? 29 : 38, top + 7, 2, 'd8393f'); }
   if (look.band) { for (let i = -15; i <= 15; i++) { const by = y(0.12) + (i * i) / 22; c.rect(32 + i, Math.round(by), 1, 4, i < -6 ? 'ffe08a' : 'f2b63d'); c.dot(32 + i, by + 4, 'a8701e'); } }
+  if (look.leather && view !== 'back') { // a blacksmith's apron
+    const ax = view === 'side' ? X + 3 : X, half = view === 'side' ? 6 : 8, a = y(0.6), z = y(0.9);
+    c.poly([[ax - half - 1, a], [ax + half + 1, a], [ax + half + 2, z + 1], [ax - half - 2, z + 1]], '1a1020'); c.poly([[ax - half, a], [ax + half, a], [ax + half + 1, z], [ax - half - 1, z]], '7a4a2c');
+    c.line(ax - half + 1, a + 1, ax - half, z - 1, 2, 'a8683e'); c.rect(ax - half, a, half * 2 + 1, 2, '4c2c1c'); c.rect(ax - 3, a + 8, 7, 5, '5c3620');
+  }
+  if (look.leaf) { // a taro leaf, tied on like a hat
+    const m = 32, base = y(0.3);
+    c.poly([[m - 27, base + 3], [m - 15, top + 3], [m - 2, top - 3], [m + 14, top + 2], [m + 27, base + 5], [m + 13, base], [m, base + 3], [m - 13, base]], '0d2a2c');
+    c.poly([[m - 24, base + 1], [m - 14, top + 5], [m - 2, top], [m + 13, top + 4], [m + 24, base + 2], [m + 12, base - 2], [m, base + 1], [m - 13, base - 2]], '3a8a44');
+    c.poly([[m - 22, base], [m - 13, top + 6], [m - 2, top + 1], [m - 3, base - 1], [m - 13, base - 3]], '66b84e');
+    for (const x of [-18, -9, 9, 18]) c.line(m - 1, top + 2, m + x, base - 2, 1, 'b4e07c');
+    c.line(m - 1, top + 1, m, base, 1, 'd8f09c');
+  }
   if (look.hat) { // salakot
     const m = 32, base = y(0.3), tip = top + 1;
     c.poly([[m - 28, base], [m, tip - 2], [m + 28, base], [m + 18, base + 6], [m - 18, base + 6]], '2a1810');

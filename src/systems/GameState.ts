@@ -1,4 +1,5 @@
 import type { AreaId } from '../data/areas';
+import type { CharmId } from '../data/charms';
 import type { WeaponId } from '../data/weapons';
 import type { Items } from './bag';
 import type { WorldData } from './exploration';
@@ -25,6 +26,13 @@ export interface SaveData {
   time: number;
   weapon: WeaponId;
   weapons: OwnedWeapons;
+  /** How many times the blacksmith improved each weapon. */
+  forged: Partial<Record<WeaponId, number>>;
+  charms: CharmId[];
+  /** The charm being worn. */
+  charm: CharmId | null;
+  /** Which bag, from BAGS in data/charms.ts. */
+  bagSize: number;
   /** The wild land of this trip, or null before the first one. */
   world: WorldData | null;
   /** What was seen of the mountain. It never changes, so this is kept. */
@@ -40,7 +48,7 @@ export interface SaveData {
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
   bag: {}, storage: {}, picked: [], strong: false,
-  coins: 0, time: 8, weapon: 'sword', weapons: {}, world: null, mountain: null, sea: null, coast: null, loops: 0, chapter: 0,
+  coins: 0, time: 8, weapon: 'sword', weapons: {}, forged: {}, charms: [], charm: null, bagSize: 0, world: null, mountain: null, sea: null, coast: null, loops: 0, chapter: 0,
 });
 
 /** The current game: health, story flags and place. */

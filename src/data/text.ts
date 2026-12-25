@@ -33,14 +33,14 @@ export interface Speaker {
   /** The flag of the Moon Stone that gives their memory back for good, and what they say then. */
   remembers?: string;
   recalls?: string[];
-  /** Opens the shop after talking. */
-  shop?: boolean;
+  /** Opens this shop after talking. */
+  shop?: 'store' | 'forge' | 'charms' | 'weaver';
 }
 
 /** One of the three children. Only one of them is real. */
 function totoyInGarden(line: string, result = 'wrong-totoy'): Speaker {
   return {
-    name: 'Totoy?', look: 'totoy',
+    name: 'Totoy?', look: 'totoy', away: ['totoy-home', 'never'],
     talks: [
       { pages: ['He is chasing fireflies, and does not hear you. Maybe the lady at the palace can help.'] },
       {
@@ -136,7 +136,7 @@ export const VILLAGERS: Record<string, Speaker> = {
     ],
     remembers: 'won-buwaya',
     recalls: ['Suki! MY SUKI! I asked for your name on so many mornings. How embarrassing! I will never forget my best customer again.'],
-    shop: true,
+    shop: 'store',
     gift: { item: 'pandesal', page: 'Here, take this pandesal for the road. Come back if you run out!' },
     talks: [
       { pages: ['Welcome, suki! The carts cannot get through the forest, so I only have a few things. I buy materials too.'] },
@@ -341,6 +341,30 @@ export const VILLAGERS: Record<string, Speaker> = {
       { when: 'totoy-home', pages: ['The palace was all gold! But the rice had no taste, so I knew. Lola always says: no salt, no eating!'] },
     ],
   },
+  'mang-berting': {
+    name: 'Mang Berting',
+    forgets: [
+      ['A customer! First time at my forge? Watch your toes, and your eyebrows.', '(The mutya glows.) "...Wait. That edge on your blade. That is MY work. When did I do that?"'],
+      ['New face! Hm. Your sword has my mark on it, and I have never seen you. Strange morning.'],
+    ],
+    remembers: 'won-siyokoy',
+    recalls: ['Ha! I knew it. I never forget a blade, and this one I fixed again and again. For you!'],
+    night: ['I work at night too. The fire keeps bad things away. What do you need?'],
+    shop: 'forge',
+    talks: [
+      { pages: ['I am Berting, the panday. Bring me iron from the cave and some coins, and I will improve your blade.', 'My work never wears off. Not even when the sun rises twice, as they say.'] },
+      { when: 'won-tikbalang', pages: ['Still in one piece, you and your blade! Come, let us make it better.'] },
+      { when: 'the-end', pages: ['They say a small one stood before the Bakunawa, with a blade from MY forge. I cried into the fire. Sssss!'] },
+    ],
+  },
+  'ambo': {
+    name: 'Ambo the Duwende', shop: 'charms',
+    talks: [{ pages: ['Psst! Down here. Welcome to the night market. It is always night enough, in this city.', 'I sell charms. Old words, small stones. Wear one at a time, or they will argue.'] }],
+  },
+  'lira': {
+    name: 'Lira the Weaver', shop: 'weaver',
+    talks: [{ pages: ['I weave bayong from leaves that never dry, and maps from the light of fireflies.', 'I take human coins. They are so round and pretty. We do not know what you use them for.'] }],
+  },
   engkantada: {
     name: 'Engkantada',
     talks: [
@@ -354,6 +378,7 @@ export const VILLAGERS: Record<string, Speaker> = {
         ],
       },
       { when: 'met-engkantada', pages: ['Three children: two in the west, one in the east. Listen to what they say about home, and about food.'] },
+      { when: 'totoy-home', pages: ['You came back, and nobody called you! Guests like you are rare. Walk around. The market is open for friends.', 'But the old rule still stands, small one. Do not eat here, if you want to go home.'] },
     ],
   },
   'totoy-west': totoyInGarden('This black rice is the best thing I ever ate! Did you try it? You should eat too. Eat, eat!'),
@@ -373,6 +398,7 @@ export const OUTCOMES: Record<string, { name: string; portrait?: string; pages: 
     pages: ['The rice is soft and sweet, but it has no salt at all. Your eyes feel heavy...', 'Your head clears in time. You wake up under the balete, with leaves in your hair.'],
     goes: { to: 'forest', at: 'from-balete' },
   },
+  'visit-city': { name: 'Old Balete', pages: ['You close your eyes and step into the light...'], goes: { to: 'hidden-city', at: 'from-balete' } },
   'found-totoy': {
     name: 'Engkantada', portrait: 'engkantada', sets: 'totoy-home', heart: true,
     pages: [
@@ -435,7 +461,10 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
         pages: ['"Tabi-tabi po. I am looking for a boy."', 'The music grows louder. The hollow fills with golden light, and you step inside...'],
         goes: { to: 'hidden-city', at: 'from-balete' },
       },
-      { when: 'totoy-home', pages: ['"Tabi-tabi po." The leaves shake softly, as if someone waved at you.'] },
+      {
+        when: 'totoy-home', pages: ['"Tabi-tabi po." The leaves shake softly, and the hollow fills with golden light. The night market is open.'],
+        choices: [{ label: 'Stay here', about: 'Not now.' }, { label: 'Step inside', about: 'Visit the Hidden City and its night market.', result: 'visit-city' }],
+      },
     ],
   },
   feast: {

@@ -3,7 +3,6 @@ import { BATTLES, type BattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import { AMULET } from '../data/text';
 import { TILE } from '../data/tiles';
-import { WEAPONS } from '../data/weapons';
 import { Enemy } from '../entities/Enemy';
 import { Fighter } from '../entities/Fighter';
 import { Player } from '../entities/Player';
@@ -12,7 +11,7 @@ import { audio } from '../systems/audio';
 import { darknessAt } from '../systems/clock';
 import { addAir, addFire, addFog, addSky } from '../systems/effects';
 import { SWING } from '../systems/fightPose';
-import { wear } from '../systems/gear';
+import { wear, weaponOf } from '../systems/gear';
 import { InputController } from '../systems/InputController';
 import { touch } from '../systems/touch';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
@@ -31,7 +30,7 @@ const STRONG_COLOR = 0xf9dc5c;
 /** Running away takes a moment of holding down, so a dodge or a slip near the exit never ends the fight. */
 const EXIT = { left: 208, right: 272, holdMs: 900 };
 const RUN_SPEED = 95;
-const DODGE = { ms: 260, cooldown: 620, speed: 240 };
+const DODGE = { ms: 260, cooldown: 620, speed: 240, /* with the Tagaliwas charm */ longMs: 340, fastCooldown: 560 };
 const LEGS = { radius: 13, panicMs: 2000, againMs: 5500 };
 const SAFE_AFTER_HIT_MS = 1000;
 const ROCK_FALL_MS = 850;
@@ -205,11 +204,15 @@ export class BattleScene extends Phaser.Scene {
   // ---- Player ----
 
   private get dodging() {
-    return this.now < this.dodgeAt + DODGE.ms;
+    return this.now < this.dodgeAt + (this.slips ? DODGE.longMs : DODGE.ms);
+  }
+
+  private get slips() {
+    return session.state.data.charm === 'tagaliwas';
   }
 
   private get weapon() {
-    return WEAPONS[session.state.data.weapon];
+    return weaponOf(session.state.data);
   }
 
   /** Shows the hero's pose for this moment. */
@@ -225,7 +228,7 @@ export class BattleScene extends Phaser.Scene {
 
   private updatePlayer(action: boolean, dodge: boolean) {
     const direction = this.controls.direction();
-    if (dodge && this.now >= this.dodgeAt + DODGE.cooldown) {
+    if (dodge && this.now >= this.dodgeAt + (this.slips ? DODGE.fastCooldown : DODGE.cooldown)) {
       const { facing } = this.player;
       const rad = Phaser.Math.DegToRad(ANGLE[facing]);
       this.dodgeDirection = direction.x || direction.y ? direction : { x: Math.cos(rad), y: Math.sin(rad) };
@@ -378,7 +381,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.hurtAt = this.now;
-    session.state.hurt(damage);
+    session.state.hurt(session.state.data.charm === 'kabal' ? Math.max(1, damage - 1) : damage);
     audio.sfx.hurt();
     this.impact('hurt');
     this.flashRed();

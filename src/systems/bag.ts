@@ -1,9 +1,10 @@
+import { BAGS } from '../data/charms';
 import { ITEMS, type ItemId, type Recipe } from '../data/items';
 
 /** How many of each item. Items with none left are removed. */
 export type Items = Partial<Record<ItemId, number>>;
 
-export const BAG_SLOTS = 6;
+export const BAG_SLOTS = BAGS[0].slots;
 export const STACK_SIZE = 5;
 
 export const entries = (items: Items) => Object.entries(items) as [ItemId, number][];
@@ -18,8 +19,8 @@ function change(items: Items, id: ItemId, amount: number) {
 }
 
 /** Returns false, and changes nothing, if there is no room. */
-export function addToBag(bag: Items, id: ItemId): boolean {
-  if (slotsUsed({ ...bag, [id]: (bag[id] ?? 0) + 1 }) > BAG_SLOTS) return false;
+export function addToBag(bag: Items, id: ItemId, slots = BAG_SLOTS): boolean {
+  if (slotsUsed({ ...bag, [id]: (bag[id] ?? 0) + 1 }) > slots) return false;
   change(bag, id, 1);
   return true;
 }
@@ -54,11 +55,11 @@ export function pay(needs: Items, bag: Items, storage: Items): boolean {
 }
 
 /** Changes nothing unless it works. */
-export function cook(recipe: Recipe, bag: Items, storage: Items): 'cooked' | 'missing' | 'full' {
+export function cook(recipe: Recipe, bag: Items, storage: Items, slots = BAG_SLOTS): 'cooked' | 'missing' | 'full' {
   const newBag = { ...bag };
   const newStorage = { ...storage };
   if (!pay(recipe.needs, newBag, newStorage)) return 'missing';
-  if (!addToBag(newBag, recipe.makes)) return 'full';
+  if (!addToBag(newBag, recipe.makes, slots)) return 'full';
   replace(bag, newBag);
   replace(storage, newStorage);
   return 'cooked';

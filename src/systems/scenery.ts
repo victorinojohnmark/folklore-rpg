@@ -11,7 +11,7 @@ export const SCENERY_IMAGES = [
   'horse-shrine', 'mushrooms', 'knot', 'giant-tree',
   'coral-red', 'coral-gold', 'coral-violet', 'tide-shell', 'coral-mouth', 'wreck', 'bangka-side', 'bangka-front',
   'mirror-a', 'mirror-b', 'moon-eye', 'moon-window', 'gong', 'pillar', 'broken-pillar', 'moon-altar', 'moon-temple', 'big-moon', 'moon-stone',
-  'hook-post', 'dry-fish', 'old-roots', 'water-wheel', 'root-door', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth', 'cave-hill',
+  'hook-post', 'dry-fish', 'old-roots', 'water-wheel', 'root-door', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth', 'cave-hill', 'forge', 'stall-charms', 'stall-weaver',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 
@@ -52,7 +52,7 @@ const HIDDEN = new Set<number>([
 
 /** Warm light at night: x and y from the bottom middle of the picture, and size. */
 const WINDOWS: Record<string, [number, number, number][]> = {
-  'long-hut': [[2, -46, 0.6]], kubo: [[2, -34, 0.7]], store: [[6, -26, 1]],
+  'long-hut': [[2, -46, 0.6]], forge: [[-20, -20, 0.9]], 'stall-charms': [[-20, -36, 0.5], [19, -36, 0.5]], 'stall-weaver': [[-20, -36, 0.5], [19, -36, 0.5]], kubo: [[2, -34, 0.7]], store: [[6, -26, 1]],
 };
 
 const GRASS = new Set<number>([T.grass, T.grass2, T.flowers]);

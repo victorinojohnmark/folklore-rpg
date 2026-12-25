@@ -1,4 +1,5 @@
 import { AREAS } from '../data/areas';
+import { BAGS, CHARMS, FORGE } from '../data/charms';
 import { ITEMS } from '../data/items';
 import { WEAPONS } from '../data/weapons';
 import { isWorld } from './exploration';
@@ -18,6 +19,9 @@ function isValid(d: Partial<SaveData> | null): d is SaveData {
     Number.isInteger(d.loops) && d.loops! >= 0 && Number.isInteger(d.chapter) &&
     Number.isInteger(d.coins) && d.coins! >= 0 && !!d.weapon && Object.hasOwn(WEAPONS, d.weapon) &&
     !!d.weapons && Object.entries(d.weapons).every(([id, n]) => Object.hasOwn(WEAPONS, id) && isNumber(n)) &&
+    !!d.forged && Object.entries(d.forged).every(([id, n]) => Object.hasOwn(WEAPONS, id) && Number.isInteger(n) && n! >= 0 && n! <= FORGE.length) &&
+    Array.isArray(d.charms) && d.charms.every((id) => Object.hasOwn(CHARMS, id)) && (d.charm === null || d.charms.includes(d.charm!)) &&
+    Number.isInteger(d.bagSize) && !!BAGS[d.bagSize!] &&
     [d.world, d.mountain, d.sea, d.coast].every((land) => land === null || isWorld(land)) &&
     (d.position === null || (isNumber(d.position?.x) && isNumber(d.position?.y)))
   );

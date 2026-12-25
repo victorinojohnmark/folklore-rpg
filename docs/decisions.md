@@ -189,3 +189,11 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - Trees, palms, flowers and grass move slowly in the wind (`src/systems/wind.ts`). When the game loads, it makes 12 bent copies of each plant, moved by whole pixels only, so it stays pixel art. Trunks stay still. The mangrove picture is the same; only its leaves move.
 - The wind goes from left to right, so plants do not all move at the same time. Only plants near the screen are changed, so phones stay fast.
 - The cave in the forest is inside a drawn hill (`cave-hill`). The black "top of a wall" tile is only for the inside of caves. The coast's cliff has grass and trees on top.
+
+## Blacksmith and night market (2026-12-26)
+
+- **Mang Berting, the panday**, works south of the village plaza. Each weapon has three steps: Sharpen (faster), Temper (+1 damage), Lengthen (reach). They cost coins and materials, and never wear off, also not when the moon turns back. He also repairs all weapons for coins. The workbench at home still repairs with materials.
+- **The night market** is in the Hidden City, where it is always evening, so nobody waits for the night. Ambo the Duwende sells three charms; only one is worn at a time. Lira the Weaver sells two bigger bags (8 and 10 slots) and the Firefly Map, which shows normal rooms and chests of dungeons but never secret rooms. They sell no food: eating in the city is dangerous.
+- Rules are in `src/data/charms.ts` and `src/systems/gear.ts`.
+- Folklore: *kabal* (skin that blades cannot cut), *tagaliwas* (shots miss) and *tagabulag* (not being seen) are real kinds of *anting-anting*. Our own invention: what they do in the game, and the market itself. We found no source for a night market of the engkanto.
+- Sources, read as search summaries: Wikipedia (Agimat); stuartxchange.com (Anting-Anting); The Aswang Project (Panday).

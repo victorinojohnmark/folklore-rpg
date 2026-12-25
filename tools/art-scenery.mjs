@@ -315,6 +315,42 @@ export function drawScenery(out) {
     for (const [x, y, rx] of [[13, 7, 7], [52, 6, 8]]) part(c, W, H, (t) => clump(t, x, y, rx, 4, DEEP, rand, 3), LEAF_INK);
     for (const x of [14, 53]) { part(c, W, H, (_t, rr) => { rr(x - 1, 48, 4, 12, WOOD[3]); rr(x - 1, 48, 1, 12, WOOD[5]); rr(x - 2, 47, 6, 3, STONE[3]); }); part(c, W, H, (t) => { t.oval(x + 0.5, 42, 3.4, 4.6, 'e8562c'); t.oval(x + 0.5, 43.5, 2.2, 3, 'ffa63c'); t.oval(x + 0.5, 44.5, 1.2, 1.6, 'fff0a0'); t.rect(x, 36, 2, 3, 'e8562c'); }, '5a1c18'); }
   });
+  prop('forge', 96, 84, (c, _r, W, H) => { // the panday's open shed: a stone hearth, an anvil, a water tub and finished blades
+    const rand = seeded(51), stone = (x, y, rx, ry, up) => part(c, W, H, (t) => t.ball(x, y, rx, ry, [pick(STONE, up), pick(STONE, 1 + up), pick(STONE, 2.4 + up)]), '15101f');
+    part(c, W, H, (_t, r) => { r(10, 34, 76, 42, '2a1a1c'); for (let x = 12; x < 86; x += 6) { r(x, 34, 1, 42, '1c1114'); r(x + 1, 34, 1, 42, '3c2624'); } });
+    // Blades on the wall.
+    for (const [x, len, tip] of [[52, 18, 2], [60, 15, 3], [68, 20, 1], [76, 16, 3]]) part(c, W, H, (t, r) => { r(x, 38, 3, 5, WOOD[4]); r(x - 1, 43, 5, 1, STRAW[4]); t.poly([[x, 44], [x + 3, 44], [x + 2 + tip, 44 + len - 4], [x + 1, 44 + len]], 'a9b4c8'); t.line(x, 44, x + 1, 44 + len - 3, 1, 'eef3fa'); });
+    // Hearth with a fire.
+    part(c, W, H, (t) => { t.oval(28, 58, 14, 16, '4a1a14'); t.oval(28, 60, 11, 13, '8e2f1a'); t.oval(28, 63, 8.5, 10, 'e8662c'); t.oval(28, 66, 6, 7, 'ffb347'); t.oval(28, 68, 3.4, 4.4, 'fff0a8'); }, null);
+    for (let i = 0; i <= 8; i++) { const a = Math.PI + (i / 8) * Math.PI; stone(28 + Math.cos(a) * 15, 60 + Math.sin(a) * 18, 4.4, 3.8, 1 + rand() * 0.6); }
+    for (const [x, y] of [[13, 67], [43, 67], [13, 74], [21, 76], [29, 77], [37, 76], [44, 74]]) stone(x, y, 4.8, 3.8, 0.8 + rand() * 0.6);
+    for (let i = 0; i < 9; i++) c.dot(21 + rand() * 14, 66 + rand() * 6, i % 2 ? 'ffe58a' : 'e8562c');
+    for (const x of [6, 84]) part(c, W, H, (_t, r) => { r(x, 28, 6, 53, WOOD[3]); r(x, 28, 2, 53, WOOD[5]); r(x + 5, 28, 1, 53, WOOD[1]); r(x, 44, 6, 1, WOOD[1]); r(x, 62, 6, 1, WOOD[1]); });
+    straw(c, 4, 36, 7, (y) => { const k = (y - 4) / 32; return [22 - k * 21, 73 + k * 21]; }, 52);
+    part(c, W, H, (t) => { t.limb(20, 5, 75, 5, 2.6, 2.6, [STRAW[1], STRAW[3], STRAW[5]]); for (let x = 24; x < 74; x += 8) t.line(x, 3, x + 2, 8, 1, STRAW[0]); });
+    // Anvil on a tree stump, with a hammer.
+    part(c, W, H, (t) => { t.oval(60, 78, 8, 3, WOOD[1]); t.rect(52, 70, 17, 9, WOOD[3]); t.rect(52, 70, 3, 9, WOOD[4]); t.rect(66, 70, 3, 9, WOOD[2]); t.oval(60, 70, 8, 2.6, WOOD[5]); });
+    part(c, W, H, (t) => { t.poly([[49, 60], [70, 60], [70, 64], [64, 65], [64, 68], [67, 70], [54, 70], [57, 68], [57, 65], [53, 64]], '5c6478'); t.line(50, 60, 69, 60, 1, 'b4c0d4'); t.rect(57, 65, 2, 4, '7c88a0'); });
+    part(c, W, H, (t) => { t.line(62, 58, 71, 55, 2, WOOD[5]); t.rect(59, 55, 5, 5, '8c94a8'); t.rect(59, 55, 5, 1, 'd8deea'); });
+    // Tub of water.
+    part(c, W, H, (t) => { t.rect(74, 68, 14, 12, WOOD[3]); t.oval(80.5, 80, 6.6, 2, WOOD[2]); for (const x of [77, 81, 85]) t.rect(x, 69, 1, 11, WOOD[1]); t.rect(74, 74, 14, 1, 'aeb2c4'); t.oval(80.5, 68, 7, 2.6, WOOD[5]); t.oval(80.5, 68, 5.4, 1.7, BLUE[1]); t.rect(77, 67, 3, 1, BLUE[3]); });
+  });
+  const stall = (name, cloth, goods) => prop(name, 72, 66, (c, _r, W, H) => { // a table under a cloth roof, with lanterns
+    for (const x of [6, 62]) part(c, W, H, (_t, r) => { r(x, 14, 4, 50, WOOD[2]); r(x, 14, 1, 50, WOOD[4]); });
+    part(c, W, H, (_t, r) => { r(9, 26, 54, 20, '1c1838'); for (let x = 12; x < 62; x += 7) r(x, 26, 1, 20, '2a2450'); });
+    goods(c, W, H);
+    part(c, W, H, (_t, r) => { r(3, 45, 66, 5, WOOD[4]); r(3, 45, 66, 1, WOOD[5]); r(3, 49, 66, 1, WOOD[1]); r(5, 50, 62, 13, cloth[1]); for (let x = 5; x < 67; x += 8) { r(x, 50, 3, 13, cloth[0]); r(x + 4, 50, 1, 13, cloth[2]); } r(5, 60, 62, 1, 'ffe08a'); });
+    part(c, W, H, (t) => { for (let x = 1; x < 71; x++) { const sag = Math.sin((x / 71) * Math.PI) * 3, low = 20 + sag + Math.abs(((x + 4) % 10) - 5) * 0.9; for (let y = Math.round(5 - sag * 0.6); y < low; y++) t.dot(x, y, y > low - 2 ? 'ffe08a' : Math.floor((x + 4) / 10) % 2 ? cloth[y < 9 ? 2 : 1] : cloth[y < 9 ? 1 : 0]); } });
+    for (const x of [16, 55]) part(c, W, H, (t) => { t.line(x, 22, x, 26, 1, WOOD[1]); t.oval(x, 30, 4, 4.6, 'e88a2c'); t.oval(x, 30, 2.6, 3.4, 'ffd45e'); t.oval(x, 30, 1.2, 2, 'fffbe0'); });
+  });
+  stall('stall-charms', ['5a2450', '8c3a74', 'c46aa8'], (c, W, H) => { // hanging charms and jars
+    for (const [x, len, color] of [[24, 6, 'ffd45e'], [31, 10, '7fe0c8'], [38, 5, 'f08a72'], [46, 9, 'a8dcf6']]) { c.line(x, 24, x, 26 + len, 1, 'c9a24a'); part(c, W, H, (t) => { t.oval(x, 29 + len, 2.6, 3, color); t.dot(x - 1, 28 + len, 'ffffff'); }); }
+    [22, 32, 42, 51].forEach((x, i) => jar(c, W, H, x, 45, [['3f2f70', '6f57b0', 'a996e0'], RED.slice(0, 3), BLUE.slice(0, 3), [LEAF[1], LEAF[3], LEAF[4]]][i], 5));
+  });
+  stall('stall-weaver', ['1f4a5a', '2f8088', '74c8bc'], (c, W, H) => { // woven bags and rolled maps
+    for (const [x, y, w, a, b] of [[22, 33, 12, STRAW[3], STRAW[1]], [38, 32, 14, 'b43240', 'f8e2a8']]) { part(c, W, H, (t) => { t.oval(x + w / 2, y, w / 2 - 1, 4, WOOD[3]); t.oval(x + w / 2, y + 0.6, w / 2 - 2.4, 2.8, '1c1838'); }, null); part(c, W, H, (_t, r) => { for (let j = 0; j < 12; j++) for (let i = 0; i < w; i++) r(x + i, y + j, 1, 1, ((i >> 1) + (j >> 1)) % 2 ? a : b); }); }
+    for (const x of [55, 59]) part(c, W, H, (_t, r) => { r(x, 36, 3, 9, CREAM[2]); r(x, 36, 1, 9, CREAM[3]); r(x, 40, 3, 1, RED[1]); });
+  });
   prop('cave-hill', 264, 144, (c, _r, W, H) => { // two steps of rock with grass on top. The cave mouth is another picture
     const rand = seeded(33), mid = 132;
     /** A step: `top(x)` is where its grass starts, `rim(x)` where the grass ends and the rock begins, `foot(x)` where the rock ends. */

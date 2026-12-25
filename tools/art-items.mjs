@@ -78,4 +78,30 @@ export const ITEM_ART = {
     for (const [x, y, w] of [[13, 11, 4], [16, 12, 3], [6, 22, 3], [9, 24, 3], [20, 23, 3], [21, 25, 3]]) { c.rect(x, y, w, 2, 'c4693a'); c.rect(x, y, w - 1, 1, 'f0a060'); } // rust-red ore
     for (const [x, y] of [[13, 4], [8, 16], [22, 17]]) { c.rect(x, y, 3, 1, 'eef3fa'); c.dot(x, y + 1, 'eef3fa'); }
   },
+  // ---- Charms and things from the night market ----
+  tagabulag(c) { // a closed eye on a dark stone
+    part(c, (t) => { t.line(9, 2, 15, 9, 1, 'c9a24a'); t.line(22, 2, 16, 9, 1, 'c9a24a'); });
+    part(c, (t) => t.ball(15.5, 18.5, 10, 9.6, ['241c44', '43387a', '7a6cc0']));
+    part(c, (t) => { for (let x = -6; x <= 6; x++) t.rect(15 + x, Math.round(18 + 3 * (1 - (x * x) / 36)), 1, 2, 'f3e6b8'); for (const x of [-5, -2, 2, 5]) t.line(15 + x, 21, 15 + x * 1.3, 25, 1, 'f3e6b8'); }, '1a1433');
+  },
+  tagaliwas(c) { // a white feather tied with red thread
+    part(c, (t) => { for (let i = 0; i <= 60; i++) { const s = i / 60, w = 5.4 * Math.sin(Math.PI * Math.min(1, s * 0.85 + 0.12)), x = 9 + s * 15, y = 26 - s * 23; for (let k = -w; k <= w; k += 0.5) if ((i + Math.round(k)) % 13) t.dot(x + k * 0.84, y + k * 0.55, k < -1 ? 'ffffff' : k > 2 ? '9fb4d8' : 'd8e4f6'); } });
+    c.line(7, 29, 23, 4, 1, '7c90b8');
+    part(c, (t) => { t.rect(7, 23, 7, 3, 'd8393f'); t.rect(7, 23, 7, 1, 'f58a72'); t.line(8, 26, 4, 30, 1, 'd8393f'); });
+  },
+  kabal(c) { // a bronze plate with old marks
+    part(c, (t) => { t.line(9, 1, 14, 7, 1, 'c9a24a'); t.line(22, 1, 17, 7, 1, 'c9a24a'); });
+    part(c, (t) => { t.poly([[5, 9], [15.5, 6], [26, 9], [25, 20], [15.5, 30], [6, 20]], 'a8642c'); t.poly([[7, 10], [15.5, 8], [15.5, 27], [8, 19]], 'e0984a'); t.line(7, 10, 15, 8, 1, 'ffd79a'); });
+    for (const [a, b, d, e] of [[15, 11, 15, 24], [11, 14, 20, 14], [12, 18, 19, 18], [13, 22, 18, 22]]) c.line(a, b, d, e, 1, '5a2c14');
+  },
+  bayong(c) { // a woven bag
+    part(c, (t) => { t.oval(15.5, 11, 8, 8, '8f552b'); t.oval(15.5, 11.6, 5.6, 5.8, '000000'); }, null);
+    for (let y = 4; y < 18; y++) for (let x = 9; x < 23; x++) if (((x - 15.5) / 5.6) ** 2 + ((y - 11.6) / 5.8) ** 2 < 1) c.dot(x, y, '3a2030');
+    part(c, (t) => { for (let y = 12; y < 30; y++) for (let x = 4; x < 28; x++) t.dot(x, y, ((x >> 1) + (y >> 1)) % 2 ? (x < 11 ? 'ffe0a0' : 'e6c37c') : y > 17 && y < 24 ? 'b43240' : 'a87838'); t.rect(4, 12, 24, 2, '8f552b'); t.rect(4, 12, 24, 1, 'd89b4a'); });
+  },
+  fireflyMap(c) { // an open map with three glowing lights
+    part(c, (t) => { t.poly([[3, 7], [11, 4], [20, 7], [28, 4], [28, 25], [20, 28], [11, 25], [3, 28]], 'e6c37c'); t.poly([[11, 4], [20, 7], [20, 28], [11, 25]], 'cda45c'); t.line(4, 8, 11, 5, 1, 'fff6d6'); t.line(20, 7, 27, 5, 1, 'fff6d6'); });
+    c.line(7, 21, 14, 14, 1, '6e4030'); c.line(14, 14, 17, 20, 1, '6e4030'); c.line(17, 20, 24, 11, 1, '6e4030');
+    for (const [x, y] of [[7, 21], [15, 15], [24, 11]]) { c.oval(x, y, 3, 3, '9ad84c'); c.oval(x, y, 1.8, 1.8, 'eaff9c'); c.dot(x, y, 'ffffff'); }
+  },
 };

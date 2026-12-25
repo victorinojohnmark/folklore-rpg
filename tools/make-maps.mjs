@@ -107,12 +107,13 @@ class MapBuilder {
   m.prop('notice', 25.8, 17.6, [25, 17, 2, 1]);
   m.prop('leaf-pot', 11, 18.6, [10, 18, 1, 1]); m.prop('leaf-pot', 19, 18.6, [18, 18, 1, 1]); m.prop('leaf-pot', 36, 18.4, [35, 18, 1, 1]);
   m.prop('leaf-pot', 44.8, 17.4, [44, 17, 1, 1]);
+  m.fill('ground', 18, 29, 4, 2, 'path'); m.prop('forge', 19, 29, [17, 27, 5, 2]); m.add('npc', 'mang-berting', 18.4, 30.2);
   // Fences, in pieces about two tiles wide.
   for (const [x, y] of [[9, 19], [28, 24.6], [30, 24.6], [33, 24.6], [35, 24.6], [12, 25], [14, 25], [18, 25], [26, 11], [26, 8], [37, 18.6], [19, 12], [10, 14]]) m.prop('wood-fence', x, y, [Math.floor(x - 0.8), Math.ceil(y) - 1, 2, 1]);
   // Rice field.
   m.fill('ground', 28, 28, 9, 5, 'rice'); m.fill('solid', 28, 33, 9, 1, 'fence');
-  for (const [x, y] of [[19, 31], [27, 14], [36, 9], [45, 25], [10, 6], [45, 11]]) m.prop('big-palm', x + 0.5, y + 1, [x, y, 1, 1]);
-  for (const [x, y] of [[8, 16], [21, 8], [26, 31], [37, 26], [20, 27], [38, 33], [12, 33]]) m.prop('small-palm', x + 0.5, y + 1, [x, y, 1, 1]);
+  for (const [x, y] of [[27, 14], [36, 9], [45, 25], [10, 6], [45, 11]]) m.prop('big-palm', x + 0.5, y + 1, [x, y, 1, 1]);
+  for (const [x, y] of [[8, 16], [21, 8], [26, 31], [37, 26], [38, 33], [12, 33]]) m.prop('small-palm', x + 0.5, y + 1, [x, y, 1, 1]);
   for (const [x, y] of [[13, 23], [32, 26]]) m.put(x, y, 'banana');
   for (let x = 6; x < 48; x++) { if (x < 22 || x > 24) m.tree(x, 1); if (x > 11) m.tree(x, 35); }
   for (let y = 2; y < 35; y++) if (y < 19 || y > 23) m.tree(47, y);
@@ -182,6 +183,8 @@ class MapBuilder {
   m.add('point', 'spawn', 18, 24.5); m.add('point', 'from-balete', 18, 24.5);
   m.add('exit', 'to-forest', 17, 27.2, { w: 2, h: 0.8, to: 'forest', at: 'from-balete' });
   m.add('npc', 'engkantada', 18, 12.4);
+  // The night market, along the marble roads.
+  m.prop('stall-charms', 7.5, 12.9, [6, 11, 4, 2]); m.add('npc', 'ambo', 7.5, 13.7); m.prop('stall-weaver', 28.5, 12.9, [27, 11, 4, 2]); m.add('npc', 'lira', 28.5, 13.7);
   m.add('npc', 'totoy-west', 5.5, 10.6); m.add('npc', 'totoy-south', 5.5, 23.4); m.add('npc', 'totoy-east', 30.5, 23.4);
   m.add('look', 'feast', 22.5, 15.5);
   m.save('hidden-city');
