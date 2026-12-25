@@ -1,6 +1,6 @@
 // Tile numbers shared by the art script and the map script.
 export const COLS = 8;
-export const ROWS = 9;
+export const ROWS = 10;
 const names = [
   'grass', 'flowers', 'path', 'water', 'trunk', 'leaves', 'fence', 'wall',
   'roof', 'rice', 'bridge', 'door', 'counter', 'awning', 'well', 'sand',
@@ -11,6 +11,7 @@ const names = [
   'water2', 'water3', 'grass2', 'path2', 'forest2', 'cave2', 'forestFlowers', 'riceEdge',
   'mud', 'mud2', 'bog', 'bog2', 'bog3', 'lily', 'reeds', 'mangrove',
   'marble', 'marble2', 'garden', 'silverTree', 'balete', 'palace', 'lamp', 'feast',
+  'woodFloor', 'woodFloor2', 'barkWall', 'barkTop', 'leafFloor', 'sky', 'terrace', 'stairs',
 ];
 export const T = Object.fromEntries(names.map((name, i) => [name, i + 1]));
 export const SOLID = [
@@ -18,5 +19,5 @@ export const SOLID = [
   'window', 'mound', 'sign', 'pot', 'bush', 'banana', 'roofL', 'roofR', 'boatL', 'boatR',
   'campfire', 'goods', 'bamboo', 'caveWall', 'caveTop', 'crystal', 'mural', 'rock',
   'water2', 'water3', 'bog', 'bog2', 'bog3', 'mangrove',
-  'silverTree', 'balete', 'palace', 'lamp', 'feast',
+  'silverTree', 'balete', 'palace', 'lamp', 'feast', 'barkWall', 'barkTop', 'sky', 'terrace',
 ].map((name) => T[name]);

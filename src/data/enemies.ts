@@ -30,6 +30,8 @@ export interface EnemyConfig extends AttackConfig {
   legs?: boolean;
   /** A color over the picture, for a special one of its kind. */
   tint?: number;
+  /** Walks with its back to the player, and turns only to attack. */
+  backward?: boolean;
   /** Bosses only: changes at half health. */
   enraged?: Partial<AttackConfig> & { rocks: number };
 }
@@ -49,6 +51,18 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     name: 'Tiyanak', sprite: 'tiyanak', hp: 4, damage: 2, coins: 6, radius: 12,
     approach: 'lure', speed: 0, approachMs: 500,
     windupMs: 450, dashSpeed: 260, dashMs: 330, dashes: 2, tiredMs: 1300,
+  },
+  sigbin: {
+    name: 'Sigbin', sprite: 'sigbin', hp: 5, damage: 1, coins: 8, radius: 13, backward: true,
+    approach: 'circle', speed: 80, approachMs: 1100,
+    windupMs: 550, dashSpeed: 260, dashMs: 480, dashes: 2, tiredMs: 1000,
+  },
+  kapre: {
+    name: 'Kapre', sprite: 'kapre', hp: 24, damage: 2, coins: 50, radius: 24,
+    approach: 'stalk', speed: 30, approachMs: 1200,
+    windupMs: 800, dashSpeed: 0, dashMs: 300, dashes: 2, tiredMs: 1900,
+    shots: { count: 5, speed: 115, spread: 22 },
+    enraged: { speed: 42, windupMs: 650, dashes: 3, rocks: 3 },
   },
   santelmo: {
     name: 'Santelmo', sprite: 'santelmo', hp: 4, damage: 1, coins: 8, radius: 12,

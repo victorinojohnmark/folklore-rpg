@@ -87,7 +87,7 @@ class MapBuilder {
   m.fill('ground', 2, 20, 5, 2, 'dock');
   m.prop('boat-brown', 2.6, 19.4); m.prop('boat-red', 4.2, 27.6);
   // Roads.
-  m.fill('ground', 22, 2, 3, 32, 'path'); m.fill('ground', 7, 20, 41, 3, 'path'); m.fill('ground', 20, 18, 7, 6, 'path');
+  m.fill('ground', 22, 0, 3, 34, 'path'); m.fill('ground', 7, 20, 41, 3, 'path'); m.fill('ground', 20, 18, 7, 6, 'path');
   m.fill('ground', 14, 18, 2, 3, 'path'); m.fill('ground', 40, 17, 2, 4, 'path'); m.fill('ground', 31, 18, 3, 3, 'path');
   // Homes and the store.
   m.prop('kubo', 15, 18, [12, 13, 6, 4], [12, 17, 2, 1], [16, 17, 2, 1]);
@@ -109,10 +109,12 @@ class MapBuilder {
   for (const [x, y] of [[19, 31], [27, 14], [36, 9], [45, 25], [10, 6], [45, 11]]) m.prop('big-palm', x + 0.5, y + 1, [x, y, 1, 1]);
   for (const [x, y] of [[8, 16], [21, 8], [26, 31], [37, 26], [20, 27], [38, 33], [12, 33]]) m.prop('small-palm', x + 0.5, y + 1, [x, y, 1, 1]);
   for (const [x, y] of [[13, 23], [32, 26]]) m.put(x, y, 'banana');
-  for (let x = 6; x < 48; x++) { m.tree(x, 1); if (x > 11) m.tree(x, 35); }
+  for (let x = 6; x < 48; x++) { if (x < 22 || x > 24) m.tree(x, 1); if (x > 11) m.tree(x, 35); }
   for (let y = 2; y < 35; y++) if (y < 19 || y > 23) m.tree(47, y);
   m.put(45, 19, 'sign');
   m.add('point', 'spawn', 15, 19.4); m.add('point', 'home', 15, 19.2);
+  m.add('gate', 'north-rocks', 22, 2, { w: 3, h: 1 });
+  m.add('exit', 'to-mountain', 22, 0, { w: 3, h: 0.8, to: 'mountain', at: 'from-village' }); m.add('point', 'from-mountain', 23.5, 4.5);
   m.add('point', 'from-forest', 45.5, 21.5);
   m.add('exit', 'to-forest', 47, 20, { w: 1, h: 3, to: 'forest', at: 'from-village' });
   m.add('npc', 'aling-rosa', 38.5, 18.8); m.add('npc', 'aling-nena', 31.5, 16.95);
@@ -173,14 +175,17 @@ class MapBuilder {
 }
 
 // ---- Dungeon rooms. Most are about one screen. Their places are in src/data/dungeon.ts ----
+const CAVE = { floor: 'caveFloor', other: 'cave2', some: 'rubble', top: 'caveTop', wall: 'caveWall', way: 'path' };
+const TREE = { floor: 'woodFloor', other: 'woodFloor2', some: 'woodFloor', top: 'barkTop', wall: 'barkWall', way: 'woodFloor2' };
+const BRANCH = { floor: 'leafFloor', other: 'leafFloor', some: 'leafFloor', top: 'sky', wall: 'sky', way: 'woodFloor' };
 /** `closed` are the ways out of the endless hall: they look like exits, but the game decides where they lead. */
-function room(openings, { w = 30, h = 17, closed = [] } = {}) {
-  const m = new MapBuilder(w, h, 'caveFloor');
+function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
+  const m = new MapBuilder(w, h, look.floor);
   const [cx, cy] = [Math.floor(w / 2) - 1, Math.floor(h / 2)]; // the middle of each side
-  for (let i = 0; i < w * h; i++) if ((i * 7919) % 17 === 0) m.ground[i] = T.rubble; else if ((i * 31) % 9 === 0) m.ground[i] = T.cave2;
-  m.fill('solid', 0, 0, w, 1, 'caveTop'); m.fill('solid', 0, 1, w, 1, 'caveWall');
-  m.fill('solid', 0, h - 1, w, 1, 'caveTop');
-  m.fill('solid', 0, 0, 1, h, 'caveTop'); m.fill('solid', w - 1, 0, 1, h, 'caveTop');
+  for (let i = 0; i < w * h; i++) if ((i * 7919) % 17 === 0) m.ground[i] = T[look.some]; else if ((i * 31) % 9 === 0) m.ground[i] = T[look.other];
+  m.fill('solid', 0, 0, w, 1, look.top); m.fill('solid', 0, 1, w, 1, look.wall);
+  m.fill('solid', 0, h - 1, w, 1, look.top);
+  m.fill('solid', 0, 0, 1, h, look.top); m.fill('solid', w - 1, 0, 1, h, look.top);
   const sides = {
     north: { hole: [cx, 0, 2, 2], exit: [cx, 0, 2, 1], point: [cx + 1, 3.2] },
     south: { hole: [cx, h - 1, 2, 1], exit: [cx, h - 0.6, 2, 0.6], point: [cx + 1, h - 2.2] },
@@ -190,7 +195,7 @@ function room(openings, { w = 30, h = 17, closed = [] } = {}) {
   for (const [side, [to, at]] of Object.entries(openings)) {
     const { hole, exit, point } = sides[side];
     m.fill('solid', ...hole, null);
-    m.fill('ground', ...hole, 'path');
+    m.fill('ground', ...hole, look.way);
     m.add('exit', side, exit[0], exit[1], { w: exit[2], h: exit[3], to, at });
     m.add('point', `from-${to}`, ...point);
   }
@@ -206,14 +211,17 @@ function room(openings, { w = 30, h = 17, closed = [] } = {}) {
 {
   const m = room({ south: ['forest', 'from-cave'], north: ['cave-hall', 'from-cave-entrance'], east: ['cave-shrine', 'from-cave-entrance'] });
   m.add('gate', 'stairs-gate', 28, 8, { w: 1, h: 2 });
+  // A corner full of the Kapre's old smoke. It opens with the fan, much later.
+  m.fill('solid', 23, 11, 6, 1, 'caveTop'); m.fill('solid', 23, 12, 1, 1, 'caveTop'); m.fill('solid', 23, 15, 1, 1, 'caveTop');
+  m.add('gate', 'ash-smoke', 23, 13, { w: 1, h: 2 }); m.add('chest', 'ash-chest', 26.5, 13.5);
   m.put(10, 1, 'mural'); m.put(19, 1, 'mural');
   m.put(6, 8, 'campfire');
-  for (const [x, y] of [[3, 3], [25, 4], [26, 13], [4, 13]]) m.put(x, y, 'crystal');
-  for (const [x, y] of [[9, 12], [21, 6], [22, 12], [23, 6]]) m.put(x, y, 'rock');
+  for (const [x, y] of [[3, 3], [25, 4], [4, 13]]) m.put(x, y, 'crystal');
+  for (const [x, y] of [[9, 12], [21, 6], [20, 12], [23, 6]]) m.put(x, y, 'rock');
   m.add('look', 'mural-story', 10.5, 1.6);
   m.add('look', 'mural-order', 19.5, 1.6);
   m.add('look', 'cave-campfire', 6.5, 8.5);
-  m.add('gather', 'iron', 24.5, 11.5); m.add('gather', 'iron', 3.5, 5.5);
+  m.add('gather', 'iron', 21.5, 4.5); m.add('gather', 'iron', 3.5, 5.5);
   m.save('cave-entrance');
 }
 {
@@ -319,4 +327,133 @@ function room(openings, { w = 30, h = 17, closed = [] } = {}) {
   m.add('gate', 'stairs-gate', 28, 8, { w: 1, h: 2 }); m.add('lever', 'lever-shrine', 23.5, 8.5);
   m.add('gather', 'iron', 23.5, 12.5);
   m.save('cave-shrine');
+}
+
+// ---- The mountain: rice terraces, the house of Apo Ines, and the giant balete at the top ----
+{
+  const m = new MapBuilder(48, 64, 'grass');
+  for (let i = 0; i < 48 * 64; i++) if ((i * 7919) % 23 === 0) m.ground[i] = T.flowers; else if ((i * 31) % 7 < 2) m.ground[i] = T.grass2;
+  m.fill('ground', 0, 0, 48, 16, 'forest');
+  for (let i = 0; i < 48 * 16; i++) if ((i * 31) % 7 < 2) m.ground[i] = T.forest2; else if ((i * 7919) % 9 === 0) m.ground[i] = T.tallGrass;
+  // Three terrace walls, each with stairs in another place, and one below the tree.
+  for (const [y, stairs] of [[52, 23], [42, 10], [34, 36], [16, 23]]) {
+    m.fill('solid', 0, y, 48, 2, 'terrace');
+    m.fill('solid', stairs, y, 2, 2, null); m.fill('ground', stairs, y, 2, 2, 'stairs');
+  }
+  for (const [x, y, w, h] of [[23, 54, 2, 10], [10, 47, 15, 2], [23, 47, 2, 5], [10, 44, 2, 5], [10, 38, 2, 4], [10, 38, 28, 2], [36, 36, 2, 4], [36, 25, 2, 9], [8, 24, 30, 2], [23, 18, 2, 8], [23, 8, 2, 8]]) m.fill('ground', x, y, w, h, 'path');
+  for (const [x, y, w, h] of [[3, 55, 17, 6], [28, 55, 17, 6], [27, 45, 18, 6], [2, 45, 6, 6], [13, 44, 8, 2], [13, 50, 9, 2], [2, 37, 6, 4], [13, 40, 32, 2], [13, 36, 21, 2], [40, 36, 6, 4]]) m.fill('ground', x, y, w, h, 'rice');
+  // The houses.
+  m.prop('long-hut', 9.5, 23.5, [7, 18, 6, 5]); m.prop('long-hut', 32.5, 23.5, [30, 18, 6, 5]); m.prop('kubo', 41, 31.5, [38, 27, 6, 4]);
+  for (const [x, y] of [[15, 19], [27, 19], [5, 28], [19, 31]]) m.prop('garden-bush', x + 0.5, y + 3, [x - 1, y, 4, 3]);
+  m.prop('leaf-pot', 14.5, 24, [14, 23, 1, 1]); m.prop('leaf-pot', 37.5, 23.6, [37, 23, 1, 1]);
+  m.put(20, 27, 'campfire'); m.put(26, 22, 'sign'); m.put(26, 60, 'sign');
+  // The Kapre's tree.
+  m.prop('giant-tree', 24, 8, [19, 3, 4, 5], [25, 3, 4, 5], [23, 3, 2, 3]);
+  m.fill('ground', 23, 6, 2, 2, 'woodFloor');
+  m.put(28, 9, 'bush'); m.put(19, 9, 'bush'); m.put(27, 11, 'pot');
+  m.add('look', 'tree-sign', 27.5, 11.5);
+  // A corner closed by bushes and smoke.
+  for (let x = 2; x < 9; x++) { m.put(x, 8, 'bush'); m.put(x, 14, 'bush'); }
+  for (let y = 9; y < 14; y++) { m.put(2, y, 'bush'); if (y !== 11 && y !== 12) m.put(8, y, 'bush'); }
+  m.add('gate', 'terrace-smoke', 8, 11, { w: 1, h: 2 }); m.add('chest', 'terrace-chest', 4.5, 11.5);
+  // Trees around the edges and in the upper woods.
+  for (let x = 0; x < 48; x += 2) { m.tree(x, 1); if (x < 22 || x > 25) { m.tree(x, 63); m.put(x + 1, 63, 'wall'); } m.put(x + 1, 1, 'wall'); }
+  for (let y = 2; y < 63; y += 2) for (const x of [0, 47]) if (![16, 34, 42, 52].includes(y)) { m.tree(x, y); m.put(x, y + 1, 'wall'); }
+  for (const [x, y] of [[12, 4], [15, 7], [12, 11], [16, 13], [33, 5], [37, 8], [41, 5], [34, 12], [40, 12], [44, 9], [5, 5], [30, 14]]) m.tree(x, y);
+  for (const [x, y] of [[3, 20], [44, 20], [43, 24], [3, 31], [15, 32], [27, 32]]) m.put(x, y, 'palmTrunk');
+  for (const [x, y] of [[5, 47 + 6], [44, 53]]) if (m.isFree(x, y)) m.tree(x, y);
+  m.add('point', 'spawn', 24, 60.5); m.add('point', 'from-village', 24, 60.5); m.add('point', 'from-tree-roots', 24, 10.5);
+  m.add('exit', 'to-village', 23, 63.2, { w: 2, h: 0.8, to: 'village', at: 'from-mountain' });
+  m.add('exit', 'to-tree', 23, 6, { w: 2, h: 1.3, to: 'tree-roots', at: 'from-mountain' });
+  m.add('npc', 'apo-ines', 16.5, 23.8); m.add('npc', 'dalisay', 28.5, 27.5);
+  m.add('look', 'mountain-sign', 26.5, 60.5); m.add('look', 'campfire', 20.5, 27.5);
+  for (const [item, spots] of Object.entries({ rice: [[6, 57], [16, 59], [32, 57], [41, 59], [31, 47], [40, 49], [4, 47], [20, 41], [33, 41], [26, 37]], herbs: [[13, 14], [38, 14], [43, 31]], tamarind: [[36, 5], [10, 30]], bamboo: [[31, 11], [44, 14]] }))
+    for (const [x, y] of spots) { m.put(x, y, null); m.add('gather', item, x + 0.5, y + 0.5); }
+  m.add('place', 'terraces', 24, 48); m.add('place', 'hamlet', 20, 24); m.add('place', 'tree', 24, 9);
+  m.save('mountain');
+}
+
+// ---- The giant balete, from the roots up to the crown ----
+/** Glowing mushrooms and hard knots of wood. Knots stop stones and flames. */
+const grow = (m, mushrooms, knots = []) => {
+  for (const [x, y] of mushrooms) m.prop('mushrooms', x + 0.5, y + 1, [x, y, 1, 1]);
+  for (const [x, y] of knots) m.prop('knot', x + 0.5, y + 1, [x, y, 1, 1]);
+};
+{
+  const m = room({ south: ['mountain', 'from-tree-roots'], north: ['tree-heart', 'from-tree-roots'], east: ['tree-branch', 'from-tree-roots'] }, { look: TREE });
+  grow(m, [[3, 4], [26, 13], [4, 13]], [[10, 12], [20, 5], [21, 12]]);
+  m.put(7, 8, 'campfire'); m.add('look', 'cave-campfire', 7.5, 8.5);
+  m.add('gate', 'rope-gate', 28, 8, { w: 1, h: 2 });
+  m.save('tree-roots');
+}
+{
+  const m = room({ south: ['tree-roots', 'from-tree-heart'], west: ['tree-hollow', 'from-tree-heart'], east: ['tree-store', 'from-tree-heart'], north: ['tree-lamps', 'from-tree-heart'] }, { w: 36, h: 24, look: TREE });
+  grow(m, [[3, 4], [32, 4], [3, 20], [32, 20]], [[11, 7], [24, 7], [11, 17], [24, 17], [12, 7], [23, 17]]);
+  m.put(12, 1, 'mural'); m.add('look', 'tree-carving', 12.5, 1.6);
+  m.add('fight', 'heart-fight', 12, 14, { w: 12, h: 4 });
+  m.add('gate', 'heart-smoke', 17, 1, { w: 2, h: 1 });
+  m.save('tree-heart');
+}
+{
+  const m = room({ east: ['tree-heart', 'from-tree-hollow'], north: ['tree-wind', 'from-tree-hollow'] }, { look: TREE });
+  grow(m, [[3, 5], [3, 13], [25, 13]], [[9, 5], [19, 5], [9, 12], [19, 12]]);
+  m.add('fight', 'hollow-fight', 17, 2, { w: 1, h: 14 });
+  m.add('chest', 'hollow-chest', 4.5, 8.5);
+  m.add('gate', 'hollow-gate', 14, 1, { w: 2, h: 1 });
+  m.add('gather', 'bamboo', 6.5, 13.5);
+  m.save('tree-hollow');
+}
+{
+  const m = room({ west: ['tree-heart', 'from-tree-store'] }, { look: TREE });
+  grow(m, [[25, 13], [9, 3], [9, 13]], [[17, 4], [17, 12]]);
+  for (const [x, y] of [[21, 12], [22, 12], [21, 5]]) m.put(x, y, 'pot');
+  m.add('fight', 'store-fight', 12, 2, { w: 1, h: 14 });
+  m.add('chest', 'fan-chest', 24.5, 8.5);
+  m.add('gather', 'tamarind', 19.5, 13.5); m.add('gather', 'herbs', 15.5, 3.5);
+  m.save('tree-store');
+}
+{
+  const m = room({ south: ['tree-heart', 'from-tree-lamps'], north: ['tree-branch', 'from-tree-lamps'], west: ['tree-wind', 'from-tree-lamps'], east: ['tree-fireflies', 'from-tree-lamps'] }, { look: TREE });
+  // From lamp 0 the flame goes up, right, down, right, and up again.
+  [[7, 13], [7, 5], [12, 5], [12, 10], [21, 10], [21, 5]].forEach(([x, y], i) => m.add('lamp', `lamp-${i}`, x + 0.5, y + 0.5));
+  grow(m, [[26, 13], [2, 5]], [[10, 13], [17, 5], [24, 5]]);
+  m.add('gate', 'lamps-gate', 14, 1, { w: 2, h: 1 }); m.add('gate', 'lamps-smoke', 1, 8, { w: 1, h: 2 });
+  m.add('gate', 'cracked-bark', 29, 8, { w: 1, h: 2 });
+  m.save('tree-lamps');
+}
+{
+  const m = room({ east: ['tree-lamps', 'from-tree-wind'], south: ['tree-hollow', 'from-tree-wind'] }, { look: TREE });
+  m.fill('solid', 23, 11, 6, 1, 'barkTop'); m.fill('solid', 23, 12, 1, 1, 'barkTop'); m.fill('solid', 23, 15, 1, 1, 'barkTop');
+  m.add('gate', 'wind-gate', 23, 13, { w: 1, h: 2 }); m.add('chest', 'wind-chest', 26.5, 13.5);
+  grow(m, [[2, 13], [2, 6]], [[8, 7], [14, 6], [18, 9]]);
+  for (const [x, y] of [[20, 5], [8, 5], [14, 8]]) m.add('plate', 'plate', x + 0.5, y + 0.5);
+  for (const [x, y] of [[12, 10], [17, 6], [8, 9]]) m.add('stone', 'stone', x + 0.5, y + 0.5);
+  m.add('gate', 'hollow-gate', 14, 15, { w: 2, h: 1 }); m.add('lever', 'lever-wind', 11.5, 14.5);
+  m.save('tree-wind');
+}
+{
+  const m = room({ west: ['tree-lamps', 'from-tree-fireflies'] }, { look: TREE });
+  grow(m, [[6, 4], [6, 12], [12, 3], [12, 13], [18, 4], [18, 12], [23, 6], [23, 11]]);
+  m.prop('silver-tree', 25.5, 14.2, [25, 13, 1, 1]);
+  m.add('chest', 'firefly-chest', 20.5, 8.5);
+  m.save('tree-fireflies');
+}
+{
+  const m = room({ south: ['tree-lamps', 'from-tree-branch'], north: ['tree-crown', 'from-tree-branch'], east: ['tree-roots', 'from-tree-branch'] }, { look: BRANCH });
+  // The branch gets thin on both sides, with only sky below.
+  for (const [x, y, w, h] of [[1, 2, 5, 4], [1, 12, 6, 4], [21, 2, 8, 4], [22, 12, 7, 4], [1, 6, 2, 6]]) m.fill('solid', x, y, w, h, 'sky');
+  m.prop('knot', 9.5, 5, [9, 4, 1, 1]); m.prop('knot', 19.5, 13, [19, 12, 1, 1]);
+  m.prop('mushrooms', 18.5, 4, [18, 3, 1, 1]); m.prop('mushrooms', 9.5, 14, [9, 13, 1, 1]);
+  m.add('look', 'big-bed', 5.5, 9.6); m.prop('garden-bush', 5.5, 10, [4, 7, 4, 3]);
+  m.add('fight', 'branch-fight', 10, 9.5, { w: 11, h: 2 });
+  m.add('gate', 'crown-lock', 14, 1, { w: 2, h: 1 });
+  m.add('gate', 'rope-gate', 28, 8, { w: 1, h: 2 }); m.add('lever', 'lever-branch', 25.5, 7.5);
+  m.save('tree-branch');
+}
+{
+  const m = room({ south: ['tree-branch', 'from-tree-crown'], north: ['mountain', 'from-tree-roots'] }, { look: TREE });
+  grow(m, [[4, 4], [25, 4], [4, 12], [25, 12]]);
+  m.add('fight', 'kapre', 1, 9, { w: 28, h: 1.5 });
+  m.add('gate', 'crown-gate', 14, 1, { w: 2, h: 1 });
+  m.save('tree-crown');
 }

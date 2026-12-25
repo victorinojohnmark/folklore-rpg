@@ -122,6 +122,8 @@ export const VILLAGERS = {
   'aling-rosa': { size: 76, hair: ['85839c', 'c4c3d3', 'f4f3f8'], scarf: ['a3875a', 'e0cc98', 'fff3cf'], shirt: ['2f5a24', '56913a', '8cc45a'], skirt: ['432c57', '6a4785', '9470b2'], bun: true },
   'mang-tomas': { size: 82, hair: ['221612', '3d2a1c', '61432c'], skin: 0.84, scarf: ['a5a5b6', 'dedee8', 'ffffff'], shirt: ['4c6a2c', '7ba046', 'b0cd74'], pants: ['4b3421', '755637', '9c7a52'], hat: true },
   'aling-nena': { size: 78, hair: ['17101e', '33243a', '5e4465'], scarf: ['b5762a', 'f2b63d', 'ffe08a'], shirt: ['9c4218', 'e06c28', 'ffa65c'], skirt: ['651a28', '96293b', 'c2505e'], apron: true, band: true, tail: true },
+  'apo-ines': { size: 74, hair: ['8a8894', 'cfceda', 'fbfaff'], scarf: ['7a1f2c', 'c23a44', 'f08a72'], shirt: ['23232f', '3b3b4e', '5c5c74'], skirt: ['7a1f2c', 'b43240', 'e8c45a'], bun: true, band: true },
+  dalisay: { size: 62, hair: ['17101e', '33243a', '5e4465'], skin: 0.9, scarf: ['a8741e', 'f2b63d', 'ffe58a'], shirt: ['23506a', '3f86a8', '84c6dc'], skirt: ['7a1f2c', 'b43240', 'e0626a'], tail: true },
   totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
 };
 /** They share the hero's build too, with long hair and a gown. Their large faces come from the concept. */

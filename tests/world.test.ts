@@ -69,8 +69,9 @@ describe('the wild land', () => {
   });
   it('puts places where every goal leads', () => {
     const names = parts(makeWorld(3, swamp)).things.filter((o) => o.type === 'place').map((o) => o.name);
-    expect(new Set(names)).toEqual(new Set(Object.keys(LANDMARKS)));
-    for (const { at } of GOALS) if (at) expect(names).toContain(at);
+    const mountain = (JSON.parse(readFileSync('public/assets/maps/mountain.tmj', 'utf8')) as TiledMap).layers[3].objects!.filter((o) => o.type === 'place').map((o) => o.name);
+    expect([...names, ...mountain].sort()).toEqual(Object.keys(LANDMARKS).sort());
+    for (const { at } of GOALS) if (at) expect([...names, ...mountain]).toContain(at);
   });
 });
 
@@ -95,7 +96,8 @@ describe('exploring', () => {
     expect(directionTo({ x: 100, y: 0 }, { x: 0, y: 0 })).toBe('to the west');
   });
   it('opens saves from before the large forest', () => {
-    const { world, ...old } = newGame();
+    const { world, mountain, ...old } = newGame();
+    expect(mountain).toBeNull();
     const from = (save: object) => load({ getItem: () => JSON.stringify(save), setItem: () => {} });
     expect(world).toBeNull();
     for (const area of ['forest', 'swamp']) expect(from({ ...old, area, position: { x: 50, y: 50 } })).toMatchObject({ area: 'forest', position: null, world: null });

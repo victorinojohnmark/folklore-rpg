@@ -1,6 +1,6 @@
 export interface BattleConfig {
   enemies: string[];
-  arena: 'forest' | 'cave' | 'swamp';
+  arena: 'forest' | 'cave' | 'swamp' | 'tree';
   music: 'battle' | 'boss';
   /** The player can run away from random fights only. */
   canEscape: boolean;
@@ -32,6 +32,17 @@ export const BATTLES: Record<string, BattleConfig> = {
   'swamp-pair': swamp(['santelmo', 'santelmo']),
   'swamp-mixed': swamp(['santelmo', 'aswang']),
   'swamp-tiyanak': swamp(['tiyanak', 'tiyanak']),
+  'mountain-sigbin': { ...random(['sigbin']), introOnce: true, intro: ['A Sigbin! It walks backwards, with its head low between its legs.', 'When its ears stand up, it turns and jumps at you. Twice!'] },
+  'mountain-pair': random(['sigbin', 'sigbin']),
+  'mountain-mixed': random(['sigbin', 'tiyanak']),
+  'heart-fight': { enemies: ['sigbin', 'aswang'], arena: 'tree', music: 'battle', canEscape: false },
+  'hollow-fight': { enemies: ['sigbin', 'sigbin'], arena: 'tree', music: 'battle', canEscape: false },
+  'store-fight': { enemies: ['santelmo', 'tiyanak'], arena: 'tree', music: 'battle', canEscape: false },
+  'branch-fight': { enemies: ['sigbin', 'santelmo'], arena: 'tree', music: 'battle', canEscape: false },
+  kapre: {
+    enemies: ['kapre'], arena: 'tree', music: 'boss', canEscape: false, waiting: 'kapre', portrait: 'kapre',
+    intro: ['Hm? A small one, in my house? You put out my smoke!', 'You do not know what you are doing! If the sky sees through my smoke, all is lost!', 'Out! Before I shake you out like a dry leaf!'],
+  },
   'light-1': { ...light(['santelmo']), introOnce: true, intro: ['The Santelmo burns brighter. It throws fire!', 'Move between the flames, or strike them out of the air with your weapon.'] },
   'light-2': light(['santelmo', 'tiyanak']),
   'light-3': light(['santelmo', 'santelmo']),

@@ -137,6 +137,69 @@ export function drawMonsters(out) {
   };
   const claw = (c, x, y, side, f, color) => { for (const d of [0, 1, 2]) c.line(x + side * (d - 0.5) * 1.6, y + 2, x + side * (d * 1.8 + (f === ATTACK ? 0.5 : 0)), y + 5, 1, color); };
 
+  // ---- Kapre: a huge, hairy and gentle tree giant with a thick cigar ----
+  const SHAG = ['18111a', '2b2024', '40302e', '57443a', '766050'], SKIN_K = ['4a3026', '6b4735', '8a6148', 'a67b5c', 'c49a76'];
+  const kapreHead = (c, X, Y, k, f) => {
+    const p = (x, y, r) => [X + x * k, Y + y * k, r * k], q = (x, y) => [X + x * k, Y + y * k];
+    const box = (x, y, w, h, color) => c.rect(Math.round(X + x * k), Math.round(Y + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), color);
+    body(c, [[p(0, -5, 13), p(0, 2, 14)], [p(-10, 4, 6), p(-13, 13, 4), p(-14, 19, 0.6)], [p(10, 4, 6), p(13, 13, 4), p(14, 19, 0.6)]], SHAG, 0.4);
+    for (const s of [-1, 1]) body(c, [[p(s * 13, 1, 3.2)]], SKIN_K);
+    body(c, [[p(0, -1, 9.5), p(0, 4, 9)]], ['6b4735', '8a6148', 'a67b5c', 'a67b5c', 'b98d68']);
+    body(c, [[p(-7, 9, 4), p(0, 11, 5), p(7, 9, 4)], [p(0, 12, 5), p(0, 19, 2.6), p(1, 23, 0.5)]], SHAG, 0.4); // beard
+    body(c, [[p(-9, -9, 4), p(0, -11, 4.6), p(9, -9, 4)]], SHAG, 0.4);
+    body(c, [[p(0, 2, 2.6), p(0, 4, 3.4)]], SKIN_K); // wide nose
+    for (const s of [-1, 1]) {
+      if (f === TIRED) { box(s * 5 - 2, 0, 4, 1, INK); continue; }
+      box(s * 5 - 2, -2.5, 4, 4, INK); box(s * 5 - 1, -1.5, 3, 3, f === CALM ? 'f7c64a' : 'ff7a3c'); box(s * 5, -1, 1.2, 1.8, INK); box(s * 5 - 1, -1.5, 1, 1, WHITE);
+      c.line(...q(s * 2.4, f === CALM ? -4 : -3), ...q(s * 8, f === CALM ? -4.4 : -5.4), k > 1.3 ? 3 : 2, SHAG[0]); // heavy brow
+    }
+    box(-3.5, 8.4, 7, f === ATTACK ? 3 : 1, '2a1218'); if (f === ATTACK) box(-2, 8.4, 1.4, 1.4, WHITE);
+    // A thick cigar. The tip glows brighter when Kapre is about to blow embers.
+    body(c, [[p(3, 9, 1.5), p(11, 11.5, 1.8)]], ['4a2a18', '6e4226', '8f5a34', 'a8703f', 'c48a52']);
+    const hot = f === WARN || f === ATTACK; part(c, (t) => { t.oval(...q(12.6, 12), (hot ? 2.8 : 1.9) * k, (hot ? 2.6 : 1.8) * k, 'e8562c'); t.oval(...q(12.8, 11.6), 1.2 * k, 1.2 * k, 'ffd766'); }, '5a1c18');
+  };
+  creature('kapre', 96, (c, f, step) => {
+    const X = 45.5, y = [0, -2, 2, 7][f] + step, lean = f === ATTACK ? 3 : 0;
+    for (const s of [-1, 1]) { body(c, [[[X + s * 9, 64 + y * 0.6, 8.4], [X + s * 13, 75 + y * 0.3, 7], [X + s * 12, 86, 6]]], SHAG, 0.35); body(c, [[[X + s * 10, 90, 3.6], [X + s * 17, 91, 3.2]]], SKIN_K); }
+    body(c, [[[X + lean, 45 + y, 17], [X, 58 + y, 17], [X, 65 + y, 13]]], SHAG, 0.35);
+    part(c, (t) => flesh(t, [[[X + lean, 47 + y, 8], [X, 57 + y, 9]]], SKIN_K, 0.08), null);
+    part(c, (t) => { const b = Math.round(66 + y * 0.8); t.poly([[X - 7, b], [X + 7, b], [X + 6, b + 14], [X, b + 17], [X - 6, b + 14]], 'a02c38'); for (const d of [4, 9]) t.rect(X - 5, b + d, 11, 1, GOLD); t.rect(X - 4, b + 2, 1, 11, 'd9525a'); t.rect(X - 16, b - 3, 33, 5, '7c5a2c'); t.rect(X - 16, b - 3, 33, 1, 'c49a52'); for (let x = X - 14; x < X + 15; x += 5) t.rect(x, b - 1, 2, 2, GOLD); }); // cloth, and the belt from the stories
+    for (const s of [-1, 1]) {
+      const [e, h] = [[[23, 55], [25, 69]], [[25, 36], [24, 20]], [[27, 46], [35, 36]], [[21, 60], [22, 76]]][f];
+      body(c, [[[X + s * 15 + lean, 40 + y, 7], [X + s * e[0], e[1] + y, 6], [X + s * h[0], h[1] + y, 5]]], SHAG, 0.35);
+      body(c, [[[X + s * h[0], h[1] + y + (f === WARN ? -4 : 4), 5]]], SKIN_K);
+      for (const d of [-3, 0, 3]) c.rect(Math.round(X + s * h[0] + d), Math.round(h[1] + y + (f === WARN ? -10 : 8)), 2, 2, SKIN_K[3]);
+    }
+    kapreHead(c, X + lean, 25 + y, 1, f);
+  });
+  const kapreFace = canvas(56, 56), kc = kapreFace.cell(0, 0, 56, 56);
+  kc.rect(0, 0, 56, 56, '1b2947'); kc.rect(0, 40, 56, 16, '16213c');
+  body(kc, [[[26, 62, 26]]], SHAG, 0.35);
+  kapreHead(kc, 26, 25, 1.5, CALM);
+  kapreFace.save(out('portraits/kapre'), 32);
+
+  // ---- Sigbin: like a dark goat with a low head and big ears. It walks backwards. It faces right ----
+  creature('sigbin', 64, (c, f, step) => {
+    const COAT = ['17121c', '2a2230', '42374a', '5d5066', '80728a'], SKIN_S = ['5a3a44', '7c5260', 'a0707c', 'c0929a', 'dcb8ba'];
+    const y = [0, 2, -3, 4][f] + step, stretch = f === ATTACK ? 4 : 0;
+    // A long tail like a whip, held over the back.
+    body(c, [[[17 - stretch, 36 + y, 3], [8 - stretch, 26 + y, 2], [12, 12 + y + step, 1.6], [24 + step * 2, 9 + y, 0.8]]], COAT);
+    const leg = (x, top, knee, foot, ramp) => { body(c, [[[x, top + y, 4.4], [knee, 49 + y / 2, 2.8], [foot, 56, 2]]], ramp); part(c, (t) => t.rect(Math.round(foot) - 2, 57, 5, 3, 'c8b48a')); };
+    leg(24 - stretch, 42, 19 - stretch, 23 - stretch * 1.6, COAT); leg(43, 44, 45, 43 + stretch * 1.6, COAT);
+    body(c, [[[19 - stretch, 36 + y, 9.4], [31, 38 + y, 8.4], [42 + stretch, 42 + y, 7]]], COAT, 0.3); // the back legs are taller
+    leg(18 - stretch, 42, 13 - stretch, 17 - stretch * 1.6, COAT); leg(38, 46, 40, 37 + stretch * 1.6, COAT);
+    for (let i = 0; i < 6; i++) c.line(16 + i * 5, 28 + y + i * 1.2, 14 + i * 5, 24 + y + i * 1.4, 1, COAT[3]); // rough fur on the spine
+    const hx = 49 + stretch, hy = [46, 43, 38, 49][f] + y;
+    // Big ears that open wide as a warning.
+    const ear = f === WARN ? [[-8, -20], [6, -22]] : f === ATTACK ? [[-16, -8], [-13, -13]] : [[-12, 4], [-2, 10]];
+    for (const [ex, ey] of ear) { body(c, [[[hx - 3, hy - 4, 2.6], [hx + ex * 0.6, hy + ey * 0.6, 4.4], [hx + ex, hy + ey, 1.4]]], COAT); c.line(hx + ex * 0.4, hy + ey * 0.45, hx + ex * 0.85, hy + ey * 0.85, 2, SKIN_S[2]); }
+    body(c, [[[hx - 2, hy, 6.4], [hx + 5, hy + 3, 4.6], [hx + 8, hy + 4, 3.4]]], COAT);
+    body(c, [[[hx + 8, hy + 4, 2.8]]], SKIN_S);
+    if (f === TIRED) c.rect(hx, hy - 1, 4, 1, WHITE); else { c.rect(hx - 1, hy - 3, 5, 5, INK); c.rect(hx, hy - 2, 4, 3, f === CALM ? '8ee06a' : 'ff4a3a'); c.rect(hx + 2, hy - 2, 1, 3, INK); c.dot(hx, hy - 2, WHITE); }
+    c.rect(hx + 10, hy + 3, 1, 1, INK); c.line(hx + 3, hy + 7, hx + 9, hy + 7, 1, INK);
+    for (const x of [4, 7]) c.rect(hx + x, hy + 7, 1, f === CALM ? 2 : 3, WHITE);
+  });
+
   // ---- Aswang: small and quick, with horns, wings and a pale face ----
   creature('aswang', 64, (c, f, step) => {
     const X = 31.5, y = [0, -2, 3, 4][f] + step, PALE = ['6e6480', '988ca8', 'c4b8ce', 'e4dbe6', 'fbf6f8'], COAT = ['1d1528', '322540', '4c3a5c', '6b5478', '8c7496'];

@@ -7,7 +7,7 @@ export const SCENERY_IMAGES = [
   'store', 'store-counter', 'long-hut', 'kubo', 'big-palm', 'small-palm', 'garden-bush', 'stone-well', 'stone-face', 'boat-brown', 'boat-red',
   'wood-fence', 'notice', 'leaf-pot', 'fern', 'fern2', 'leafy', 'spiky', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix',
   'tree1', 'tree2', 'tree3', 'tree-small', 'bamboo', 'banana', 'bush', 'pot', 'rock', 'crystal',
-  'horse-shrine', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
+  'horse-shrine', 'mushrooms', 'knot', 'giant-tree', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 

@@ -40,7 +40,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const secondPose = this.brain.mode === 'approach' && Math.floor(this.age / FLAP_MS) % 2;
     this.setFrame(secondPose ? 4 : FRAME[this.brain.mode]);
     const look = this.brain.mode === 'approach' ? target.x - this.x : this.brain.aim.x;
-    if (this.brain.mode !== 'tired') this.setFlipX(look < 0);
+    if (this.brain.mode !== 'tired') this.setFlipX(look < 0 !== (!!this.config.backward && this.brain.mode === 'approach'));
     this.setDepth(10 + this.y * 0.001);
   }
 

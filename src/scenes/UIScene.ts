@@ -278,7 +278,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** The large map of a dungeon: rooms, doors, chests that are left, and the player. */
-  openDungeonMap(title: string) {
+  openDungeonMap() {
     if (!this.dungeon) return;
     this.hideBanner();
     this.mapOpen = true;
@@ -288,7 +288,7 @@ export class UIScene extends Phaser.Scene {
     const g = this.add.graphics();
     this.menuParts.add([this.add.rectangle(0, 0, 480, 270, 0x080c18, 0.7).setOrigin(0), g]);
     drawPanel(g, 60, 8, 360, 254, { warm: true, inner: false });
-    this.menuParts.add(addText(this, 240, 18, title, '#ffe08a').setOrigin(0.5, 0));
+    this.menuParts.add(addText(this, 240, 18, this.dungeon.plan.title, '#ffe08a').setOrigin(0.5, 0));
     const [w, h] = [72, 24], middle = (id: AreaId) => ({ x: 140 + at(id).x * 100, y: 50 + at(id).y * 34 });
     const icon = (x: number, y: number, frame: number) => this.menuParts.add(this.add.image(x, y, 'furniture', frame));
     const locks: [number, number, boolean][] = [];
@@ -444,9 +444,10 @@ export class UIScene extends Phaser.Scene {
   private drawHearts() {
     const { hp, maxHp } = session.state.data;
     while (this.hearts.length < maxHp / 2) {
-      this.hearts.push(this.add.image(54 + this.hearts.length * 13, 17, 'things', 8));
+      this.hearts.push(this.add.image(0, 17, 'things', 8));
     }
     this.hearts.forEach((heart, i) => {
+      heart.setX(54 + Math.round(i * Math.min(13, 84 / (maxHp / 2 - 1)))); // closer together when there are many
       heart.setVisible(i < maxHp / 2).setFrame(hp >= i * 2 + 2 ? 6 : hp === i * 2 + 1 ? 7 : 8);
     });
   }
@@ -476,6 +477,7 @@ const MAP_COLORS = new Map<number, number>([
   ...colors('#6fae4e', T.grass, T.grass2, T.flowers), ...colors('#4c8a49', T.forest, T.forest2, T.forestFlowers), ...colors('#5f9a3f', T.tallGrass),
   ...colors('#d8b47a', T.path, T.path2), ...colors('#a8743f', T.bridge, T.dock), ...colors('#e6d49a', T.sand), ...colors('#c9c24e', T.rice),
   ...colors('#3f86c4', T.water, T.water2, T.water3), ...colors('#2f6f70', T.bog, T.bog2, T.bog3, T.lily, T.reeds), ...colors('#6d5a44', T.mud, T.mud2),
+  ...colors('#9a8c72', T.terrace), ...colors('#e0d3b4', T.stairs), ...colors('#5a3524', T.woodFloor),
   ...colors('#2c5c38', T.trunk, T.wall, T.bush, T.palmTrunk), ...colors('#7fa83c', T.bamboo), ...colors('#23513f', T.mangrove),
   ...colors('#5d5470', T.caveWall, T.rock), ...colors('#40394f', T.caveTop), ...colors('#17131f', T.caveDoor),
 ]);

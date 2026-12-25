@@ -5,7 +5,7 @@ import { dungeonOf, keysHeld, roomFlag } from '../data/dungeon';
 import { ENEMIES } from '../data/enemies';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FIRE_USED, FIRST_NIGHT, GATES, GOALS, LANDMARKS, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, LANDMARKS, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { PRICES, sellPrice } from '../data/shop';
@@ -17,6 +17,7 @@ import { addToBag, BAG_SLOTS, cook, countOf, entries, slotsUsed, storeMaterials,
 import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
 import { addAir, addDarkness, addFire, addFog, addNightLight, addSky, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
+import { EmberPuzzle } from '../systems/EmberPuzzle';
 import { equip, hitsLeft, useWorkbench } from '../systems/gear';
 import { directionTo, look, newWorld } from '../systems/exploration';
 import { InputController } from '../systems/InputController';
@@ -54,7 +55,7 @@ const SAVE_EVERY_MS = 3000;
 const PUSH_MS = 180;
 const SLIDE_MS = 220;
 /** Shown on the map of the village, in pixels. */
-const VILLAGE_PLACES = ([['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
+const VILLAGE_PLACES = ([['Mountain', 23.5, 2], ['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
   .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
 /** How close the player must be to find a place, in pixels. */
 const FIND_DISTANCE = 130;
@@ -92,6 +93,8 @@ export class ExplorationScene extends Phaser.Scene {
   private lastLook = '';
   private stonePuzzle: StonePuzzle | null = null;
   private stones: { body: Phaser.GameObjects.Zone; image: Phaser.GameObjects.Image }[] = [];
+  private lamps: EmberPuzzle | null = null;
+  private lampFlames: Phaser.GameObjects.Sprite[] = [];
   private pushed = 0;
   private lostPath = new LostPath(LOST_ORDER);
 
@@ -124,8 +127,11 @@ export class ExplorationScene extends Phaser.Scene {
     this.lastLook = '';
     this.stonePuzzle = null;
     this.stones = [];
+    this.lamps = null;
+    this.lampFlames = [];
     if (area !== 'cave-lost') this.lostPath = new LostPath(LOST_ORDER);
     if (area === 'forest') this.prepareWorld(at === 'from-village');
+    if (area === 'mountain') state.data.mountain ??= newWorld();
 
     const map = this.make.tilemap({ key: area });
     const tiles = map.addTilesetImage('placeholder', 'tiles');
@@ -169,11 +175,15 @@ export class ExplorationScene extends Phaser.Scene {
     }
     for (const object of objects) this.addObject(object);
     this.addStones(objects, solid);
+    this.addLamps(objects, solid);
     if (AREAS[area].dungeon) state.set(roomFlag(area));
     this.ui.setDungeon(dungeonOf(area) ?? null, area);
-    const hasMap = area === 'village' || area === 'forest';
-    this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: area === 'forest' ? state.data.world : null } : null);
+    const hasMap = area === 'village' || this.land;
+    this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: this.land } : null);
     if (this.regions.length) this.setFog = addFog(this, 0);
+    else if (AREAS[area].fog) addFog(this, this.fogOf(area));
+    const { haze, fogClears } = AREAS[area];
+    if (haze && !(fogClears && state.has(fogClears))) this.add.rectangle(-4, -4, 490, 282, 0x857d92, haze).setOrigin(0).setScrollFactor(0).setDepth(21);
 
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main
@@ -414,10 +424,21 @@ export class ExplorationScene extends Phaser.Scene {
     this.builtSeed = data.world.seed;
   }
 
+  /** What the player has seen of the land they are in, or null for places without a dark map. */
+  private get land() {
+    const { area, world, mountain } = session.state.data;
+    return area === 'forest' ? world : area === 'mountain' ? mountain : null;
+  }
+
+  private fogOf(area: AreaId) {
+    const { fog = 0, fogClears } = AREAS[area];
+    return fogClears && session.state.has(fogClears) ? fog * 0.25 : fog;
+  }
+
   /** Remembers what the player has seen, and tells them when they find a place. */
   private explore() {
-    const { world, area } = session.state.data;
-    if (area !== 'forest' || !world) return;
+    const { area } = session.state.data, world = this.land;
+    if (!world) return;
     const { x, y } = this.player.feet;
     const [tx, ty] = [Math.floor(x / 16), Math.floor(y / 16)];
     if (this.lastLook === `${tx},${ty}`) return;
@@ -427,8 +448,7 @@ export class ExplorationScene extends Phaser.Scene {
     const zone = this.regions.find((r) => r.area.contains(x, y))?.id ?? area;
     if (zone !== this.zone) {
       this.zone = zone;
-      const fog = AREAS[zone].fog ?? 0;
-      this.setFog?.(session.state.has(AMULET) ? fog * 0.25 : fog);
+      this.setFog?.(this.fogOf(zone));
       this.playMusic();
     }
     for (const [name, place] of this.landmarks) {
@@ -440,10 +460,10 @@ export class ExplorationScene extends Phaser.Scene {
 
   private openMap() {
     const { state } = session;
-    const { world, area } = state.data;
-    if (dungeonOf(area)) return this.ui.openDungeonMap(AREAS['cave-entrance'].title);
+    const { area } = state.data, world = this.land;
+    if (dungeonOf(area)) return this.ui.openDungeonMap();
     if (area === 'village') return this.ui.openMap({ player: this.player.feet, places: VILLAGE_PLACES });
-    if (area !== 'forest' || !world) return this.ui.say('Map', ['You have no map of this place.']);
+    if (!world) return this.ui.say('Map', ['You have no map of this place.']);
     const goal = state.pick(GOALS).at;
     // The golden hair of the Tikbalang shows the way, even to places not found yet.
     const known = [...this.landmarks].filter(([name]) => name === 'village' || world.found.includes(name) || (name === goal && state.has('won-tikbalang')));
@@ -551,7 +571,7 @@ export class ExplorationScene extends Phaser.Scene {
   private warnAboutWeapon(at?: string) {
     const { data } = session.state;
     const { durability, name } = WEAPONS[data.weapon];
-    if (at !== 'from-forest' || !AREAS[data.area].dungeon || !durability) return;
+    if ((at !== 'from-forest' && at !== 'from-mountain') || !AREAS[data.area].dungeon || !durability) return;
     if (hitsLeft(data, data.weapon) > durability / 4) return;
     this.ui.say(name, ['Your weapon is almost broken. You can repair it at home before going deeper.']);
   }
@@ -618,7 +638,7 @@ export class ExplorationScene extends Phaser.Scene {
     const { food, name } = ITEMS[id];
     if (!food) return;
     this.ui.closeMenu();
-    if (!AREAS[data.area].dungeon) return this.ui.say(name, ['Save it for the cave. You will need it there!']);
+    if (!AREAS[data.area].dungeon) return this.ui.say(name, ['Save it for a dungeon, like the cave. You will need it there!']);
     const helps = data.hp < data.maxHp || (food.strong && !data.strong);
     if (!helps) return this.ui.say(name, ['You are not hungry right now.']);
     takeOne(data.bag, id);
@@ -708,6 +728,7 @@ export class ExplorationScene extends Phaser.Scene {
         session.state.set(flag);
         session.state.set(CHESTS[name].gives);
         if (CHESTS[name].heart) session.state.addHeart();
+        session.state.data.coins += CHESTS[name].coins ?? 0;
         this.saveNow();
         this.ui.say('Chest', CHESTS[name].pages);
       },
@@ -736,7 +757,7 @@ export class ExplorationScene extends Phaser.Scene {
     const tiles = (type: string): Tile[] => objects.filter((o) => o.type === type).map((o) => ({ x: Math.floor(o.x! / 16), y: Math.floor(o.y! / 16) }));
     const plates = tiles('plate');
     if (!plates.length) return;
-    const solved = session.state.has('stones-set');
+    const solved = session.state.has(STONE_ROOMS[session.state.data.area]!);
     this.stonePuzzle = new StonePuzzle(solved ? [...plates] : tiles('stone'), plates, ({ x, y }) => !solid.getTileAt(x, y));
     for (const { x, y } of plates) this.add.image(x * 16 + 8, y * 16 + 8, 'furniture', 5).setDepth(2);
     this.stones = this.stonePuzzle.stones.map(({ x, y }) => {
@@ -771,12 +792,66 @@ export class ExplorationScene extends Phaser.Scene {
     if (puzzle.plates.some((p) => puzzle.at(p) === index)) audio.sfx.crash();
     else audio.sfx.block();
     if (!puzzle.solved) return false;
-    session.state.set('stones-set');
+    session.state.set(STONE_ROOMS[session.state.data.area]!);
     this.openGates();
     this.saveNow();
     this.player.move({ x: 0, y: 0 });
     this.ui.say('Stones', [STONES_SOLVED]);
     return true;
+  }
+
+  // ---- Lamps that are lit with the fan ----
+
+  private addLamps(objects: MapObject[], solid: Phaser.Tilemaps.TilemapLayer) {
+    const spots = objects.filter((o) => o.type === 'lamp').sort((a, b) => a.name.localeCompare(b.name));
+    if (!spots.length) return;
+    const puzzle = this.lamps = new EmberPuzzle(spots.map((o) => ({ x: Math.floor(o.x! / 16), y: Math.floor(o.y! / 16) })), ({ x, y }) => !solid.getTileAt(x, y));
+    if (session.state.has('lamps-lit')) puzzle.lamps.forEach((_, i) => puzzle.lit.add(i));
+    spots.forEach((o, i) => {
+      const [x, y] = [o.x!, o.y!];
+      this.addSolid(x, y, 2);
+      this.lampFlames.push(this.add.sprite(x, y - 14, 'fire').play('fire').setDepth(10 + (y + 8.5) * 0.001));
+      this.usables.push({ x, y, use: () => this.fanLamp(i) });
+    });
+    this.showLamps();
+  }
+  private showLamps() {
+    this.lampFlames.forEach((flame, i) => flame.setVisible(this.lamps!.lit.has(i)));
+  }
+
+  private fanLamp(index: number) {
+    const puzzle = this.lamps!;
+    if (puzzle.solved) return;
+    if (!puzzle.lit.has(index)) return this.ui.say('Lamp', [LAMP_TEXT.unlit]);
+    if (!session.state.has(FAN)) return this.ui.say('Lamp', [LAMP_TEXT.noFan]);
+    const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[this.player.facing];
+    const { lamp, end } = puzzle.blow(index, dx, dy);
+    this.waveFan(this.player.x + dx * 14, this.player.y + 6 + dy * 14);
+    const from = this.lampFlames[index];
+    const spark = this.add.sprite(from.x, from.y, 'fire').play('fire').setDepth(27);
+    const [x, y] = [end.x * 16 + 8, end.y * 16 - 6];
+    this.leaving = true; // wait until the flame arrives
+    this.tweens.add({
+      targets: spark, x, y, duration: 80 + Math.hypot(x - from.x, y - from.y) * 4,
+      onComplete: () => {
+        spark.destroy();
+        this.leaving = false;
+        if (lamp === null) return audio.sfx.block();
+        audio.sfx.flame();
+        this.showLamps();
+        if (!puzzle.solved || session.state.has('lamps-lit')) return;
+        session.state.set('lamps-lit');
+        this.openGates();
+        this.saveNow();
+        this.ui.say('Lamps', [LAMP_TEXT.solved]);
+      },
+    });
+  }
+
+  private waveFan(x: number, y: number) {
+    audio.sfx.dodge();
+    const fan = this.add.image(Math.round(x), Math.round(y), 'furniture', 12).setDepth(28).setAngle(-35);
+    this.tweens.add({ targets: fan, angle: 35, duration: 130, yoyo: true, repeat: 1, onComplete: () => fan.destroy() });
   }
 
   // ---- The endless hall: the Tikbalang's trick ----
@@ -817,7 +892,7 @@ export class ExplorationScene extends Phaser.Scene {
     const torch = this.addSolid(x, y, 2);
     this.torches.set(name, torch);
     if (solved) addFire(this, x, y - 14, 11);
-    else this.flames.set(name, this.add.sprite(x, y - 14, 'fire').play('fire').setDepth(11).setVisible(false));
+    else this.flames.set(name, this.add.sprite(x, y - 14, 'fire').play('fire').setDepth(10 + (y + 8.5) * 0.001).setVisible(false));
     addText(this, x, y - 28, TORCHES[name].mark, '#c9b8e6').setOrigin(0.5).setDepth(29);
     if (solved) return;
     this.usables.push({ x, y, use: () => this.lightTorch(name) });
@@ -842,22 +917,24 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private addGate(name: string, area: Phaser.Geom.Rectangle) {
-    const { needs, key, smallKey, crack, locked, opened } = GATES[name];
+    const { needs, key, smallKey, crack, rocks, smoke, locked, opened } = GATES[name];
     if (session.state.has(needs)) return;
     const bars = this.physics.add.staticGroup();
     if (crack) this.addCrackedWall(bars, area);
+    else if (rocks || smoke) this.addObstacle(bars, area, !!smoke);
     else for (let x = area.left; x < area.right; x += 16) {
       for (let y = area.top; y < area.bottom; y += 16) bars.create(x + 8, y + 8, 'things', GATES[name].roots ? 11 : 5).setDepth(GATES[name].roots ? 10 + y * 0.001 + 0.016 : 5).setScale(GATES[name].roots ? 1.5 : 1);
     }
     if (smallKey) bars.create(area.centerX, area.centerY + 2, 'furniture', 9).setDepth(5.1);
     const collider = this.physics.add.collider(this.player, bars);
     const usable: Usable = {
-      x: area.centerX, y: crack ? area.bottom - 4 : area.centerY,
+      x: area.centerX, y: crack && area.width > 16 ? area.bottom - 4 : area.centerY,
       use: () => {
         const dungeon = dungeonOf(session.state.data.area);
         const canOpen = crack || (key && session.state.has(key)) || (smallKey && dungeon && keysHeld(dungeon, (f) => session.state.has(f)) > 0);
         if (!canOpen) return this.ui.say('Gate', [locked]);
         session.state.set(needs);
+        if (smoke) this.waveFan(this.player.x, this.player.y);
         if (crack) {
           audio.sfx.crash();
           this.cameras.main.shake(250, 0.006);
@@ -871,8 +948,33 @@ export class ExplorationScene extends Phaser.Scene {
     this.gates.push({ name, bars, collider, usable });
   }
 
-  /** Looks like the rock around it, except for thin cracks. */
+  /** Rocks on a road, or smoke that moves slowly. */
+  private addObstacle(bars: Phaser.Physics.Arcade.StaticGroup, area: Phaser.Geom.Rectangle, smoke: boolean) {
+    for (let x = area.left; x < area.right; x += 16) for (let y = area.top; y < area.bottom; y += 16) {
+      const image: Phaser.GameObjects.Sprite = smoke ? bars.create(x + 8, y + 8, 'furniture', 10) : bars.create(x + 8, y + 6, 'rock');
+      image.setDepth(10 + (y + 14) * 0.001);
+      (image.body as Phaser.Physics.Arcade.StaticBody).setSize(16, 16).position.set(x, y); // the picture is wider than its tile
+      if (!smoke) continue;
+      for (const [dx, dy, frame] of [[-5, -7, 11], [6, 5, 10], [4, -12, 11]]) {
+        const puff = this.add.image(x + 8 + dx, y + 8 + dy, 'furniture', frame).setDepth(image.depth + 0.002).setAlpha(0.85);
+        this.tweens.add({ targets: puff, y: puff.y - 4, alpha: 0.55, duration: 1100 + dx * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        image.once('destroy', () => {
+          if (!puff.scene) return;
+          this.tweens.killTweensOf(puff);
+          this.tweens.add({ targets: puff, y: puff.y - 30, alpha: 0, duration: 700, onComplete: () => puff.destroy() });
+        });
+      }
+    }
+  }
+
+  /** Looks like the wall around it, except for thin cracks. */
   private addCrackedWall(bars: Phaser.Physics.Arcade.StaticGroup, area: Phaser.Geom.Rectangle) {
+    if (area.width === 16) { // a side wall
+      const top = AREAS[session.state.data.area].mood === 'tree' ? T.barkTop : T.caveTop;
+      for (let y = area.top; y < area.bottom; y += 16) bars.create(area.centerX, y + 8, 'tile', top - 1).setDepth(5);
+      bars.create(area.centerX, area.centerY, 'furniture', 7).setDepth(5.1).setTint(0xffc27a);
+      return;
+    }
     for (let x = area.left; x < area.right; x += 16) {
       bars.create(x + 8, area.top + 8, 'tile', T.caveTop - 1).setDepth(5);
       bars.create(x + 8, area.top + 24, 'cliff', 6 + ((x / 16) % 6)).setDepth(5);

@@ -74,6 +74,31 @@ export function drawHdGround(sheet) {
     for (const y of [12, 22]) { c.rect(0, y, 32, 5, '3a2417'); c.rect(0, y, 32, 4, 'a06d36'); c.rect(0, y, 32, 1, 'e6bd78'); }
     for (const [x, top] of [[1, 4], [12, 6], [22, 3]]) { c.rect(x, top, 8, 28 - top + 4, '3a2417'); c.rect(x + 1, top + 1, 6, 29 - top, 'b98645'); c.rect(x + 1, top + 1, 2, 29 - top, 'e6bd78'); c.rect(x + 6, top + 1, 1, 29 - top, '8a5c2e'); c.rect(x + 1, top + 1, 6, 1, 'f6dca4'); for (const y of [13, 23]) { c.rect(x, y, 8, 2, 'efe0b8'); c.rect(x, y + 1, 8, 1, 'b59b68'); } }
   });
+  // Inside the giant balete: worn wood with long grain, and thick bark.
+  const grain = (p, seed, ring) => (c) => {
+    const rand = seeded(seed), put = wrap(c);
+    c.rect(0, 0, 32, 32, p[1]);
+    for (let i = 0; i < 46; i++) put(Math.floor(rand() * 32), Math.floor(rand() * 32), 4 + Math.floor(rand() * 11), p[rand() < 0.55 ? 0 : 2]);
+    if (ring) for (const [r, k] of [[8, 0], [6.6, 2], [5, 0], [3.6, 2], [2, 3]]) c.oval(16, 17, r * 1.25, r * 0.8, p[k]);
+  };
+  const W = ['5c3b30', '6d4838', '7d5542', '3f2824'];
+  tile('woodFloor', grain(W, 31, false)); tile('woodFloor2', grain(W, 57, true));
+  tile('barkWall', (c) => {
+    const rand = seeded(23); c.rect(0, 0, 32, 32, '3a2320');
+    for (let x = 0; x < 32; x += 4) { const h = rand() * 6; c.rect(x, 0, 3, 32, '5e3c2c'); c.rect(x, 0, 1, 32, '85583a'); c.rect(x + 1, Math.floor(h * 3), 1, 7, 'a8754a'); c.rect(x, Math.floor(8 + h * 3), 3, 1, '3a2320'); }
+    c.rect(0, 28, 32, 4, '20131a'); c.oval(9, 5, 5, 2.4, '3f7d3a'); c.oval(8, 4, 3, 1.4, '6fae4c');
+  });
+  tile('barkTop', (c) => { const rand = seeded(4); c.rect(0, 0, 32, 32, '20131a'); for (let i = 0; i < 9; i++) c.rect(rand() * 26, rand() * 30, 3 + rand() * 5, 1, i % 2 ? '2c1b20' : '35212a'); });
+  // High in the crown: thick leaves to walk on, and open sky around them.
+  tile('leafFloor', lawn(['2c6242', '3c7c48', '4b9150', '60a858', '94cc6e'], 19, 12));
+  tile('sky', (c) => { const rand = seeded(8), put = wrap(c); c.rect(0, 0, 32, 32, '8cc4e6'); for (let i = 0; i < 16; i++) put(Math.floor(rand() * 32), Math.floor(rand() * 32), 6 + Math.floor(rand() * 10), rand() < 0.6 ? '9bcfec' : 'b4dff4'); });
+  // Terraces: a wall of fitted stones with grass on top, and stone steps.
+  tile('terrace', (c) => {
+    const rand = seeded(29); c.rect(0, 0, 32, 32, '4a4238');
+    for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) { const x = i * 10 + (j % 2) * 5 + rand() * 2, y = j * 8 + 1; c.rect(x, y, 9, 7, '8a7c66'); c.rect(x, y, 9, 2, 'b0a288'); c.rect(x + 1, y + 1, 4, 1, 'cfc3a6'); c.rect(x, y + 6, 9, 1, '655a4a'); }
+    for (let i = 0; i < 5; i++) c.rect(rand() * 28, rand() * 28, 3, 1, '6f9a44');
+  });
+  tile('stairs', (c) => { for (let y = 0; y < 32; y += 8) { c.rect(0, y, 32, 8, 'a89a80'); c.rect(0, y, 32, 3, 'd6caac'); c.rect(0, y + 6, 32, 2, '5e5344'); c.rect(9 + y, y + 3, 1, 3, '857860'); } });
   // Rough purple rock.
   tile('caveWall', (c) => {
     const rand = seeded(13); c.rect(0, 0, 32, 32, '1d1730');

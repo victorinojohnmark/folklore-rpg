@@ -335,6 +335,24 @@ export function drawScenery(out) {
     for (const [x, y, s] of [[8, 14, -1], [13, 8, 1], [24, 6, 1], [28, 15, 1], [21, 20, -1], [11, 26, -1], [27, 29, 1], [16, 5, -1]]) for (const [dx, dy, b] of [[8, -3, 6], [7, 2, 5]]) part(c, W, H, (t) => blade(t, x, y, s * dx, dy, b, 1.6, LEAF, 0), LEAF_INK);
   });
   prop('rock', 26, 22, (c, _r, W, H) => { part(c, W, H, (t) => { t.ball(12.5, 13, 11, 7.5, [STONE[1], STONE[2], STONE[4]]); t.ball(9, 9, 6, 5, [STONE[2], STONE[3], STONE[5]]); t.line(15, 9, 18, 14, 1, STONE[1]); t.line(18, 14, 17, 17, 1, STONE[1]); }); part(c, W, H, (t) => { t.oval(19, 17, 4, 2.4, LEAF[2]); t.rect(16, 15, 4, 1, LEAF[4]); }, LEAF_INK); });
+  prop('mushrooms', 28, 28, (c, _r, W, H) => { for (const [x, y, s] of [[8, 16, 0.8], [20, 18, 0.7], [14, 9, 1.1]]) { part(c, W, H, (t) => t.limb(x, y + 2, x, 26, 1.6 * s, 2.2 * s, ['b99a78', 'e6cfa8', 'fff2d8'])); part(c, W, H, (t) => { t.ball(x, y, 7 * s, 4.6 * s, ['1f7f86', '3fc0b4', 'a8f4dc']); t.rect(x - 3 * s, y - 2, 2, 1, 'eafff6'); t.rect(x + 2 * s, y, 2, 1, 'eafff6'); }, '123a44'); } });
+  prop('knot', 28, 24, (c, _r, W, H) => { part(c, W, H, (t) => { t.limb(5, 20, 22, 19, 4, 4, [WOOD[1], WOOD[2], WOOD[4]]); t.ball(13, 13, 9, 8, [WOOD[1], WOOD[2], WOOD[4]]); t.oval(14, 12, 5, 4, WOOD[1]); t.oval(14, 12, 3.6, 2.8, WOOD[3]); t.oval(14, 12, 2, 1.5, WOOD[0]); }); part(c, W, H, (t) => { t.oval(7, 20, 4.4, 2.2, LEAF[2]); t.rect(5, 18, 4, 1, LEAF[4]); }, LEAF_INK); });
+  // The Kapre's home. The door is in the middle of the bottom edge.
+  prop('giant-tree', 224, 176, (c, r, W, H) => {
+    const rand = seeded(61), bark = [WOOD[0], WOOD[2], WOOD[4]], dim = [WOOD[0], WOOD[1], WOOD[3]];
+    const crown = (list, colors, step) => { for (const [x, y, rx] of list) part(c, W, H, (t) => clump(t, x, y, rx, rx * 0.55, colors, rand, step), LEAF_INK); };
+    crown([[34, 58, 30], [190, 58, 30], [70, 34, 34], [154, 34, 34], [112, 26, 36]], DEEP, 4);
+    for (const [x0, x1] of [[54, 24], [68, 44], [156, 180], [170, 200]]) part(c, W, H, (t) => t.limb(x0, 90, x1, 172, 6, 5, dim)); // roots that grew down
+    part(c, W, H, (t) => { t.limb(112, 60, 112, 172, 40, 50, bark); t.rect(60, 172, 104, 4, WOOD[1]); });
+    for (let i = 0; i < 15; i++) { const x = 68 + i * 6.3, d = (x - 112) / 44; part(c, W, H, (t) => t.limb(x, 74 + rand() * 12, 112 + d * 56, 173, 2 + rand() * 2, 2.6 + rand() * 2.4, i % 3 ? bark : dim), i % 2 ? INK : null); }
+    part(c, W, H, (t) => { t.oval(112, 152, 19, 26, '1a0f16'); t.rect(93, 152, 39, 24, '1a0f16'); });
+    part(c, W, H, (t) => { t.oval(112, 156, 13, 20, '3a2018'); t.rect(99, 156, 27, 20, '3a2018'); t.oval(112, 164, 8, 11, '8a4a22'); t.rect(104, 164, 17, 12, '8a4a22'); }, null); // warm light inside
+    for (const s of [-1, 1]) part(c, W, H, (t) => { t.limb(112 + s * 22, 174, 112 + s * 19, 140, 5, 4, bark); t.limb(112 + s * 19, 140, 112, 124, 4, 4, bark); });
+    crown([[112, 40, 44], [78, 48, 30], [146, 48, 30]], LEAF, 4);
+    crown([[22, 78, 20], [202, 78, 20], [48, 70, 28], [176, 70, 28], [90, 60, 30], [136, 62, 30]], LEAF, 4);
+    for (let i = 0; i < 18; i++) { const x = 16 + i * 11.4, top = 84 + rand() * 10, len = 14 + rand() * 26; if (Math.abs(x - 112) > 24) c.line(x, top, x + rand() * 3 - 1, top + len, 1, i % 2 ? WOOD[4] : WOOD[2]); }
+    for (let i = 0; i < 9; i++) { const x = 20 + rand() * 184, y = 40 + rand() * 60; r(Math.round(x), Math.round(y), 2, 2, 'ffc24a'); r(Math.round(x), Math.round(y), 1, 1, 'fff2b0'); } // embers, or fireflies?
+  });
   prop('horse-shrine', 72, 66, (c, _r, W, H) => {
     const grey = [STONE[1], STONE[3], STONE[5]], shade = [STONE[0], STONE[2], STONE[4]];
     // The stone base, in two steps, with offerings and moss.

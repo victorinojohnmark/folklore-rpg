@@ -1,6 +1,8 @@
 export type AreaId =
   | 'village' | 'forest' | 'swamp' | 'hidden-city'
   | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss'
+  | 'mountain'
+  | 'tree-roots' | 'tree-heart' | 'tree-hollow' | 'tree-store' | 'tree-lamps' | 'tree-wind' | 'tree-fireflies' | 'tree-branch' | 'tree-crown'
   | 'cave-cross' | 'cave-stones' | 'cave-nest' | 'cave-secret' | 'cave-lost' | 'cave-shrine';
 
 export interface EncounterConfig {
@@ -14,9 +16,13 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
-  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden';
-  /** From 0 to 1. It clears when the swamp quest is done. */
+  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree';
+  /** From 0 to 1. */
   fog?: number;
+  /** The fog is almost gone once this flag is set. */
+  fogClears?: string;
+  /** Smoke that makes everything gray until the same flag is set. From 0 to 1. */
+  haze?: number;
   music: string;
   /** Dogs that live here. Only for looks. */
   dogs?: { x: number; y: number }[];
@@ -44,10 +50,24 @@ export const AREAS: Record<AreaId, AreaConfig> = {
   },
   /** A part of the forest world. Only its settings are used, not a map of its own. */
   swamp: {
-    title: 'Sleeping Bakawan', mood: 'swamp', music: 'swamp', fog: 0.8,
+    title: 'Sleeping Bakawan', mood: 'swamp', music: 'swamp', fog: 0.8, fogClears: 'anting-anting',
     encounters: { graceSteps: 80, chance: 0.01, battles: ['swamp-santelmo', 'swamp-mixed', 'swamp-tiyanak'] },
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['swamp-mixed', 'swamp-pair', 'night-manananggal'] },
   },
+  mountain: {
+    title: 'Smoky Terraces', mood: 'mountain', music: 'mountain', fog: 0.9, haze: 0.42, fogClears: 'won-kapre',
+    encounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-sigbin', 'mountain-mixed'] },
+    nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-pair', 'mountain-mixed', 'night-manananggal'] },
+  },
+  'tree-roots': { title: 'The Giant Balete', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-heart': { title: 'Heart of the Tree', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-hollow': { title: 'Scratching Hollow', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-store': { title: 'The Giant\'s Pantry', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-lamps': { title: 'Room of Sleeping Lamps', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-wind': { title: 'Whistling Room', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-fireflies': { title: 'Nest of Fireflies', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-branch': { title: 'The High Branch', mood: 'tree', music: 'tree', dungeon: true },
+  'tree-crown': { title: 'Crown of the Balete', mood: 'tree', music: 'tree', dungeon: true },
   'hidden-city': { title: 'The Hidden City', mood: 'hidden', music: 'hidden', timeless: true },
   'cave-entrance': { title: 'Cave of Lost Paths', mood: 'cave', music: 'cave', dungeon: true },
   'cave-hall': { title: 'Echoing Hall', mood: 'cave', music: 'cave', dungeon: true },

@@ -49,6 +49,21 @@ export const MUSIC: Record<string, Track> = {
       { wave: 'sine', volume: 0.05, shape: 'pluck', notes: '-:6 A5:1 G5:1 -:10 D6:1 -:9' },
     ],
   },
+  mountain: {
+    bpm: 88,
+    voices: [
+      { wave: 'triangle', volume: 0.15, shape: 'hold', notes: 'D5:2 E5:1 G5:3 E5:2 D5:4 -:2 A4:1 B4:1 D5:3 B4:1 A4:4 -:4 G4:1 A4:1 B4:2 D5:4 E5:2 D5:2 B4:4 A4:6 -:4' },
+      { wave: 'triangle', volume: 0.09, shape: 'pluck', notes: 'G2:2 D3:1 G3:1 B3:2 D3:2 E2:2 B2:1 E3:1 G3:2 B2:2 C3:2 G3:1 C4:1 E4:2 G3:2 D3:2 A3:1 D4:1 F#4:2 A3:2' },
+    ],
+  },
+  tree: {
+    bpm: 76,
+    voices: [
+      { wave: 'sine', volume: 0.14, shape: 'hold', notes: 'E4:3 G4:1 A4:2 B4:2 G4:4 -:4 E4:3 D4:1 E4:2 G4:2 A4:4 -:4 B4:2 A4:2 G4:2 E4:2 D4:6 -:6' },
+      { wave: 'triangle', volume: 0.12, shape: 'pluck', notes: 'E2:2 -:1 B2:1 E3:2 -:2 E2:2 -:1 G2:1 B2:2 -:2 A1:2 -:1 E2:1 A2:2 -:2 B1:2 -:1 F#2:1 B2:2 -:2' },
+      { wave: 'triangle', volume: 0.04, shape: 'pluck', notes: '-:7 E6:1 -:9 B5:1 D6:1 -:11' },
+    ],
+  },
   cave: {
     bpm: 60,
     voices: [

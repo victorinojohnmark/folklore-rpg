@@ -278,6 +278,7 @@ export class BattleScene extends Phaser.Scene {
   private shoot(enemy: Enemy) {
     const { shots, damage } = enemy.config;
     if (!shots) return;
+    if (enemy.config.enraged) this.crash(enemy); // an angry Kapre shakes the whole tree
     audio.sfx.flame();
     for (const angle of this.shotAngles(enemy)) {
       this.embers.push({
@@ -309,9 +310,12 @@ export class BattleScene extends Phaser.Scene {
 
   /** The boss hits a wall. When it is angry, rocks fall near the player. */
   private crash(enemy: Enemy) {
-    audio.sfx.crash();
-    this.cameras.main.shake(200, 0.01);
+    if (!enemy.config.shots) {
+      audio.sfx.crash();
+      this.cameras.main.shake(200, 0.01);
+    }
     if (enemy.hp > enemy.config.hp / 2) return;
+    this.cameras.main.shake(200, 0.01);
     for (let i = 0; i < enemy.config.enraged!.rocks; i++) {
       const spread = i === 0 ? 0 : 80;
       const x = Phaser.Math.Clamp(this.player.x + Phaser.Math.Between(-spread, spread), ARENA.left + 10, ARENA.right - 10);
@@ -353,7 +357,7 @@ export class BattleScene extends Phaser.Scene {
       this.marks.fillStyle(0x000000, 0.25).fillEllipse(enemy.x, enemy.y + enemy.height / 2 - 2, config.radius * 2, 7);
       if (brain.mode === 'windup') {
         const length = Math.min(120, (config.dashSpeed * config.dashMs) / 1000);
-        const night = this.config.arena === 'cave' ? 0 : darknessAt(session.state.data.time);
+        const night = this.config.arena === 'cave' || this.config.arena === 'tree' ? 0 : darknessAt(session.state.data.time);
         this.marks.lineStyle(config.radius, 0xff5a4a, 0.3 + night * 0.4); // stronger in the dark
         if (!config.shots) this.marks.lineBetween(enemy.x, enemy.y + 6, enemy.x + brain.aim.x * length, enemy.y + 6 + brain.aim.y * length);
         for (const a of this.shotAngles(enemy)) this.marks.lineBetween(enemy.x, enemy.y, enemy.x + Math.cos(a) * 90, enemy.y + Math.sin(a) * 90);
@@ -366,10 +370,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private drawArena() {
-    const cave = this.config.arena === 'cave';
+    const inTree = this.config.arena === 'tree', cave = this.config.arena === 'cave' || inTree;
     const frame = (tile: number) => tile - 1; // pictures count from zero
     const swamp = this.config.arena === 'swamp';
-    const [plain, other, special] = cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
+    const [plain, other, special] = inTree ? [TILE.woodFloor, TILE.woodFloor2, TILE.woodFloor] : cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
       : swamp ? [TILE.mud, TILE.mud2, TILE.mud2] : [TILE.forest, TILE.forest2, TILE.tallGrass];
     const trees = swamp ? ['mangrove1', 'mangrove2'] : ['tree1', 'tree2', 'tree3'];
     this.add.tileSprite(0, 0, 480, 272, 'tile', frame(plain)).setOrigin(0);
@@ -379,12 +383,13 @@ export class BattleScene extends Phaser.Scene {
     if (cave) {
       const block = (x: number, y: number, w: number, h: number, tile: number) =>
         this.add.tileSprite(x, y, w, h, 'tile', frame(tile)).setOrigin(0);
-      block(0, 0, 480, 32, TILE.caveTop);
-      block(0, 32, 480, 16, TILE.caveWall);
-      block(0, 0, 32, 272, TILE.caveTop);
-      block(448, 0, 32, 272, TILE.caveTop);
-      block(0, 240, 480, 32, TILE.caveTop);
-      for (const [x, y] of [[44, 66], [436, 66], [44, 238], [436, 238]]) this.add.image(x, y, 'crystal').setOrigin(0.5, 1).setDepth(3);
+      const [top, wall] = inTree ? [TILE.barkTop, TILE.barkWall] : [TILE.caveTop, TILE.caveWall];
+      block(0, 0, 480, 32, top);
+      block(0, 32, 480, 16, wall);
+      block(0, 0, 32, 272, top);
+      block(448, 0, 32, 272, top);
+      block(0, 240, 480, 32, top);
+      for (const [x, y] of [[44, 66], [436, 66], [44, 238], [436, 238]]) this.add.image(x, y, inTree ? 'mushrooms' : 'crystal').setOrigin(0.5, 1).setDepth(3);
       for (const x of [120, 360]) addFire(this, x, 34, 3);
     } else {
       const tree = (x: number, y: number, i: number) =>

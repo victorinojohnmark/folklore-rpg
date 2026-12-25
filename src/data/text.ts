@@ -92,9 +92,15 @@ export const VILLAGERS: Record<string, Speaker> = {
       { when: 'totoy-taken', pages: ['Totoy is inside the old balete. The mark on your map shows the way. Do not eat the black rice! And remember, their food has no salt.'] },
       {
         when: 'totoy-home', sets: 'story-done',
-        pages: ['Totoy! You are home! Oh, anak, thank you.', 'The engkanto are not all cruel. But their world is theirs, and ours is ours.', 'Come, eat with us. With plenty of salt!', 'THE END of this adventure, for now. Thank you for playing! You can keep exploring.'],
+        pages: [
+          'Totoy! You are home! Oh, anak, thank you.',
+          'The engkanto are not all cruel. But their world is theirs, and ours is ours. Come, eat with us. With plenty of salt!',
+          'And one more thing. The men have cleared the north road. Smoke has covered the mountain for weeks, and the rice there is dying.',
+          'My old friend Apo Ines lives there. Please, see if she is well. Eat first, and pack some food!',
+        ],
       },
-      { when: 'story-done', pages: ['Totoy tells everyone about the golden palace. Nobody believes him, except us.'] },
+      { when: 'story-done', pages: ['Take the north road to the mountain, and look for Apo Ines. Totoy tells everyone about the golden palace. Nobody believes him, except us.'] },
+      { when: 'won-kapre', pages: ['The sky over the mountain is blue again! A Kapre, guarding the moon... The old stories were true, then.', 'The Bakunawa is waking up. We must be ready. But tonight, rest. You are home.'] },
     ],
   },
   'aling-nena': {
@@ -137,6 +143,40 @@ export const VILLAGERS: Record<string, Speaker> = {
         ],
       },
       { when: 'anting-anting', pages: ['Three boats passed safely last night. Thank you, kind one.'] },
+    ],
+  },
+  'apo-ines': {
+    name: 'Apo Ines',
+    talks: [
+      {
+        sets: 'mountain-started',
+        pages: [
+          'Rosa sent you? She always worries. Sit, child. Mind the smoke, it gets in your eyes.',
+          'You see that giant balete above us? A Kapre lives in it. He smoked there since I was a girl, and he never hurt anyone.',
+          'But now he smokes day and night. The sun cannot reach our rice. When we call to him, he throws embers at us.',
+          'Something is wrong. Go up and ask him. Somewhere in his tree he keeps a woven fan. I think you will need it.',
+        ],
+      },
+      { when: 'mountain-started', pages: ['The door is in the roots of the giant tree, up the last stairs. Smoke does not hear reason. It only hears the wind.'] },
+      {
+        when: 'won-kapre', sets: 'kapre-done',
+        pages: [
+          'I can see the sun! And he was hiding the moon from the Bakunawa all this time? Oh, that old giant. He could have told us!',
+          'My grandmother said there were once seven moons. The great serpent swallowed six of them. Only ours is left.',
+          'If it is hungry again, one stone will not be enough. Others must be guarding the rest. The sea, perhaps...',
+          'You did well, child. We will leave rice and tobacco by his roots every harvest. THE END of this part, for now. Thank you for playing!',
+        ],
+      },
+      { when: 'kapre-done', pages: ['Every night now, the fireflies come down to the rice fields. Or are they his embers?'] },
+    ],
+  },
+  dalisay: {
+    name: 'Dalisay',
+    night: ['Shh! Count the lights in the tree. One of them is his cigar.'],
+    talks: [
+      { pages: ['I leave rice cakes at the big tree, and in the morning they are gone. He leaves me shiny stones. We are friends!'] },
+      { when: 'fan', pages: ['You have his fan! Stand next to a burning lamp and wave it. The fire will fly the way you look!'] },
+      { when: 'won-kapre', pages: ['He waved at me this morning! His hand is bigger than our door!'] },
     ],
   },
   totoy: {
@@ -247,6 +287,10 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
       { when: 'nuno-blessing', pages: ['"Tabi-tabi po." The mound hums softly. You are fully healed.'] },
     ],
   },
+  'mountain-sign': { name: 'Sign', talks: [{ pages: ['UP: Terraces, and the house of Apo Ines.  DOWN: Baryo.', 'Someone wrote below: "Cover your nose!"'] }] },
+  'tree-sign': { name: 'Rice cakes', talks: [{ pages: ['Small rice cakes on a leaf. A big thumb print is on one of them.'] }] },
+  'tree-carving': { name: 'Carving', talks: [{ pages: ['Seven circles are carved into the wood. Six of them are scratched out.', 'Under the last one, very large letters: "NOT THIS ONE."'] }] },
+  'big-bed': { name: 'Giant bed', talks: [{ pages: ['A bed of leaves, as long as a boat. He has not slept in it for a long time.'] }] },
   'mural-lost': { name: 'Mural', talks: [{ pages: ['A traveler walks in circles in a dark hall. Under it, old words:', '"Follow the setting sun. Then turn to where it rises, and again. Last, walk into the cold north."'] }] },
   'mural-stones': { name: 'Mural', talks: [{ pages: ['Three people push three stones onto three plates.', 'Someone wrote below: "Stuck? Leave the room and come back. The stones return to their places."'] }] },
   'broken-shrine': {
@@ -261,7 +305,15 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
   'mural-order': { name: 'Mural', talks: [{ pages: ['Three pictures in a row: BAMBOO, then the MOON, then a MOUNTAIN.', 'Below, old words: "Wake the flames in this order, and the stone will open."'] }] },
 };
 
-export const CHESTS: Record<string, { pages: string[]; gives: string; smallKey?: boolean; heart?: boolean }> = {
+/** Flag for the fan of the Kapre. It clears smoke and carries flames. */
+export const FAN = 'fan';
+export const CHESTS: Record<string, { pages: string[]; gives: string; smallKey?: boolean; heart?: boolean; coins?: number }> = {
+  'fan-chest': { gives: FAN, pages: ['You found the WOVEN FAN! It is as big as a door mat, but light as a leaf.', 'Face thick smoke and press SPACE to blow it away. Next to a burning lamp, it sends the flame the way you look.'] },
+  'wind-chest': { gives: 'wind-key', smallKey: true, pages: ['You found a SMALL KEY! It smells like tobacco.'] },
+  'firefly-chest': { gives: 'tree-heart', heart: true, pages: ['A warm red stone, with fireflies sleeping on it.', 'You gained one more heart!'] },
+  'hollow-chest': { gives: 'hollow-coins', coins: 25, pages: ['Shiny things that the Sigbin collected. You found 25 coins!'] },
+  'ash-chest': { gives: 'ash-coins', coins: 60, pages: ['An old travel sack, full of coins. You found 60 coins!'] },
+  'terrace-chest': { gives: 'terrace-coins', coins: 40, pages: ['Someone kept their harvest money here. A note says: "For whoever brings back the sun." You found 40 coins!'] },
   'moon-chest': { gives: 'moon-key', pages: ['You found the MOON KEY! It is cold, and glows a little.'] },
   'stones-chest': { gives: 'stones-key', smallKey: true, pages: ['You found a SMALL KEY! It can open any one door with a lock.'] },
   'nest-chest': { gives: 'nest-key', smallKey: true, pages: ['You found a SMALL KEY! It was hidden under old feathers.'] },
@@ -279,12 +331,28 @@ interface GateText {
   /** Looks like a wall, and breaks when the player strikes it. */
   crack?: boolean;
   roots?: boolean;
+  /** Large rocks on a road. */
+  rocks?: boolean;
+  /** Thick smoke. The fan blows it away. */
+  smoke?: boolean;
   locked: string;
   opened: string;
 }
 export const GATES: Record<string, GateText> = {
+  'north-rocks': { needs: 'story-done', rocks: true, locked: 'Large rocks fell on the north road. The men of the village are clearing it. It will take some time.', opened: '' },
+  'terrace-smoke': { needs: 'terrace-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke. You cannot breathe in there. If only you had a strong wind...', opened: 'You wave the fan. The smoke rolls away!' },
+  'ash-smoke': { needs: 'ash-smoke-gone', key: FAN, smoke: true, locked: 'Old smoke that does not move. It smells sweet, like tobacco. Only a strong wind could clear it.', opened: 'You wave the fan. The old smoke rolls away!' },
+  'heart-smoke': { needs: 'heart-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke fills the way up. You need a strong wind.', opened: 'You wave the fan. The smoke rolls away!' },
+  'lamps-smoke': { needs: 'lamps-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke fills the way.', opened: 'You wave the fan. The smoke rolls away!' },
+  'lamps-gate': { needs: 'lamps-lit', locked: 'Bars made of living roots. Six lamps stand in this room, but only one is burning...', opened: '' },
+  'hollow-gate': { needs: 'lever-wind', locked: 'It only opens from the other side.', opened: '' },
+  'rope-gate': { needs: 'lever-branch', locked: 'A rope hangs behind these bars, going up and up. They only open from above.', opened: '' },
+  'crown-lock': { needs: 'crown-lock-open', smallKey: true, locked: 'A door with a small lock. Someone is humming behind it. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The humming stops...' },
+  'crown-gate': { needs: 'won-kapre', locked: 'You feel fresh wind behind this gate, but it will not move.', opened: '' },
+  'cracked-bark': { needs: 'bark-broken', crack: true, locked: '', opened: 'The thin bark breaks. Small lights fly out!' },
   'cross-lock': { needs: 'cross-lock-open', smallKey: true, locked: 'A door with a small lock. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The door is open!' },
   'shrine-lock': { needs: 'shrine-lock-open', smallKey: true, locked: 'A door with a small lock. Heavy hooves walk behind it. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The ground shakes under heavy hooves...' },
+  'wind-gate': { needs: 'wind-set', locked: 'No keyhole. There are three plates on the floor of this room...', opened: '' },
   'plate-gate': { needs: 'stones-set', locked: 'No keyhole. There are three plates on the floor of this room...', opened: '' },
   'lever-gate': { needs: 'lever-stones', locked: 'It only opens from the other side.', opened: '' },
   'stairs-gate': { needs: 'lever-shrine', locked: 'Old stairs go up behind these bars. They only open from the other side.', opened: '' },
@@ -303,10 +371,19 @@ export const TORCHES: Record<string, { mark: string; order: number }> = {
 };
 /** Each lever sets one flag, which opens a gate. */
 export const LEVERS: Record<string, { sets: string; page: string }> = {
+  'lever-wind': { sets: 'lever-wind', page: 'Bars slide open. This way leads down to the hollow.' },
+  'lever-branch': { sets: 'lever-branch', page: 'A long rope falls all the way down. Now you can climb straight up from the roots!' },
   'lever-stones': { sets: 'lever-stones', page: 'Bars slide open. This way leads back to the Room of Three Flames.' },
   'lever-shrine': { sets: 'lever-shrine', page: 'Far below, bars slide open. These stairs lead straight to the start of the cave!' },
 };
 export const STONES_SOLVED = 'The three plates sink into the floor. The bars slide open!';
+/** Flag that each room with stones sets when it is solved. */
+export const STONE_ROOMS: Partial<Record<AreaId, string>> = { 'cave-stones': 'stones-set', 'tree-wind': 'wind-set' };
+export const LAMP_TEXT = {
+  unlit: 'A cold lamp. It needs a flame.',
+  noFan: 'The lamp burns quietly. If you had a fan, you could move its flame.',
+  solved: 'All the lamps are awake! The living roots let go of the way up.',
+};
 /** The right way through the endless hall. The mural in the crossing tells it as a riddle. */
 export const LOST_ORDER: Side[] = ['west', 'east', 'east', 'north'];
 export const LOST_TEXT = {
@@ -334,6 +411,19 @@ export const AMULET = 'anting-anting';
 
 /** Shown after winning these battles. */
 export const AFTER_BATTLE: Record<string, Speaker> = {
+  kapre: {
+    name: 'Kapre',
+    portrait: 'kapre',
+    talks: [{
+      pages: [
+        'Hah... hah... Enough. You hit hard, for a small one. Sit. I will explain.',
+        'I do not smoke to hurt your rice. I smoke to hide the moon! The Bakunawa is awake, and it is hungry.',
+        'It swallowed six moons. When each one broke, a piece fell to the ground. I guard one of them.',
+        'You are brave, and I am tired. Take this MOON STONE. While you carry it, the serpent will look for you, not for the moon.',
+        'Find the others who guard the stones. And tell the little girl thank you for the rice cakes.',
+      ],
+    }],
+  },
   tikbalang: {
     name: 'Tikbalang',
     portrait: 'tikbalang',
@@ -362,6 +452,9 @@ export const LANDMARKS: Record<string, { title: string; label: string }> = {
   stones: { title: 'Stone Circle', label: 'Stones' },
   palms: { title: 'Coconut Grove', label: 'Palms' },
   deep: { title: 'Deep Woods', label: 'Woods' },
+  terraces: { title: 'Rice Terraces', label: 'Terraces' },
+  hamlet: { title: 'House of Apo Ines', label: 'Apo Ines' },
+  tree: { title: 'The Giant Balete', label: 'Tree' },
 };
 
 /** Short hint at the top of the screen. The last goal whose flag is set is shown. `at` is the place it leads to. */
@@ -384,5 +477,9 @@ export const GOALS: { when?: string; text: string; at?: string }[] = [
   { when: 'entered-city', text: 'Talk to the lady at the palace', at: 'balete' },
   { when: 'met-engkantada', text: 'Find the real Totoy', at: 'balete' },
   { when: 'totoy-home', text: 'Return to Aling Rosa', at: 'village' },
-  { when: 'story-done', text: '' },
+  { when: 'story-done', text: 'Take the north road', at: 'hamlet' },
+  { when: 'mountain-started', text: 'Enter the giant tree', at: 'tree' },
+  { when: 'fan', text: 'Climb to the crown', at: 'tree' },
+  { when: 'won-kapre', text: 'Return to Apo Ines', at: 'hamlet' },
+  { when: 'kapre-done', text: '' },
 ];

@@ -20,6 +20,7 @@ export interface Link {
   stairs?: boolean;
 }
 export interface Dungeon {
+  title: string;
   rooms: Partial<Record<AreaId, Room>>;
   links: Link[];
 }
@@ -27,6 +28,7 @@ export interface Dungeon {
 /** One entry for each dungeon. Maps, keys and doors work the same way in all of them. */
 export const DUNGEONS: Record<string, Dungeon> = {
   cave: {
+    title: 'Cave of Lost Paths',
     rooms: {
       'cave-boss': { label: 'Den', x: 1, y: 0 },
       'cave-shrine': { label: 'Shrine', x: 1, y: 1 },
@@ -38,7 +40,7 @@ export const DUNGEONS: Record<string, Dungeon> = {
       'cave-puzzle': { label: 'Flames', x: 0, y: 4 },
       'cave-hall': { label: 'Hall', x: 1, y: 4 },
       'cave-treasure': { label: 'Crystals', x: 2, y: 4, chests: ['moon-chest'] },
-      'cave-entrance': { label: 'Entrance', x: 1, y: 5 },
+      'cave-entrance': { label: 'Entrance', chests: ['ash-chest'], x: 1, y: 5 },
     },
     links: [
       { rooms: ['cave-entrance', 'cave-hall'] },
@@ -53,6 +55,32 @@ export const DUNGEONS: Record<string, Dungeon> = {
       { rooms: ['cave-lost', 'cave-shrine'] },
       { rooms: ['cave-shrine', 'cave-boss'], gate: 'shrine-lock' },
       { rooms: ['cave-shrine', 'cave-entrance'], gate: 'stairs-gate', stairs: true },
+    ],
+  },
+  tree: {
+    title: 'The Giant Balete',
+    rooms: {
+      'tree-crown': { label: 'Crown', x: 1, y: 0 },
+      'tree-branch': { label: 'Branch', x: 1, y: 1 },
+      'tree-wind': { label: 'Whistle', x: 0, y: 2, chests: ['wind-chest'] },
+      'tree-lamps': { label: 'Lamps', x: 1, y: 2 },
+      'tree-fireflies': { label: 'Secret', x: 2, y: 2, chests: ['firefly-chest'], secret: true },
+      'tree-hollow': { label: 'Hollow', x: 0, y: 3, chests: ['hollow-chest'] },
+      'tree-heart': { label: 'Heart', x: 1, y: 3 },
+      'tree-store': { label: 'Pantry', x: 2, y: 3, chests: ['fan-chest'] },
+      'tree-roots': { label: 'Roots', x: 1, y: 4 },
+    },
+    links: [
+      { rooms: ['tree-roots', 'tree-heart'] },
+      { rooms: ['tree-heart', 'tree-hollow'] },
+      { rooms: ['tree-heart', 'tree-store'] },
+      { rooms: ['tree-heart', 'tree-lamps'], gate: 'heart-smoke' },
+      { rooms: ['tree-lamps', 'tree-wind'], gate: 'lamps-smoke' },
+      { rooms: ['tree-lamps', 'tree-fireflies'], gate: 'cracked-bark' },
+      { rooms: ['tree-lamps', 'tree-branch'], gate: 'lamps-gate' },
+      { rooms: ['tree-wind', 'tree-hollow'], gate: 'hollow-gate' },
+      { rooms: ['tree-branch', 'tree-crown'], gate: 'crown-lock' },
+      { rooms: ['tree-branch', 'tree-roots'], gate: 'rope-gate', stairs: true },
     ],
   },
 };

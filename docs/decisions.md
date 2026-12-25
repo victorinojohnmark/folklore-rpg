@@ -101,6 +101,18 @@ Agreed on 2026-12-25. These add to `design.md`.
 - The secret room gives one more heart.
 - The horse shrine is our own invention for the story, not a real tradition.
 
+## The mountain and the Kapre's tree
+
+- Opens after Totoy comes home: the men clear the rocks on the village's north road. Old saves at that point find the road open.
+- **Story:** the Kapre is not cruel. His smoke hides the last moon from the Bakunawa, but it also kills the rice of the terraces. After the fight he explains, and gives a Moon Stone. Each later dungeon guards another one.
+- The mountain (`mountain.tmj`) never changes, unlike the forest. Its map starts dark and what was seen is kept in the save (`mountain`). Smoke makes it gray until the Kapre stops.
+- **The giant balete** is the second dungeon: 9 rooms, climbed from the roots to the crown, with one small key, two levers, a secret room with a heart, and a rope back to the roots.
+- **The woven fan** is this dungeon's tool. It blows smoke away and sends a flame from one lamp to the next in the direction the player faces (`src/systems/EmberPuzzle.ts`). It also opens a smoky corner in the first cave and one on the mountain.
+- **Sigbin:** walks backwards with its head low, opens its ears as a warning, then jumps twice.
+- Folklore used: the Kapre as a tall, hairy, smoking giant in a balete who is mostly harmless and can be a friend, with a belt from the stories, and fireflies that may be his embers; the Visayan Sigbin; the Bakunawa that ate six of seven moons.
+- Our own invention: the Kapre guarding the moon, the Moon Stones, the fan, Apo Ines and Dalisay. The terraces are a made-up place. No real mountain people, rituals or sacred figures are shown, because we have no good sources for them.
+- Sources, mostly read as search summaries: Wikipedia (Kapre, Sigbin, Bakunawa); pantheon.org (Kapre, Sigbin); USC Digital Folklore Archives (Kapre); The Aswang Project (Bakunawa).
+
 ## Plan for a bigger game
 
-Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree; (3) coast, boat and the Siyokoy's Coral Cave; (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.
+Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave; (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.

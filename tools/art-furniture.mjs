@@ -6,7 +6,7 @@ const INK = '1f1524';
 export function drawFurniture(out) {
   // Chest (closed, open) and stone torch stand, 24x24 each.
   const wood = ['5a351c', '8f5a30', 'c08548'], gold = ['a8741e', 'f2b63d', 'ffe58a'];
-  const box = canvas(24 * 10, 24);
+  const box = canvas(24 * 13, 24);
   for (let f = 0; f < 2; f++) {
     const c = box.cell(f * 24, 0, 24, 24);
     c.rect(2, 11, 20, 11, wood[1]); c.rect(2, 11, 20, 1, wood[2]); c.rect(2, 20, 20, 2, wood[0]); for (const x of [7, 12, 17]) c.rect(x, 12, 1, 8, wood[0]);
@@ -46,5 +46,15 @@ export function drawFurniture(out) {
   const lock = part(9);
   lock.rect(8, 3, 8, 8, rock[2]); lock.rect(10, 5, 4, 6, INK); lock.rect(5, 9, 14, 11, gold[1]); lock.rect(5, 9, 14, 1, gold[2]); lock.rect(5, 18, 14, 2, gold[0]); lock.rect(11, 12, 2, 5, '3a2212'); lock.rect(10, 12, 4, 2, '3a2212');
   lock.outline(INK);
+  // 10 and 11: smoke, two shapes. 12: the woven fan.
+  for (const [i, s] of [[10, 1], [11, -1]]) {
+    const p = part(i);
+    for (const [x, y, rx] of [[7, 15, 6], [16, 14, 6.6], [11.5, 8, 6.6], [12, 18, 6]]) p.ball(11.5 + (x - 11.5) * s, y, rx, rx * 0.85, ['7c7488', 'a49cb0', 'd4cedc']);
+    p.outline('4c4458');
+  }
+  const fan = part(12);
+  fan.limb(12, 14, 12, 22, 1.4, 1.6, ['5a351c', '8f5a30', 'c08548']); fan.ball(11.5, 9, 9, 7.5, ['b98d50', 'e6c37c', 'fff0b8']);
+  for (let y = 4; y < 16; y += 3) for (let x = 5; x < 19; x += 3) if (((x - 11.5) / 8) ** 2 + ((y - 9) / 6.5) ** 2 < 1) fan.rect(x, y, 2, 1, (x + y) % 2 ? 'c23a44' : 'a8741e');
+  fan.outline(INK);
   box.save(out('furniture'));
 }

@@ -10,7 +10,7 @@ import { SCENERY_IMAGES } from '../systems/scenery';
 import { FONT } from '../ui/text';
 
 const PEOPLE = Object.keys(VILLAGERS).filter((name) => !VILLAGERS[name].look);
-const PORTRAITS = [...PEOPLE, 'nuno', 'tikbalang'];
+const PORTRAITS = [...PEOPLE, 'nuno', 'tikbalang', 'kapre'];
 
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -44,7 +44,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const person of ['player', ...PEOPLE]) {
       this.load.spritesheet(person, `sprites/${person}.png`, PLAYER_FRAME);
     }
-    for (const [name, size] of [['aswang', 64], ['santelmo', 48], ['tiyanak', 48], ['manananggal', 96], ['tikbalang', 80]] as const) {
+    for (const [name, size] of [['aswang', 64], ['sigbin', 64], ['kapre', 96], ['santelmo', 48], ['tiyanak', 48], ['manananggal', 96], ['tikbalang', 80]] as const) {
       this.load.spritesheet(name, `sprites/${name}.png`, { frameWidth: size, frameHeight: size });
     }
     // The forest is made by code on every trip (systems/worldgen.ts).
