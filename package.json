@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "deploy": "sh tools/deploy.sh",
     "art": "node tools/make-art.mjs",
     "maps": "node tools/make-maps.mjs"
   },
