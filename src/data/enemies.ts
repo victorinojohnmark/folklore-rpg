@@ -22,12 +22,12 @@ export interface EnemyConfig extends AttackConfig {
   coins: number;
   /** Size of its body, in pixels from the middle. */
   radius: number;
-  /** circle: moves around you. lure: sits and waits. stalk: walks toward you. dive: swims under the water, where nothing can hit it. */
+  /** circle: moves around you. lure: sits and waits. stalk: walks toward you. dive: swims under the water or flies too high, where nothing can hit it. */
   approach: 'circle' | 'lure' | 'stalk' | 'dive';
   /** Shortest time between attacks. */
   approachMs: number;
   /** Throws fire instead of dashing. `spread` is the angle between shots, in degrees. */
-  shots?: { count: number; speed: number; spread: number; image?: 'ember' | 'drop' };
+  shots?: { count: number; speed: number; spread: number; image?: 'ember' | 'drop' | 'moon-stone' };
   /** Throws shots first, then dashes, and so on. */
   mixed?: boolean;
   /** Its shell stops every hit, except while it rests. */
@@ -98,6 +98,29 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     approach: 'dive', speed: 85, approachMs: 1500,
     windupMs: 700, dashSpeed: 300, dashMs: 620, dashes: 1, tiredMs: 2100,
     enraged: { speed: 105, windupMs: 560, dashes: 2, rocks: 3 },
+  },
+  'shadow-aswang': {
+    name: 'Shadow', sprite: 'aswang', tint: 0x7868d0, hp: 6, damage: 2, coins: 12, radius: 12,
+    approach: 'circle', speed: 80, approachMs: 1000,
+    windupMs: 520, dashSpeed: 250, dashMs: 600, dashes: 2, tiredMs: 1100,
+  },
+  'shadow-sigbin': {
+    name: 'Shadow', sprite: 'sigbin', tint: 0x7868d0, hp: 7, damage: 2, coins: 12, radius: 13, backward: true,
+    approach: 'circle', speed: 85, approachMs: 1000,
+    windupMs: 500, dashSpeed: 270, dashMs: 480, dashes: 2, tiredMs: 1000,
+  },
+  'shadow-tikbalang': {
+    name: 'Silent Shadow', sprite: 'tikbalang', tint: 0x7868d0, hp: 20, damage: 2, coins: 40, radius: 22,
+    approach: 'stalk', speed: 48, approachMs: 1100,
+    windupMs: 700, dashSpeed: 310, dashMs: 1300, dashes: 2, tiredMs: 1700,
+    enraged: { speed: 60, windupMs: 560, dashes: 3, rocks: 2 },
+  },
+  bakunawa: {
+    name: 'Bakunawa', sprite: 'bakunawa', hp: 40, damage: 2, coins: 100, radius: 26, mixed: true,
+    approach: 'dive', speed: 80, approachMs: 1500,
+    windupMs: 750, dashSpeed: 300, dashMs: 800, dashes: 2, tiredMs: 1100,
+    shots: { count: 10, speed: 105, spread: 36, image: 'moon-stone' },
+    enraged: { speed: 100, windupMs: 620, dashes: 3, rocks: 2 },
   },
   santelmo: {
     name: 'Santelmo', sprite: 'santelmo', hp: 4, damage: 1, coins: 8, radius: 12,

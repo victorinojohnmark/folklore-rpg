@@ -1,11 +1,15 @@
 export interface BattleConfig {
   enemies: string[];
-  arena: 'forest' | 'cave' | 'swamp' | 'tree' | 'coast' | 'coral' | 'roots';
-  music: 'battle' | 'boss';
+  arena: 'forest' | 'cave' | 'swamp' | 'tree' | 'coast' | 'coral' | 'roots' | 'temple';
+  music: 'battle' | 'boss' | 'finale';
   /** The player can run away from random fights only. */
   canEscape: boolean;
   /** The floor is under shallow water. */
   flooded?: boolean;
+  /** Four gongs in the corners. Their noise brings down a creature that flies too high. */
+  gongs?: boolean;
+  /** Said when the boss has half its health left. Then everyone makes noise, and it falls. */
+  midway?: string[];
   /** Shown before the fight starts. */
   intro?: string[];
   /** Show the intro only the first time. */
@@ -24,6 +28,7 @@ const swamp = (enemies: string[]): BattleConfig => ({ ...random(enemies), arena:
 const coast = (enemies: string[]): BattleConfig => ({ ...random(enemies), arena: 'coast' });
 const coral = (enemies: string[]): BattleConfig => ({ enemies, arena: 'coral', music: 'battle', canEscape: false });
 const roots = (enemies: string[]): BattleConfig => ({ enemies, arena: 'roots', music: 'battle', canEscape: false });
+const temple = (enemies: string[]): BattleConfig => ({ enemies, arena: 'temple', music: 'battle', canEscape: false });
 const light = (enemies: string[]): BattleConfig => ({ ...swamp(enemies), canEscape: false, waiting: 'santelmo', needs: 'lady-met' });
 
 /** The three fights of the swamp quest. */
@@ -64,6 +69,26 @@ export const BATTLES: Record<string, BattleConfig> = {
   buwaya: {
     ...roots(['buwaya']), music: 'boss', waiting: 'buwaya', flooded: true, portrait: 'buwaya',
     intro: ['...More of you. More iron. More pain.', 'I carried your grandfathers over this river. And you put a SPEAR in my back!', '(It dives when it moves, and nothing can reach it there. Wait until it bites!)'],
+  },
+  'pale-fight': temple(['shadow-aswang', 'shadow-aswang']),
+  'eyes-fight': temple(['shadow-sigbin', 'santelmo', 'santelmo']),
+  'stair-fight': temple(['shadow-sigbin', 'shadow-aswang']),
+  'silent-shadow': {
+    ...temple(['shadow-tikbalang']), music: 'boss', waiting: 'tikbalang',
+    intro: ['It has the shape of the Tikbalang, but it makes no sound. Someone cut this shadow out of the night.'],
+  },
+  bakunawa: {
+    ...temple(['bakunawa']), music: 'finale', portrait: 'bakunawa', needs: 'stones-placed', gongs: true,
+    intro: [
+      'Three little lights... and one big one. Seven there were. I remember how each of them tasted.',
+      'Do not be afraid, small one. The dark is quiet. It is only... very, very quiet.',
+      '(It flies too high for your weapon. Strike a bright GONG! It hates noise, and falls. Dark gongs need time.)',
+    ],
+    midway: [
+      '(The Bakunawa opens its mouth, and swallows the moon. Everything turns dark.)',
+      '(...Then, from far away: a pot. A pan. A drum. The whole village is awake!)',
+      '"RETURN OUR MOON! RETURN OUR MOON!" The Kapre stamps his feet. The Sirena sings. Even the old crocodile roars!',
+    ],
   },
   'heart-fight': { enemies: ['sigbin', 'aswang'], arena: 'tree', music: 'battle', canEscape: false },
   'hollow-fight': { enemies: ['sigbin', 'sigbin'], arena: 'tree', music: 'battle', canEscape: false },

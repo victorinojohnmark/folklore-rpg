@@ -9,7 +9,7 @@ const SKIN = ['8a4a44', 'c47a5e', 'eba982', 'fbcfa4', 'ffe6c4'], HAIR = ['150e1c
 const FACE = ['d99a78', 'f0b48c', 'fbcfa4', 'fbcfa4', 'ffe0ba'], BACK = ['150e1c', '1d1424', '2a1e30', '3a2a40', '4e3a52'];
 
 /** Draws one part on its own sheet and outlines it, so parts stay readable where they overlap. */
-function part(c, draw, ink = INK, S = 100) {
+function part(c, draw, ink = INK, S = 140) {
   const sheet = canvas(S, S), t = sheet.cell(0, 0, S, S);
   draw(t);
   if (ink) t.outline(ink);
@@ -232,6 +232,66 @@ export function drawMonsters(out) {
   body(sc, [[[28, 66, 24]]], SCALE);
   siyokoyHead(sc, 28, 29, 1.3, CALM);
   siyokoyFace.save(out('portraits/siyokoy'), 32);
+
+  // ---- Bakunawa: the sea serpent that eats moons. It flies in long curves and faces right ----
+  const SEA = ['141a3c', '24306a', '3a4f9c', '5c80c8', '9cc4ec'], UNDER = ['7a6a9c', 'b09cc8', 'd8c4e0', 'f0e0ec', 'fffaf4'], FINS = ['7a2450', 'c03c64', 'f0745c', 'ffc070'];
+  const bakuHead = (c, x, y, open, f, k = 1) => { // `open` moves the jaws apart
+    const at = (a, b) => [x + a * k, y + b * k], R = (a, b, w, h, col) => c.rect(Math.round(x + a * k), Math.round(y + b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), col);
+    for (const [tips, root] of [[[[-26, -20], [-31, -9], [-28, 2], [-22, 10]], [-7, -1]]]) part(c, (t) => { // the frill behind the head
+      t.poly([at(...root), ...tips.flatMap((p, i) => (i ? [at((p[0] + tips[i - 1][0]) / 2 + 6, (p[1] + tips[i - 1][1]) / 2), at(...p)] : [at(...p)])), at(-4, 9)], FINS[1]);
+      for (const p of tips) t.line(...at(...root), ...at(p[0] * 0.92, p[1] * 0.92), 1, FINS[3]);
+    }, FINS[0]);
+    for (const [a, b] of [[-9, -1], [-3, 1]]) body(c, [[[...at(a, -9), 3.2 * k], [...at(a - 9, -19 + b), 2.2 * k], [...at(a - 11, -28 + b), 0.8]]], ['8a5a2c', 'b8843c', 'e0b45c', 'f8dc8c', 'fff4c8']); // horns
+    body(c, [[[...at(-6, 6), 7 * k], [...at(8, 9 + open * 0.8), 5 * k], [...at(22, 7 + open), 2.6 * k]]], SEA);
+    if (open > 2) { part(c, (t) => t.poly([at(-2, 2), at(24, -1 - open * 0.3), at(22, 6 + open), at(0, 9)], '8c2448'), '40102c'); c.oval(...at(4, 5 + open * 0.3), 5 * k, 4 * k, 'cfe0ff'); c.oval(...at(3, 4 + open * 0.3), 3 * k, 2.4 * k, 'ffffff'); } // moonlight in its throat
+    body(c, [[[...at(-8, -1), 9.5 * k], [...at(6, -2 - open * 0.35), 7.4 * k], [...at(18, 0 - open * 0.7), 5 * k], [...at(25, 0 - open * 0.8), 3.4 * k]]], SEA, 0.12);
+    for (let i = 0; i < 5; i++) R(6 + i * 4.4, 4 - open * (0.32 + i * 0.09), 2, i % 2 ? 3 : 4, WHITE);
+    if (open > 2) for (let i = 0; i < 4; i++) R(8 + i * 4, 3 + open * (0.72 + i * 0.04), 2, 3, WHITE);
+    R(24, -4 - open * 0.8, 2, 1, INK);
+    for (const s of [0, 1]) for (let i = 0; i < 14; i++) c.dot(...at(22 + Math.sin(i * 0.35 + s) * 5 + i * 0.4, 3 - open * 0.7 + i * (s ? 1.5 : -1.1) + (s ? open : 0)), FINS[2 + (i > 7 ? 1 : 0)]); // whiskers
+    part(c, (t) => t.oval(...at(1, -7), 5 * k, 4.4 * k, SEA[3]));
+    if (f === TIRED) R(-2, -7, 7, 1, INK); else { c.oval(...at(2, -7), 3.8 * k, 3.4 * k, f === CALM ? 'ffe28a' : 'ff9a4c'); R(2, -10, 1.4, 6, INK); R(0, -9, 1, 1, WHITE); }
+    part(c, (t) => t.line(...at(-4, -12), ...at(6, -10), 2, SEA[1]), null);
+  };
+  creature('bakunawa', 128, (c, f, step) => {
+    const w = step * 3;
+    // The body as one long curve from the tail to the neck, and where the head is.
+    const [path, head, open] = [
+      [[[8, 34, 1.6], [16, 50 + w, 5], [34, 58 - w, 8], [46, 44, 9.6], [38, 26 + w, 10], [22, 34, 10], [24, 66, 11.6], [48, 88 - w, 12.6], [72, 84, 12], [82, 66 + w, 11], [84, 52, 10]], [88, 42 + w], 1.5],
+      [[[10, 60, 1.6], [18, 74, 5], [36, 78, 8], [48, 62, 9.6], [38, 46, 10], [22, 54, 10], [22, 86, 11.6], [44, 104, 12.6], [66, 98, 12], [70, 74, 11], [70, 46, 10]], [78, 34], 15],
+      [[[4, 40, 1.6], [12, 56, 5], [26, 62, 8], [38, 50, 9.6], [30, 36, 10], [16, 46, 10], [18, 72, 11.6], [40, 84, 12.6], [60, 74, 12], [76, 68, 11], [86, 68, 10]], [94, 67], 10],
+      [[[8, 66, 1.6], [16, 80, 5], [32, 86, 8], [44, 74, 9.6], [34, 62, 10], [20, 72, 10], [20, 98, 11.6], [44, 110, 12.6], [66, 106, 12], [80, 108, 11], [88, 110, 10]], [96, 111], 0.5],
+    ][f];
+    const all = curve(path), n = all.length, side = (i) => { const [a, b] = [all[Math.max(0, i - 2)], all[Math.min(n - 1, i + 2)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
+    // Tail fin.
+    part(c, (t) => { const [x, y] = all[0]; for (const [a, b] of [[-7, -12], [1, -15], [9, -11]]) t.poly([[x - 2, y + 4], [x + a, y + b], [x + 4, y + 4]], FINS[a < 0 ? 1 : 2]); }, FINS[0]);
+    const wingAt = (i, len, up) => { // fins like wings, two pairs
+      const [x, y] = all[Math.floor(i * n)], lift = up + (f === WARN ? -10 : f === ATTACK ? 5 : f === TIRED ? 16 : step * 6);
+      const tips = [[-len * 0.5, -len + lift], [-len * 0.95, -len * 0.62 + lift], [-len * 1.05, -len * 0.16 + lift], [-len * 0.8, len * 0.2 + lift * 0.6]];
+      part(c, (t) => {
+        t.poly([[x + 5, y - 3], ...tips.flatMap(([a, b], k) => (k ? [[x + (a + tips[k - 1][0]) * 0.4, y + (b + tips[k - 1][1]) * 0.4], [x + a, y + b]] : [[x + a, y + b]])), [x - 5, y + 5]], FINS[1]);
+        tips.forEach(([a, b], k) => { t.line(x, y, x + a * 0.96, y + b * 0.96, 1, FINS[3]); t.line(x, y + 2, x + a * 0.6 - 2, y + b * 0.6 + 3, 2, FINS[k % 2 ? 2 : 1]); });
+      }, FINS[0]);
+    };
+    wingAt(0.36, 25, 4);
+    // Coils in order, so the front lies over the back. Each piece has its own fins, scales and belly.
+    const pieces = 9;
+    for (let k = 0; k < pieces; k++) {
+      const from = Math.floor((k / pieces) * n), to = Math.min(n, Math.floor(((k + 1.25) / pieces) * n));
+      part(c, (t) => { for (let i = from; i < to; i += 9) { const [x, y, r] = all[i], [a, b] = side(i); if (r > 3) t.poly([[x + a * r * 0.7 - b * 5, y + b * r * 0.7 + a * 5], [x + a * (r + 7), y + b * (r + 7)], [x + a * r * 0.7 + b * 5, y + b * r * 0.7 - a * 5]], FINS[2]); } }, FINS[0]);
+      part(c, (t) => {
+        flesh(t, all.slice(from, to).map((p) => [p]), SEA);
+        for (let i = from; i < to; i += 2) { const [x, y, r] = all[i], [a, b] = side(i); if (r > 4) for (let q = 0.45; q <= 0.95; q += 0.1) t.dot(x - a * r * q, y - b * r * q, UNDER[q < 0.55 ? 1 : i % 8 < 2 ? 1 : b < 0 ? 3 : 2]); }
+        for (let i = from; i < to; i += 6) { const [x, y, r] = all[i], [a, b] = side(i); if (r > 5) for (const q of [0.05, 0.45]) { t.dot(x + a * r * q, y + b * r * q, SEA[4]); t.dot(x + a * r * q + 1, y + b * r * q + 1, SEA[1]); } }
+      }, k === pieces - 1 ? null : INK);
+    }
+    wingAt(0.86, 24, 2);
+    bakuHead(c, head[0], head[1], open, f);
+  });
+  const bakuFace = canvas(56, 56), bc = bakuFace.cell(0, 0, 56, 56);
+  bc.rect(0, 0, 56, 56, '141a38'); bc.oval(40, 14, 9, 9, 'f4f0d0'); bc.oval(38, 12, 7, 7, 'fffdf0'); bc.rect(0, 44, 56, 12, '10142c');
+  body(bc, [[[4, 62, 14], [14, 48, 12], [22, 38, 11]]], SEA); bakuHead(bc, 27, 33, 1.5, CALM, 0.95);
+  bakuFace.save(out('portraits/bakunawa'), 32);
 
   // ---- Buwaya: a very old crocodile. In the water only its eyes, nose and back show. It faces right ----
   const HIDE = ['1c2a1e', '34482c', '55683a', '7c8c4c', 'a8b46c'], BELLY = ['8a7a4c', 'b4a268', 'd8c88c', 'ece0ac', 'fbf4cc'];

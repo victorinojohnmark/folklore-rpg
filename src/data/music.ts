@@ -79,6 +79,29 @@ export const MUSIC: Record<string, Track> = {
       { wave: 'triangle', volume: 0.05, shape: 'pluck', notes: '-:5 G5:1 -:2 D#5:1 -:7 C6:1 -:7' },
     ],
   },
+  temple: {
+    bpm: 62,
+    voices: [
+      { wave: 'triangle', volume: 0.13, shape: 'hold', notes: 'E4:3 B4:3 A4:2 F#4:6 -:2 D4:3 A4:3 G4:2 E4:6 -:2 C4:3 G4:3 F#4:2 B4:8 A4:2 G4:2 F#4:2 E4:8 -:2' },
+      { wave: 'sine', volume: 0.12, shape: 'hold', notes: 'E2:8 E2:8 D2:8 D2:8 C2:8 B1:8 A1:6 B1:2 E2:8' },
+      { wave: 'triangle', volume: 0.05, shape: 'pluck', notes: '-:2 E6:1 B5:1 G5:1 -:5 D6:1 A5:1 F#5:1 -:3' },
+    ],
+  },
+  finale: {
+    bpm: 172,
+    voices: [
+      { wave: 'square', volume: 0.05, shape: 'pluck', notes: 'E4 G4 B4 E5:2 D5 B4 G4 A4 B4 C5 B4:2 A4 G4 F#4 E4 G4 B4 G5:2 F#5 E5 D5 C5 B4 A4 F#4:2 B4 D#5 F#5 E5:3 -:1' },
+      { wave: 'sawtooth', volume: 0.05, shape: 'pluck', notes: 'E2 E2 E3 E2 E2 E3 E2 E3 C2 C2 C3 C2 D2 D2 D3 D2 E2 E2 E3 E2 E2 E3 E2 E3 A1 A1 A2 A1 B1 B1 B2 B1' },
+      { wave: 'triangle', volume: 0.17, shape: 'pluck', notes: 'E2:2 E2:1 E2:1 B1:2 E2:2' },
+    ],
+  },
+  ending: {
+    bpm: 76,
+    voices: [
+      { wave: 'triangle', volume: 0.15, shape: 'hold', notes: 'G4:2 A4:1 C5:3 D5:2 E5:4 D5:2 C5:2 A4:3 C5:1 G4:4 -:4 G4:2 A4:1 C5:3 E5:2 G5:4 E5:2 D5:2 C5:6 -:6' },
+      { wave: 'triangle', volume: 0.1, shape: 'pluck', notes: 'C3:1 G3:1 C4:1 E4:1 C3:1 G3:1 C4:1 E4:1 A2:1 E3:1 A3:1 C4:1 A2:1 E3:1 A3:1 C4:1 F2:1 C3:1 F3:1 A3:1 G2:1 D3:1 G3:1 B3:1 C3:1 G3:1 C4:1 E4:1 C3:1 G3:1 C4:1 E4:1' },
+    ],
+  },
   tree: {
     bpm: 76,
     voices: [

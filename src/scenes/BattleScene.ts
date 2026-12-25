@@ -33,6 +33,8 @@ const DODGE = { ms: 260, cooldown: 620, speed: 240 };
 const LEGS = { radius: 13, panicMs: 2000, againMs: 5500 };
 const SAFE_AFTER_HIT_MS = 1000;
 const ROCK_FALL_MS = 850;
+/** After a strike that gong is silent for `restMs`, and the others for `echoMs`, so the boss gets its turn. */
+const GONG = { radius: 14, restMs: 15000, echoMs: 7000, fallMs: 3400, midwayMs: 5500 };
 const EMBER = { radius: 8, lifeMs: 3500 };
 const ANGLE: Record<Facing, number> = { right: 0, down: 90, left: 180, up: 270 };
 
@@ -48,6 +50,8 @@ export class BattleScene extends Phaser.Scene {
   /** The Manananggal's lower half, if she is here. */
   private legs: Phaser.GameObjects.Sprite | null = null;
   private legsReadyAt = 0;
+  private gongs: { image: Phaser.GameObjects.Image; readyAt: number }[] = [];
+  private midwayDone = false;
   /** The anting-anting blocks one hit in each fight. */
   private protected = false;
   private embers: { image: Phaser.GameObjects.Image; vx: number; vy: number; damage: number; until: number }[] = [];
@@ -96,6 +100,8 @@ export class BattleScene extends Phaser.Scene {
     this.legsReadyAt = 0;
     this.protected = session.state.has(AMULET);
     this.embers = [];
+    this.midwayDone = false;
+    this.gongs = !this.config.gongs ? [] : [[84, 108], [396, 108], [84, 222], [396, 222]].map(([x, y]) => ({ image: this.add.image(x, y, 'gong').setOrigin(0.5, 1).setDepth(10 + y * 0.001), readyAt: 0 }));
     const count = this.config.enemies.length;
     this.enemies = this.config.enemies.map((enemy, i) =>
       new Enemy(this, 240 + (i - (count - 1) / 2) * 110, 100, enemy));
@@ -138,7 +144,9 @@ export class BattleScene extends Phaser.Scene {
     this.now += ms;
     this.updatePlayer(action, dodge);
     this.updateEnemies(ms);
+    if (this.config.midway && !this.midwayDone && this.enemies.some((e) => e.hp <= e.config.hp / 2)) return this.midway();
     this.updateEmbers(ms);
+    for (const { image, readyAt } of this.gongs) image.setTint(this.now < readyAt ? 0x6a6284 : 0xffffff); // dark until it can ring again
     if (this.over) return;
     this.showHero();
     this.drawMarks();
@@ -208,6 +216,7 @@ export class BattleScene extends Phaser.Scene {
     const x = this.player.x + Math.cos(rad) * reach;
     const y = this.player.y + 4 + Math.sin(rad) * reach;
     this.hitLegs(x, y, radius);
+    this.hitGongs(x, y, radius);
     for (const ember of [...this.embers]) {
       if (Math.hypot(ember.image.x - x, ember.image.y - y) < radius + EMBER.radius) {
         audio.sfx.block();
@@ -246,6 +255,43 @@ export class BattleScene extends Phaser.Scene {
     legs.setFrame(1);
     this.time.delayedCall(LEGS.panicMs, () => legs.setFrame(0));
     for (const enemy of this.enemies) if (enemy.config.legs) enemy.brain.startle(LEGS.panicMs);
+  }
+
+  private hitGongs(x: number, y: number, radius: number) {
+    for (const gong of this.gongs) {
+      const { image } = gong;
+      if (this.now < gong.readyAt || Math.hypot(image.x - x, image.y - 20 - y) > radius + GONG.radius) continue;
+      this.ring(image);
+      for (const other of this.gongs) other.readyAt = Math.max(other.readyAt, this.now + (other === gong ? GONG.restMs : GONG.echoMs));
+      for (const enemy of this.enemies) enemy.brain.startle(GONG.fallMs);
+    }
+  }
+  private ring(gong: Phaser.GameObjects.Image) {
+    audio.sfx.gong();
+    this.cameras.main.shake(180, 0.004);
+    this.tweens.add({ targets: gong, angle: { from: -5, to: 5 }, duration: 70, yoyo: true, repeat: 4, onComplete: () => gong.setAngle(0) });
+    const wave = this.add.image(gong.x, gong.y - 20, 'glow').setDepth(16).setScale(0.3).setTint(0xffe08a);
+    this.tweens.add({ targets: wave, scale: 3.2, alpha: 0, duration: 650, onComplete: () => wave.destroy() });
+  }
+
+  /** At half health: the moon is gone, but the whole village makes noise. */
+  private midway() {
+    this.midwayDone = true;
+    for (const enemy of this.enemies) enemy.setVelocity(0, 0);
+    for (const ember of [...this.embers]) this.removeEmber(ember);
+    const dark = this.add.rectangle(0, 0, 480, 272, 0x060a24, 0).setOrigin(0).setDepth(9);
+    this.tweens.add({ targets: dark, fillAlpha: 0.6, duration: 900 });
+    audio.sfx.gate();
+    this.ui.say('...', this.config.midway!, {
+      onDone: () => {
+        this.gongs.forEach((gong, i) => this.time.delayedCall(i * 170, () => {
+          this.ring(gong.image);
+          gong.readyAt = 0;
+        }));
+        for (const enemy of this.enemies) enemy.brain.startle(GONG.midwayMs);
+        this.ui.showAreaName('RETURN OUR MOON!');
+      },
+    });
   }
 
   private hurtPlayer(damage: number) {
@@ -372,7 +418,7 @@ export class BattleScene extends Phaser.Scene {
       this.marks.fillStyle(0x000000, 0.25).fillEllipse(enemy.x, enemy.y + enemy.height / 2 - 2, config.radius * 2, 7);
       if (brain.mode === 'windup') {
         const length = Math.min(120, (config.dashSpeed * config.dashMs) / 1000);
-        const night = ['cave', 'tree', 'coral', 'roots'].includes(this.config.arena) ? 0 : darknessAt(session.state.data.time);
+        const night = ['cave', 'tree', 'coral', 'roots', 'temple'].includes(this.config.arena) ? 0 : darknessAt(session.state.data.time);
         this.marks.lineStyle(config.radius, 0xff5a4a, 0.3 + night * 0.4); // stronger in the dark
         if (!brain.shooting) this.marks.lineBetween(enemy.x, enemy.y + 6, enemy.x + brain.aim.x * length, enemy.y + 6 + brain.aim.y * length);
         for (const a of this.shotAngles(enemy)) this.marks.lineBetween(enemy.x, enemy.y, enemy.x + Math.cos(a) * 90, enemy.y + Math.sin(a) * 90);
@@ -385,11 +431,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private drawArena() {
-    const inTree = this.config.arena === 'tree', inCoral = this.config.arena === 'coral', inRoots = this.config.arena === 'roots', cave = this.config.arena === 'cave' || inTree || inCoral || inRoots;
+    const inTree = this.config.arena === 'tree', inCoral = this.config.arena === 'coral', inRoots = this.config.arena === 'roots', inTemple = this.config.arena === 'temple', cave = this.config.arena === 'cave' || inTree || inCoral || inRoots || inTemple;
     const beach = this.config.arena === 'coast';
     const frame = (tile: number) => tile - 1; // pictures count from zero
     const swamp = this.config.arena === 'swamp';
-    const [plain, other, special] = this.config.flooded ? [TILE.shallow, TILE.shallow, TILE.lily] : inTree ? [TILE.woodFloor, TILE.woodFloor2, TILE.woodFloor] : inCoral ? [TILE.coralFloor, TILE.coralFloor2, TILE.coralFloor] : inRoots ? [TILE.mud, TILE.mud2, TILE.mud2] : beach ? [TILE.sand, TILE.sand, TILE.wetSand] : cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
+    const [plain, other, special] = this.config.flooded ? [TILE.shallow, TILE.shallow, TILE.lily] : inTemple ? [TILE.moonFloor, TILE.moonFloor, TILE.moonFloor2] : inTree ? [TILE.woodFloor, TILE.woodFloor2, TILE.woodFloor] : inCoral ? [TILE.coralFloor, TILE.coralFloor2, TILE.coralFloor] : inRoots ? [TILE.mud, TILE.mud2, TILE.mud2] : beach ? [TILE.sand, TILE.sand, TILE.wetSand] : cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
       : swamp ? [TILE.mud, TILE.mud2, TILE.mud2] : [TILE.forest, TILE.forest2, TILE.tallGrass];
     const trees = beach ? ['small-palm', 'big-palm', 'bush'] : swamp ? ['mangrove1', 'mangrove2'] : ['tree1', 'tree2', 'tree3'];
     this.add.tileSprite(0, 0, 480, 272, 'tile', frame(plain)).setOrigin(0);
@@ -400,13 +446,13 @@ export class BattleScene extends Phaser.Scene {
     if (cave) {
       const block = (x: number, y: number, w: number, h: number, tile: number) =>
         this.add.tileSprite(x, y, w, h, 'tile', frame(tile)).setOrigin(0);
-      const [top, wall] = inTree || inRoots ? [TILE.barkTop, TILE.barkWall] : inCoral ? [TILE.coralTop, TILE.coralWall] : [TILE.caveTop, TILE.caveWall];
+      const [top, wall] = inTemple ? [TILE.moonTop, TILE.moonWall] : inTree || inRoots ? [TILE.barkTop, TILE.barkWall] : inCoral ? [TILE.coralTop, TILE.coralWall] : [TILE.caveTop, TILE.caveWall];
       block(0, 0, 480, 32, top);
       block(0, 32, 480, 16, wall);
       block(0, 0, 32, 272, top);
       block(448, 0, 32, 272, top);
       block(0, 240, 480, 32, top);
-      for (const [i, [x, y]] of [[44, 66], [436, 66], [44, 238], [436, 238]].entries()) this.add.image(x, y, inTree || inRoots ? 'mushrooms' : inCoral ? ['coral-red', 'coral-gold', 'coral-violet'][i % 3] : 'crystal').setOrigin(0.5, 1).setDepth(3);
+      for (const [i, [x, y]] of [[44, 66], [436, 66], [44, 238], [436, 238]].entries()) if (!this.config.gongs) this.add.image(x, y, inTemple ? 'pillar' : inTree || inRoots ? 'mushrooms' : inCoral ? ['coral-red', 'coral-gold', 'coral-violet'][i % 3] : 'crystal').setOrigin(0.5, 1).setDepth(3);
       for (const x of [120, 360]) addFire(this, x, 34, 3);
     } else {
       const tree = (x: number, y: number, i: number) =>

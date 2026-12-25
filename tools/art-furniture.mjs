@@ -6,7 +6,7 @@ const INK = '1f1524';
 export function drawFurniture(out) {
   // Chest (closed, open) and stone torch stand, 24x24 each.
   const wood = ['5a351c', '8f5a30', 'c08548'], gold = ['a8741e', 'f2b63d', 'ffe58a'];
-  const box = canvas(24 * 15, 24);
+  const box = canvas(24 * 16, 24);
   for (let f = 0; f < 2; f++) {
     const c = box.cell(f * 24, 0, 24, 24);
     c.rect(2, 11, 20, 11, wood[1]); c.rect(2, 11, 20, 1, wood[2]); c.rect(2, 20, 20, 2, wood[0]); for (const x of [7, 12, 17]) c.rect(x, 12, 1, 8, wood[0]);
@@ -66,5 +66,9 @@ export function drawFurniture(out) {
   hook.ball(8, 16, 6, 5, ['7a5230', 'b98d50', 'e6c37c']); hook.oval(8, 16, 2.6, 2, '4a2a18'); hook.line(12, 13, 16, 8, 2, 'e6c37c');
   hook.limb(16, 8, 18, 4, 1.4, 1.2, steel); hook.limb(18, 4, 21, 6, 1.4, 1.2, steel); hook.limb(21, 6, 20, 10, 1.2, 0.7, steel);
   hook.outline(INK);
+  // 15: the moon mirror.
+  const hand = part(15);
+  hand.limb(11.5, 15, 11.5, 22, 1.5, 1.8, gold); hand.ball(11.5, 9, 8, 8, gold); hand.oval(11.5, 9, 6, 6, '5a78b8'); hand.oval(10.5, 8, 4.6, 4.6, 'a8c8f0'); hand.oval(9.5, 7, 2, 2, 'ffffff'); hand.line(12, 13, 15, 9, 1, 'e8f4ff');
+  hand.outline(INK);
   box.save(out('furniture'));
 }

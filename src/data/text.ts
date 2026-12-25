@@ -10,6 +10,8 @@ export interface Talk {
   sets?: string;
   /** Moves the player when the talk ends. */
   goes?: { to: AreaId; at: string };
+  /** The story is over. Shows the ending. */
+  ending?: boolean;
   /** Asked when the talk ends. `result` is a key in OUTCOMES; leave it out to do nothing. */
   choices?: { label: string; about: string; result?: string }[];
 }
@@ -101,6 +103,17 @@ export const VILLAGERS: Record<string, Speaker> = {
       },
       { when: 'story-done', pages: ['Take the north road to the mountain, and look for Apo Ines. Totoy tells everyone about the golden palace. Nobody believes him, except us.'] },
       { when: 'won-kapre', pages: ['The sky over the mountain is blue again! A Kapre, guarding the moon... The old stories were true, then.', 'The Bakunawa is waking up. We must be ready. But tonight, rest. You are home.'] },
+      {
+        when: 'buwaya-done', sets: 'moon-called',
+        pages: [
+          'Three Moon Stones! Then it is true. Long ago there were seven moons. The Bakunawa came from the sea, and ate them one by one.',
+          'The last moon was saved by noise! People ran outside with pots, pans and gongs, and shouted until it spat the moon out.',
+          'Tonight the moon hangs low, and the sea is too quiet. Go to the stone circle in the forest. The old road to the Moon Temple begins there.',
+          'Pack food, anak. And listen: we will stay awake, all of us, with every pot in the village. You will not be alone.',
+        ],
+      },
+      { when: 'moon-called', pages: ['The stone circle in the forest, anak. The mark on your map shows the way. When it gets dark up there, listen for us!'] },
+      { when: 'the-end', pages: ['Look at that moon! All of it, and all of us. There is hot sinigang, anak. There will always be hot sinigang.'] },
     ],
   },
   'aling-nena': {
@@ -171,10 +184,11 @@ export const VILLAGERS: Record<string, Speaker> = {
           'The crying stopped. You did not only win. You pulled out the spear. I saw it float by.',
           'Three stones now. The old people said the seventh moon hangs over a temple, deep in the wild land.',
           'If the Bakunawa comes, it will come there. I am not afraid of much, but I am afraid of that.',
-          'Go home and rest. Eat with the people you love. THE END of this part, for now. Thank you for playing!',
+          'Go home first. Aling Rosa is old enough to remember what people did, the last time.',
         ],
       },
       { when: 'buwaya-done', pages: ['Someone left rice on the south island this morning. And this evening, the plate was clean.'] },
+      { when: 'the-end', pages: ['It passed over the swamp on its way home. It looked at me, and it looked happy. I did not know it could.'] },
     ],
   },
   'apo-ines': {
@@ -255,6 +269,7 @@ export const VILLAGERS: Record<string, Speaker> = {
       },
       { when: 'siyokoy-done', pages: ['The next stone smells of mud and old roots. That is all the river told me. Ask the lady in white, in the swamp.'] },
       { when: 'won-buwaya', pages: ['Three stones... The water under the island is awake. It listens to them. Be careful, brave one.'] },
+      { when: 'the-end', pages: ['Three small lights are moving at the bottom of the sea. I sing to them at night. Someone down there hums along.'] },
     ],
   },
   dalisay: {
@@ -384,7 +399,40 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
     }],
   },
   'swamp-sign': { name: 'Sign', talks: [{ pages: ['The bakawan. Fishermen, do not follow the lights!'] }] },
-  'stone-circle': { name: 'Stone circle', talks: [{ pages: ['Old stones stand around a crystal. It is warm, as if someone was just here.', 'You say "tabi-tabi po", just in case.'] }] },
+  'stone-circle': {
+    name: 'Stone circle',
+    talks: [
+      { pages: ['Old stones stand around a crystal. It is warm, as if someone was just here.', 'You say "tabi-tabi po", just in case.'] },
+      {
+        when: 'moon-called',
+        pages: ['"Tabi-tabi po." The three Moon Stones shine in your bag, and the crystal answers. A road of light opens between the trees...'],
+        goes: { to: 'ruins', at: 'from-forest' },
+      },
+    ],
+  },
+  'ruins-stone': { name: 'Old stone', talks: [{ pages: ['"We built this to be close to the last moon, and to thank it for staying."', '"If you hear the sea on the mountain wind, do not hide. Make noise."'] }] },
+  'temple-campfire': {
+    name: 'Campfire', effect: 'rest-once',
+    talks: [
+      { pages: ['Someone left dry wood here, a very long time ago. You rest and feel fully healed.', 'The flame is getting weak. It can only help you once each trip.'] },
+      { when: FIRE_USED, pages: ['The flame is too weak to warm you now. It will be strong again on your next trip.'] },
+    ],
+  },
+  'mural-seven': { name: 'Mural', talks: [{ pages: ['Seven moons over the sea, and a serpent looking up at them. The painter gave it big, round eyes. It looks like a child at a feast.'] }] },
+  'mural-noise': { name: 'Mural', talks: [{ pages: ['People with pots, pans and gongs. The serpent covers its ears and falls from the sky. The moon jumps out of its mouth.'] }] },
+  'mural-mirror': { name: 'Mural', talks: [{ pages: ['Light falls from a window onto a mirror, and turns the corner. At the end, a stone eye opens, and so does a door.'] }] },
+  'mural-gifts': { name: 'Mural', talks: [{ pages: ['Four pictures: a fan, a shell, a hook and a mirror. "Wind clears the way. The sea steps back. The rope crosses. The light arrives."'] }] },
+  'moon-altar': {
+    name: 'Moon altar',
+    talks: [
+      {
+        sets: 'stones-placed',
+        pages: ['Three round holes, and three Moon Stones. You put them in, one by one. The low moon grows bright...', '...and the wind stops. It smells like the sea.'],
+      },
+      { when: 'stones-placed', pages: ['The stones shine on the altar. The wind is still.'] },
+      { when: 'the-end', pages: ['The three holes are empty. The moon looks bigger from here. You wave at the sea, just in case.'] },
+    ],
+  },
   'swamp-post': { name: 'Old sign', talks: [{ pages: ['Stay on the walkways. The water is deeper than it looks.'] }] },
   'swamp-campfire': { name: 'Campfire', effect: 'rest', talks: [{ pages: ['A fisherman left this fire. You rest and feel fully healed.'] }] },
   nuno: {
@@ -430,12 +478,33 @@ export const LEVELS = [
   { flag: '', mark: 'HIGH', page: 'The water is high' },
 ];
 export const waterLevel = (has: (flag: string) => boolean) => (has('water-low') ? 0 : has('water-middle') ? 1 : 2);
+/** Flag for the moon mirror. It lets the player turn the old mirrors. */
+export const MIRROR = 'moon-mirror';
+export const MIRROR_TEXT = {
+  asleep: 'An old silver mirror. It will not move. Its light is asleep, and only another mirror could wake it.',
+  solved: 'The stone eye fills with moonlight, and something heavy moves!',
+};
+/** The last pictures of the story. */
+export const ENDING: { picture: 'sea' | 'feast'; page: string }[] = [
+  { picture: 'sea', page: 'The Bakunawa went home to the bottom of the sea, with three small lights in its coils.' },
+  { picture: 'sea', page: 'It is not dark there anymore. On quiet nights, fishermen see a glow far below, and row a little softer.' },
+  { picture: 'feast', page: 'In the baryo, nobody slept. There was sinigang, pandesal and adobo. A tall guest smoked by the coconut trees, where the wind was kind.' },
+  { picture: 'feast', page: 'Someone put a plate outside, for those we cannot see. In the morning it was empty, and washed.' },
+  { picture: 'feast', page: 'And when the moon goes dark some nights, the children run out with pots and pans. Not to scare it away. Only to say hello.' },
+];
 export const TIDE_TEXT = {
   noHorn: 'A giant shell with a small moon inside. It hums, as if it waits for a call. Your voice is too quiet.',
   low: 'The tide goes out',
   high: 'The tide comes in',
 };
 export const CHESTS: Record<string, { pages: string[]; gives: string; smallKey?: boolean; heart?: boolean; coins?: number }> = {
+  'mirror-chest': { gives: MIRROR, pages: ['You found the MOON MIRROR! Even in the dark, it shows a small, bright moon.', 'Stand next to an old mirror and press SPACE to turn it. Bend the moonlight until it reaches a stone eye.'] },
+  'lens-chest': { gives: 'lens-key', smallKey: true, pages: ['You found a SMALL KEY! It is as pale as bone, but it is only silver.'] },
+  'eyes-chest': { gives: 'eyes-key', smallKey: true, pages: ['You found a SMALL KEY! It is still warm from the light.'] },
+  'pools-chest': { gives: 'pools-coins', coins: 80, pages: ['People threw coins in these pools, and wished for the moon to stay. You found 80 coins. It stayed, after all.'] },
+  'quiet-chest': { gives: 'temple-heart', heart: true, pages: ['A red stone on white sand. The room is so quiet that you can hear it beat.', 'You gained one more heart!'] },
+  'ruins-chest': { gives: 'ruins-coins', coins: 60, pages: ['The purse of the last visitor. The coins have a hole in the middle. You found 60 coins!'] },
+  'shrine-chest': { gives: 'shrine-heart', heart: true, pages: ['A red stone, wrapped in golden horse hair. So the Tikbalang had a secret, too.', 'You gained one more heart!'] },
   'hook-chest': { gives: HOOK, pages: ['You found the ROPE HOOK! It is old, but the rope is strong.', 'Stand in line with a post, look at it, and press SPACE. The hook pulls you there, even over deep water.'] },
   'well-chest': { gives: 'well-key', smallKey: true, pages: ['You found a SMALL KEY! It is green from the water.'] },
   'posts-chest': { gives: 'posts-key', smallKey: true, pages: ['You found a SMALL KEY! There are teeth marks on it.'] },
@@ -486,6 +555,16 @@ interface GateText {
 export const GATES: Record<string, GateText> = {
   'north-rocks': { needs: 'story-done', rocks: true, locked: 'Large rocks fell on the north road. The men of the village are clearing it. It will take some time.', opened: '' },
   'dock-jars': { needs: 'boat-ready', jars: true, locked: 'Mang Tomas keeps his fishing jars here. The bangka behind them is his. Better not touch it without asking.', opened: '' },
+  'hall-gate': { needs: 'hall-light', locked: 'Heavy bars. A stone eye next to them is closed. It is waiting for light.', opened: '' },
+  'lens-gate': { needs: 'lens-light', locked: 'Bars. The stone eye in this room is closed.', opened: '' },
+  'eyes-gate': { needs: 'eyes-light', locked: 'Bars. There are two stone eyes in this room, and both must see the moon.', opened: '' },
+  'trial-gate': { needs: 'trial-light', locked: 'Heavy bars. The stone eye next to them is closed.', opened: '' },
+  'trial-smoke': { needs: 'trial-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke from old incense. Light cannot pass through it, and neither can you.', opened: 'You wave the fan. The air is clear!' },
+  'eyes-lock': { needs: 'eyes-lock-open', smallKey: true, locked: 'A door with a small lock. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The door is open!' },
+  'top-lock': { needs: 'top-lock-open', smallKey: true, locked: 'The last door. It has a small lock. Cold moonlight shines under it. You need a SMALL KEY.', opened: 'The small key turns, and breaks. You smell the sea...' },
+  'cracked-moon': { needs: 'moon-broken', crack: true, locked: '', opened: 'The old stones fall. Behind them, everything is white and quiet.' },
+  'temple-bars': { needs: 'lever-temple', locked: 'These bars only open from the other side.', opened: '' },
+  'shrine-bars': { needs: 'shrine-light', locked: 'Old bars. A stone eye in this room is closed, as if it sleeps.', opened: '' },
   'sunken-gate': { needs: 'roots-open', roots: true, locked: 'Old roots hold this door shut. Behind them, water moves. And something breathes.', opened: '' },
   'cracked-root': { needs: 'root-broken', crack: true, locked: '', opened: 'The dry bark breaks. Clean water runs behind it!' },
   'road-lock': { needs: 'road-lock-open', smallKey: true, locked: 'A door with a small lock. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The door is open!' },
@@ -528,6 +607,7 @@ export const TORCHES: Record<string, { mark: string; order: number }> = {
 };
 /** Each lever sets one flag, which opens a gate. */
 export const LEVERS: Record<string, { sets: string; page: string }> = {
+  'lever-temple': { sets: 'lever-temple', page: 'The bars slide open. Now this stair leads straight down to the gate!' },
   'lever-road': { sets: 'lever-road', page: 'The bars of the old drain slide open. Now this way leads straight to the first room!' },
   'lever-deep': { sets: 'lever-deep', page: 'The water behind the bars runs out. Now this way leads straight to the start of the cave!' },
   'lever-wind': { sets: 'lever-wind', page: 'Bars slide open. This way leads down to the hollow.' },
@@ -570,6 +650,22 @@ export const AMULET = 'anting-anting';
 
 /** Shown after winning these battles. */
 export const AFTER_BATTLE: Record<string, Speaker> = {
+  'silent-shadow': { name: 'Shadow', talks: [{ pages: ['The shadow bows, just like the real Tikbalang. Then the light from the window touches it, and it is only a shadow.'] }] },
+  bakunawa: {
+    name: 'Bakunawa',
+    portrait: 'bakunawa',
+    talks: [{
+      sets: 'the-end', ending: true,
+      pages: [
+        'It coughs. The moon rolls out of its mouth and floats back up, a little wet.',
+        '...Too loud. Too loud. Whenever I come near a light, everyone screams.',
+        'Do you know how dark it is, at the bottom of the sea? I ate six moons because they were beautiful. Then I had nothing left to look at.',
+        'You take the three Moon Stones from the altar. They are all that is left of those moons. They are small, but they still shine.',
+        '...For me? To keep? Oh. They are warm.',
+        'Then keep your moon, small one. I will look at it from below. And if it hides on some nights, that is only me, saying hello.',
+      ],
+    }],
+  },
   berberoka: { name: 'Berberoka', talks: [{ pages: ['Glub... glub... You broke my belly! My poor fish!', 'All the water runs out, and the ogre is now as small as a frog. It hops away, very offended.'] }] },
   buwaya: {
     name: 'The Old One',
@@ -682,5 +778,10 @@ export const GOALS: { when?: string; text: string; at?: string }[] = [
   { when: 'roots-open', text: 'Enter the Sunken Roots', at: 'roots' },
   { when: 'hook', text: 'Use the hook and the wheels', at: 'roots' },
   { when: 'won-buwaya', text: 'Return to the White Lady', at: 'swamp' },
-  { when: 'buwaya-done', text: '' },
+  { when: 'buwaya-done', text: 'Go home to Aling Rosa', at: 'village' },
+  { when: 'moon-called', text: 'Go to the stone circle', at: 'stones' },
+  { when: 'room-temple-gate', text: 'Climb the Moon Temple', at: 'stones' },
+  { when: 'moon-mirror', text: 'Bend the moonlight', at: 'stones' },
+  { when: 'stones-placed', text: 'Bring down the Bakunawa', at: 'stones' },
+  { when: 'the-end', text: '' },
 ];

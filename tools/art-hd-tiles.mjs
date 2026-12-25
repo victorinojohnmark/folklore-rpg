@@ -61,6 +61,22 @@ export function drawHdGround(sheet) {
     for (let i = 0; i < 15; i++) { const x = (i * 9 + rand() * 4) % 32, y = 4 + Math.floor(i / 4) * 7 + rand() * 2, r = 3.4 + rand() * 2.4; c.ball(x, y, r, r * 0.8, p[Math.floor(rand() * 3)]); c.dot(x - 1, y - 1, 'fff0dc'); }
     c.rect(0, 28, 32, 4, '0c1226');
   });
+  // The Moon Temple: pale blue slabs, some with a carved moon.
+  const moonSlab = (seed, moon) => (c) => {
+    const rand = seeded(seed), p = ['2c3358', '3c4670', '4a5684', '5c6a9a', '8494c0'];
+    c.rect(0, 0, 32, 32, p[1]);
+    for (const [x, y, w, h] of moon ? [[0, 0, 32, 32]] : [[0, 0, 16, 16], [16, 0, 16, 16], [-8, 16, 16, 16], [8, 16, 16, 16], [24, 16, 16, 16]]) { c.rect(x + 1, y + 1, w - 2, h - 2, p[2]); c.rect(x + 1, y + 1, w - 2, 1, p[3]); c.rect(x + 1, y + 1, 1, h - 2, p[3]); c.rect(x, y + h - 1, w, 1, p[0]); c.rect(x + w - 1, y, 1, h, p[0]); }
+    for (let i = 0; i < 16; i++) c.rect(Math.floor(rand() * 30), Math.floor(rand() * 30), 1 + Math.floor(rand() * 3), 1, p[rand() < 0.5 ? 1 : 3]);
+    if (moon) { c.oval(16, 16, 9, 9, p[0]); c.oval(16, 16, 8, 8, p[4]); c.oval(19, 14, 7, 7, p[2]); }
+  };
+  tile('moonFloor', moonSlab(71, false)); tile('moonFloor2', moonSlab(72, true));
+  tile('moonWall', (c) => {
+    const p = ['1c2142', '3a4270', '56629a', '7a88bc', 'b4c0e4'];
+    c.rect(0, 0, 32, 32, p[0]);
+    for (const [x, y, w] of [[0, 0, 15], [16, 0, 15], [-8, 10, 15], [8, 10, 15], [24, 10, 15], [0, 20, 15], [16, 20, 15]]) { c.rect(x, y, w, 9, p[1]); c.rect(x, y, w, 7, p[2]); c.rect(x, y, w, 1, p[3]); }
+    c.rect(0, 9, 32, 1, 'c9a24a'); c.rect(0, 29, 32, 3, '12142c'); c.oval(16, 14, 4, 4, p[4]); c.oval(18, 13, 3.4, 3.4, p[2]);
+  });
+  tile('moonTop', (c) => { const rand = seeded(12); c.rect(0, 0, 32, 32, '12142c'); for (let i = 0; i < 9; i++) c.rect(rand() * 26, rand() * 30, 3 + rand() * 6, 1, i % 2 ? '1a1e3c' : '20264a'); });
   waves('shallow', ['2a5f62', '32706c', '3f8478', '58a08a', 'a4e4c4'], 1);
   // The bottom of a drained pool: cracked mud.
   tile('dryMud', (c) => { earth(['5a4a44', '6c5a50', '7e6a5c', '463a3a', '94806c'], 61, 0)(c); for (const [a, b, d, e] of [[0, 10, 9, 13], [9, 13, 14, 4], [9, 13, 13, 24], [13, 24, 3, 31], [13, 24, 25, 21], [25, 21, 31, 26], [25, 21, 22, 10], [22, 10, 31, 7], [14, 4, 22, 10]]) c.line(a, b, d, e, 1, '3a2e32'); });

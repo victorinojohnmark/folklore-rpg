@@ -378,6 +378,52 @@ export function drawScenery(out) {
     part(c, W, H, (_t, r) => { r(4, 14, 40, 3, STRAW[3]); r(4, 14, 40, 1, STRAW[5]); });
     part(c, W, H, (t) => { t.poly([[11, 6], [36, 6], [32, 22], [24, 28], [23, 28], [15, 22]], RED[1]); t.line(12, 7, 35, 7, 2, STRAW[4]); t.poly([[13, 9], [20, 9], [22, 25], [17, 21]], RED[2]); t.line(24, 9, 24, 27, 1, RED[0]); });
   });
+  // ---- The ruins and the Moon Temple ----
+  const PALE = ['2a3058', '465084', '6474aa', '8c9ccc', 'bccaec', 'eef4ff'];
+  const GOLDEN = ['8a5a1c', 'c9a24a', 'ffe58a'];
+  for (const [name, s] of [['mirror-a', 1], ['mirror-b', -1]]) prop(name, 28, 34, (c, _r, W, H) => { // a silver mirror on a stone stand. a: like /, b: like \\
+    part(c, W, H, (t) => { t.ball(14, 29, 9, 3.6, [PALE[0], PALE[1], PALE[3]]); t.limb(14, 20, 14, 28, 2.6, 3.6, [PALE[0], PALE[2], PALE[4]]); });
+    part(c, W, H, (t) => { t.line(14 - 9 * s, 21, 14 + 9 * s, 3, 6, GOLDEN[1]); });
+    c.line(15 - 8 * s, 21, 15 + 8 * s, 5, 4, '5a88cc'); c.line(15 - 8 * s, 20, 15 + 8 * s, 4, 3, 'b8dcf8'); c.line(15 - 6 * s, 18, 15 + 5 * s, 6, 1, 'ffffff');
+  });
+  prop('moon-eye', 24, 36, (c, _r, W, H) => { // drinks moonlight, and opens a door
+    part(c, W, H, (_t, r) => { r(4, 29, 16, 5, PALE[1]); r(4, 29, 16, 1, PALE[3]); r(7, 15, 10, 15, PALE[2]); r(7, 15, 2, 15, PALE[4]); r(15, 15, 2, 15, PALE[1]); r(7, 22, 10, 1, GOLDEN[1]); });
+    part(c, W, H, (t) => { t.oval(12, 10, 8.6, 8.6, GOLDEN[1]); t.oval(12, 10, 7, 7, '1c2148'); t.oval(12, 10, 5.4, 5.4, PALE[2]); t.oval(14, 8.6, 4.4, 4.4, '1c2148'); });
+  });
+  prop('moon-window', 26, 26, (c, _r, W, H) => { part(c, W, H, (t) => { t.oval(13, 13, 11, 11, GOLDEN[1]); t.oval(13, 13, 9, 9, '8cb4ec'); t.oval(12, 12, 7, 7, 'dcecff'); t.oval(11, 11, 4, 4, 'ffffff'); }); });
+  prop('gong', 36, 40, (c, _r, W, H) => { // a big bossed gong on a wooden frame
+    for (const x of [4, 31]) part(c, W, H, (t) => t.limb(x, 5, x, 37, 2, 2.6, [WOOD[1], WOOD[3], WOOD[5]]));
+    part(c, W, H, (_t, r) => { r(1, 3, 34, 4, WOOD[3]); r(1, 3, 34, 1, WOOD[5]); r(1, 6, 34, 1, WOOD[1]); });
+    c.line(12, 7, 14, 12, 1, STRAW[4]); c.line(24, 7, 22, 12, 1, STRAW[4]);
+    part(c, W, H, (t) => { t.oval(18, 21, 11, 11, '7a4a1c'); t.oval(17.5, 20.5, 10, 10, 'c08a34'); t.oval(17, 20, 7.6, 7.6, 'dca84c'); t.oval(16, 18, 4, 3, 'f4cc74'); });
+    part(c, W, H, (t) => t.ball(18, 21, 3.8, 3.8, ['a06a24', 'e8b858', 'fff0b0']), '7a4a1c');
+  });
+  prop('pillar', 26, 56, (c, _r, W, H) => { part(c, W, H, (_t, r) => { r(3, 48, 20, 6, PALE[1]); r(3, 48, 20, 1, PALE[3]); r(6, 8, 14, 41, PALE[2]); r(6, 8, 3, 41, PALE[4]); r(17, 8, 3, 41, PALE[1]); for (const y of [16, 27, 38]) { r(6, y, 14, 1, PALE[0]); r(6, y + 1, 14, 1, PALE[3]); } r(3, 3, 20, 6, PALE[3]); r(3, 3, 20, 1, PALE[5]); r(3, 8, 20, 1, PALE[0]); }); for (const [x, y] of [[13, 21], [13, 32], [13, 43]]) { c.oval(x, y, 3, 3, PALE[5]); c.oval(x + 1.4, y - 1, 2.6, 2.6, PALE[2]); } });
+  prop('broken-pillar', 34, 34, (c, _r, W, H) => { // half fallen, with moss
+    part(c, W, H, (_t, r) => { r(2, 26, 18, 6, PALE[1]); r(2, 26, 18, 1, PALE[3]); r(5, 11, 12, 16, PALE[2]); r(5, 11, 3, 16, PALE[4]); r(14, 11, 3, 16, PALE[1]); r(5, 18, 12, 1, PALE[0]); });
+    c.rect(5, 9, 4, 3, PALE[4]); c.rect(10, 7, 3, 5, PALE[3]);
+    part(c, W, H, (t) => t.ball(26, 28, 6, 4.6, [PALE[1], PALE[2], PALE[4]]));
+    part(c, W, H, (t) => { t.oval(8, 25, 5, 2.4, LEAF[2]); t.rect(5, 24, 5, 1, LEAF[4]); t.oval(27, 25, 3, 1.4, LEAF[3]); }, LEAF_INK);
+  });
+  prop('moon-altar', 66, 50, (c, _r, W, H) => { // three round holes for the Moon Stones
+    part(c, W, H, (_t, r) => { r(4, 34, 58, 13, PALE[1]); r(4, 34, 58, 2, PALE[3]); r(9, 23, 48, 12, PALE[2]); r(9, 23, 48, 2, PALE[4]); r(4, 46, 58, 1, PALE[0]); });
+    part(c, W, H, (t) => { t.oval(33, 14, 13, 12, GOLDEN[1]); t.oval(33, 14, 11, 10, PALE[1]); t.oval(33, 14, 9, 8.4, PALE[4]); t.oval(37, 12, 8, 7.6, PALE[1]); });
+    for (const x of [18, 33, 48]) { c.oval(x, 29, 4, 3, INK); c.oval(x, 29.5, 3, 2, PALE[0]); }
+    for (const x of [14, 26, 40, 52]) c.rect(x, 39, 4, 4, GOLDEN[1]);
+  });
+  prop('moon-temple', 176, 136, (c, _r, W, H) => { // stairs, a dark door and a big stone moon. The door is in the middle of the bottom edge
+    const rand = seeded(88), block = (x, y, w, h) => part(c, W, H, (_t, r) => { for (let j = 0; j < h; j += 8) for (let i = (j / 8) % 2 ? -8 : 0; i < w; i += 16) { const a = Math.max(0, i), b = Math.min(w, i + 16), v = 2 + (rand() < 0.25 ? 1 : 0); r(x + a, y + j, b - a, Math.min(8, h - j), PALE[0]); r(x + a, y + j, b - a - 1, Math.min(7, h - j), PALE[v]); r(x + a, y + j, b - a - 1, 1, PALE[v + 1]); } });
+    block(10, 74, 156, 58); block(28, 48, 120, 28); block(46, 30, 84, 20);
+    for (const [x, y, w] of [[6, 70, 164], [24, 44, 128], [42, 26, 92]]) part(c, W, H, (_t, r) => { r(x, y, w, 6, PALE[3]); r(x, y, w, 1, PALE[5]); r(x, y + 5, w, 1, PALE[1]); for (let i = 4; i < w - 4; i += 12) r(x + i, y + 2, 5, 2, GOLDEN[1]); });
+    part(c, W, H, (t) => { t.oval(88, 24, 22, 22, GOLDEN[1]); t.oval(88, 24, 19.4, 19.4, '20284e'); t.oval(88, 24, 17, 17, 'e4ecff'); t.oval(95, 20, 15.6, 15.6, '20284e'); t.oval(82, 22, 3, 4, 'b4c4ec'); });
+    part(c, W, H, (_t, r) => { r(66, 78, 44, 54, PALE[3]); r(66, 78, 44, 1, PALE[5]); r(66, 78, 3, 54, PALE[4]); r(72, 86, 32, 46, '0e1230'); r(76, 92, 24, 40, '182048'); r(80, 112, 16, 20, '2a3a78'); r(72, 84, 32, 2, GOLDEN[1]); });
+    for (const x of [22, 44, 124, 146]) part(c, W, H, (_t, r) => { r(x, 82, 10, 50, PALE[3]); r(x, 82, 3, 50, PALE[5]); r(x + 8, 82, 2, 50, PALE[1]); r(x - 2, 80, 14, 4, PALE[4]); r(x - 2, 128, 14, 4, PALE[2]); });
+    for (const [x, y, rx] of [[16, 72, 11], [156, 71, 13], [36, 46, 8], [136, 47, 9], [12, 128, 9], [164, 127, 10]]) part(c, W, H, (t) => clump(t, x, y, rx, rx * 0.5, LEAF, rand), LEAF_INK);
+    for (let i = 0; i < 10; i++) { const x = [12, 18, 22, 150, 156, 162, 32, 38, 134, 140][i], y = i < 6 ? 76 : 50; c.line(x, y, x, y + 6 + rand() * 16, 1, LEAF[2 + (i % 2)]); }
+    for (const [x, y] of [[54, 60], [118, 100], [34, 112], [62, 38]]) { c.line(x, y, x + 5, y + 6, 1, PALE[0]); c.line(x + 5, y + 6, x + 3, y + 12, 1, PALE[0]); }
+  });
+  prop('big-moon', 96, 96, (c) => { c.oval(48, 48, 46, 46, 'e8dca8'); c.oval(46, 46, 43, 43, 'fbf2cc'); c.oval(42, 41, 34, 34, 'fffbe6'); for (const [x, y, a] of [[30, 34, 8], [58, 28, 6], [62, 58, 10], [36, 64, 6], [48, 46, 4], [72, 42, 4], [50, 78, 5]]) { c.oval(x, y, a, a * 0.86, 'f0e4b4'); c.oval(x + 1, y + 1, a * 0.7, a * 0.6, 'e4d49c'); } });
+  prop('moon-stone', 14, 14, (c, _r, W, H) => { part(c, W, H, (t) => { t.oval(6.5, 6.5, 5, 5, '8ca8e8'); t.oval(6, 6, 4, 4, 'd0e0ff'); t.oval(5, 5, 1.8, 1.8, 'ffffff'); }, '3a4a7c'); });
   prop('dry-fish', 22, 14, (c, _r, W, H) => { // a fish left on the mud by the Berberoka
     part(c, W, H, (t) => { t.poly([[14, 7], [20, 2], [20, 12]], 'd8743c'); t.ball(9, 7, 7, 4.2, ['c05a34', 'f0a04c', 'ffd890']); t.poly([[7, 3], [11, 0], [12, 4]], 'd8743c'); t.rect(4, 5, 2, 2, 'fff6d8'); t.dot(4, 6, '1a1020'); t.line(8, 5, 8, 9, 1, 'c05a34'); });
   });

@@ -192,6 +192,13 @@ const CAVE = { floor: 'caveFloor', other: 'cave2', some: 'rubble', top: 'caveTop
 const TREE = { floor: 'woodFloor', other: 'woodFloor2', some: 'woodFloor', top: 'barkTop', wall: 'barkWall', way: 'woodFloor2' };
 const CORAL = { floor: 'coralFloor', other: 'coralFloor2', some: 'coralFloor', top: 'coralTop', wall: 'coralWall', way: 'wetSand' };
 const ROOTS = { floor: 'mud', other: 'mud2', some: 'mud', top: 'barkTop', wall: 'barkWall', way: 'dock' };
+const TEMPLE = { floor: 'moonFloor', other: 'moonFloor', some: 'moonFloor2', top: 'moonTop', wall: 'moonWall', way: 'moonFloor2' };
+/** Moonlight: `beam` starts at a window, `mirror-ab` leans like / at first and like \\ when solved, `eye` sets a flag. */
+const moonlight = (m, flag, beams, mirrors, eyes) => {
+  for (const [x, y, way] of beams) m.add('beam', way, x + 0.5, y + 0.5);
+  for (const [x, y, name] of mirrors) m.add('mirror', `mirror-${name}`, x + 0.5, y + 0.5);
+  for (const [x, y] of eyes) m.add('eye', flag, x + 0.5, y + 0.5);
+};
 const BRANCH = { floor: 'leafFloor', other: 'leafFloor', some: 'leafFloor', top: 'sky', wall: 'sky', way: 'woodFloor' };
 /** `closed` are the ways out of the endless hall: they look like exits, but the game decides where they lead. */
 function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
@@ -341,6 +348,10 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   m.add('gate', 'shrine-lock', 14, 1, { w: 2, h: 1 });
   m.add('gate', 'stairs-gate', 28, 8, { w: 1, h: 2 }); m.add('lever', 'lever-shrine', 23.5, 8.5);
   m.add('gather', 'iron', 23.5, 12.5);
+  // Something the Tikbalang hid. It opens with moonlight, at the very end of the story.
+  moonlight(m, 'shrine-light', [[18, 1, 'down']], [[18, 10, 'ab'], [22, 10, 'ab']], [[22, 14]]);
+  m.fill('solid', 24, 11, 5, 1, 'caveTop'); m.put(24, 12, 'caveTop'); m.put(24, 15, 'caveTop'); m.put(27, 14, null);
+  m.add('gate', 'shrine-bars', 24, 13, { w: 1, h: 2 }); m.add('chest', 'shrine-chest', 26.5, 13.5);
   m.save('cave-shrine');
 }
 
@@ -764,5 +775,135 @@ const shellAt = (m, x, y) => m.add('tidestone', 'shell', x + 0.5, y + 0.5);
     m.add('fight', 'buwaya', 5, 9, { w: 20, h: 1.5 });
     m.add('gate', 'den-gate', 14, 1, { w: 2, h: 1 });
     m.save('roots-den');
+  }
+}
+
+// ---- The ruins: a road of light through a quiet wood, up to the Moon Temple ----
+{
+  const W = 40, H = 44, m = new MapBuilder(W, H, 'forest');
+  for (let i = 0; i < W * H; i++) if ((i * 31) % 7 < 2) m.ground[i] = T.forest2; else if ((i * 7919) % 29 === 0) m.ground[i] = T.forestFlowers;
+  for (const [x, y, w, h] of [[18, 34, 4, 10], [18, 30, 14, 4], [28, 22, 4, 12], [18, 20, 14, 4], [18, 11, 4, 12], [11, 11, 18, 5]]) m.fill('ground', x, y, w, h, 'moonFloor');
+  for (const [x, y] of [[20, 40], [24, 31], [29, 26], [22, 21], [19, 17], [15, 13], [25, 13], [20, 12]]) m.fill('ground', x, y, 1, 1, 'moonFloor2');
+  for (const [x, y] of [[21, 36], [18, 38], [30, 23], [27, 32], [18, 14], [24, 22], [12, 15]]) m.fill('ground', x, y, 1, 1, 'forest2'); // grass grows through the stones
+  m.prop('moon-temple', 20, 11, [15, 3, 4, 8], [21, 3, 4, 8], [19, 3, 2, 7]); m.fill('ground', 19, 10, 2, 1, 'moonFloor2');
+  for (const [x, y] of [[16, 36], [23, 36], [16, 41], [23, 41], [26, 24], [33, 24], [16, 18], [23, 18]]) m.prop('pillar', x + 0.5, y + 1, [x, y, 1, 1]);
+  for (const [x, y] of [[16, 32], [33, 29], [25, 27], [15, 21], [10, 13], [29, 13]]) m.prop('broken-pillar', x + 1, y + 1, [x, y, 2, 1]);
+  m.prop('horse-shrine', 8, 24, [6, 22, 4, 2]);
+  // A pond with a small island, for the hook.
+  m.fill('ground', 4, 28, 10, 8, 'water'); m.fill('ground', 7, 30, 3, 3, 'forest');
+  m.add('post', 'pond', 8.5, 30.5); m.add('chest', 'ruins-chest', 7.5, 31.5); m.add('post', 'pond', 15.5, 33.5);
+  m.fill('ground', 10, 33, 1, 1, 'water'); m.fill('ground', 7, 33, 3, 1, 'forest');
+  m.put(24, 34, 'campfire'); m.add('look', 'campfire', 24.5, 34.5);
+  m.put(22, 28, 'mural'); m.put(22, 27, null); m.add('look', 'ruins-stone', 22.5, 28.5);
+  const busy = [[14, 2, 12, 14], [3, 27, 14, 10], [14, 30, 19, 14], [24, 19, 12, 13], [14, 9, 18, 15], [20, 26, 6, 4], [5, 20, 7, 6]];
+  for (let y = 1; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+    const edge = x < 3 || x > W - 4 || y < 3 || y > H - 3;
+    if ((!edge && (x * 7 + y * 13) % 5 > 1) || (busy.some(([a, b, w, h]) => x >= a - 1 && x < a + w && y >= b && y <= b + h) && !(edge && (x < 16 || x > 24)))) continue;
+    if (m.isFree(x, y) && m.ground[y * W + x] !== T.water && m.ground[y * W + x] !== T.moonFloor) m.tree(x, y);
+  }
+  for (let x = 0; x < W; x++) { m.put(x, 0, 'wall'); if (x < 18 || x > 21) m.put(x, H - 1, 'wall'); }
+  for (let y = 0; y < H; y++) { m.put(0, y, 'wall'); m.put(W - 1, y, 'wall'); }
+  m.add('point', 'spawn', 20, 41); m.add('point', 'from-forest', 20, 41); m.add('point', 'from-temple-gate', 20, 13);
+  m.add('exit', 'to-forest', 18, 43.2, { w: 4, h: 0.8, to: 'forest', at: 'from-ruins' });
+  m.add('exit', 'to-temple', 19, 10, { w: 2, h: 0.8, to: 'temple-gate', at: 'from-ruins' });
+  for (const [item, x, y] of [['herbs', 12, 26], ['herbs', 35, 34], ['tamarind', 33, 17], ['herbs', 8, 17]]) { m.put(x, y, null); m.add('gather', item, x + 0.5, y + 0.5); }
+  m.save('ruins');
+}
+
+// ---- The Moon Temple ----
+{
+  const look = { look: TEMPLE };
+  const post = (m, x, y) => m.add('post', 'post', x + 0.5, y + 0.5);
+  const pillars = (m, spots) => { for (const [x, y] of spots) m.prop('pillar', x + 0.5, y + 1, [x, y, 1, 1]); };
+  const broken = (m, spots) => { for (const [x, y] of spots) m.prop('broken-pillar', x + 1, y + 1, [x, y, 2, 1]); };
+  /** A small closed corner with a chest. The gate is on its left side, or on its right side. */
+  const corner = (m, gate, chest, left = false) => {
+    if (left) { m.fill('solid', 1, 11, 5, 1, 'moonTop'); m.put(5, 12, 'moonTop'); m.put(5, 15, 'moonTop'); m.add('gate', gate, 5, 13, { w: 1, h: 2 }); m.add('chest', chest, 2.5, 13.5); }
+    else { m.fill('solid', 22, 11, 7, 1, 'moonTop'); m.put(22, 12, 'moonTop'); m.put(22, 15, 'moonTop'); m.add('gate', gate, 22, 13, { w: 1, h: 2 }); m.add('chest', chest, 26.5, 13.5); }
+  };
+  {
+    const m = room({ south: ['ruins', 'from-temple-gate'], north: ['temple-hall', 'from-temple-gate'], east: ['temple-stair', 'from-temple-gate'] }, look);
+    pillars(m, [[10, 5], [19, 5], [10, 12], [19, 12]]); broken(m, [[3, 13], [24, 4]]);
+    m.put(6, 8, 'campfire'); m.add('look', 'temple-campfire', 6.5, 8.5);
+    m.put(8, 1, 'mural'); m.add('look', 'mural-seven', 8.5, 1.6); m.put(21, 1, 'mural'); m.add('look', 'mural-noise', 21.5, 1.6);
+    m.add('gate', 'temple-bars', 28, 8, { w: 1, h: 2 });
+    m.save('temple-gate');
+  }
+  {
+    const m = room({ south: ['temple-gate', 'from-temple-hall'], north: ['temple-trial', 'from-temple-hall'], west: ['temple-mirror', 'from-temple-hall'], east: ['temple-lens', 'from-temple-hall'] }, { w: 36, h: 24, ...look });
+    moonlight(m, 'hall-light', [[8, 1, 'down']], [[8, 9, 'ab'], [14, 9, 'ba']], [[14, 3]]);
+    pillars(m, [[4, 5], [31, 5], [4, 19], [31, 19], [12, 17], [23, 17], [23, 7]]); broken(m, [[26, 20], [27, 9]]);
+    m.put(22, 1, 'mural'); m.add('look', 'mural-mirror', 22.5, 1.6);
+    m.add('gate', 'hall-gate', 17, 1, { w: 2, h: 1 });
+    m.add('fight', 'pale-fight', 13, 15, { w: 10, h: 2 });
+    m.save('temple-hall');
+  }
+  {
+    const m = room({ east: ['temple-hall', 'from-temple-mirror'] }, look);
+    pillars(m, [[7, 4], [7, 13], [13, 4], [13, 13], [22, 4], [22, 13]]);
+    m.add('fight', 'silent-shadow', 18, 2, { w: 1, h: 14 });
+    m.add('chest', 'mirror-chest', 3.5, 8.5);
+    m.save('temple-mirror');
+  }
+  {
+    const m = room({ west: ['temple-hall', 'from-temple-lens'] }, look);
+    moonlight(m, 'lens-light', [[5, 1, 'down']], [[5, 12, 'ab'], [14, 12, 'ba'], [14, 5, 'ba']], [[24, 5]]);
+    corner(m, 'lens-gate', 'lens-chest');
+    pillars(m, [[9, 6], [19, 9]]); broken(m, [[25, 8], [9, 14]]);
+    m.add('gather', 'iron', 18.5, 14.5);
+    m.save('temple-lens');
+  }
+  {
+    const m = room({ east: ['temple-trial', 'from-temple-eyes'] }, look);
+    moonlight(m, 'eyes-light', [[7, 1, 'down'], [21, 1, 'down']], [[7, 10, 'ab'], [12, 10, 'ba'], [12, 4, 'ab'], [21, 7, 'ba'], [16, 7, 'ba']], [[2, 4], [16, 13]]);
+    corner(m, 'eyes-gate', 'eyes-chest', true);
+    pillars(m, [[24, 4], [24, 13], [9, 13]]); broken(m, [[2, 8]]);
+    m.add('fight', 'eyes-fight', 25, 2, { w: 1, h: 14 });
+    m.save('temple-eyes');
+  }
+  {
+    // The four gifts: the fan clears the smoke, the tide opens the first mirror, the hook reaches the second.
+    const m = room({ south: ['temple-hall', 'from-temple-trial'], west: ['temple-eyes', 'from-temple-trial'], east: ['temple-pools', 'from-temple-trial'], north: ['temple-stair', 'from-temple-trial'] }, look);
+    for (const [x, y, w, h] of [[18, 10, 5, 1], [18, 14, 5, 1], [18, 11, 1, 3], [22, 11, 1, 3]]) pool(m, x, y, w, h);
+    m.fill('ground', 17, 2, 7, 5, 'water'); m.fill('ground', 19, 3, 3, 3, 'moonFloor');
+    moonlight(m, 'trial-light', [[4, 1, 'down']], [[4, 12, 'ab'], [20, 12, 'ba'], [20, 4, 'ab']], [[16, 4]]);
+    m.add('gate', 'trial-smoke', 8, 11, { w: 1, h: 3 });
+    shellAt(m, 12, 14); post(m, 19, 3); post(m, 21, 9);
+    m.put(9, 1, 'mural'); m.add('look', 'mural-gifts', 9.5, 1.6);
+    pillars(m, [[10, 5], [26, 13]]); broken(m, [[2, 14]]);
+    m.add('gate', 'eyes-lock', 1, 8, { w: 1, h: 2 }); m.add('gate', 'trial-gate', 14, 1, { w: 2, h: 1 });
+    m.save('temple-trial');
+  }
+  {
+    const m = room({ west: ['temple-trial', 'from-temple-pools'], north: ['temple-secret', 'from-temple-pools'] }, look);
+    pool(m, 8, 2, 3, 14); shellAt(m, 4, 5);
+    m.fill('ground', 19, 2, 4, 14, 'water'); post(m, 25, 7); post(m, 16, 10);
+    m.add('gate', 'cracked-moon', 14, 0, { w: 2, h: 2 }); m.add('chest', 'pools-chest', 26.5, 12.5);
+    pillars(m, [[4, 13], [13, 13], [27, 4]]);
+    m.add('gather', 'capiz', 12.5, 5.5); m.add('gather', 'capiz', 24.5, 14.5);
+    m.save('temple-pools');
+  }
+  {
+    const m = room({ south: ['temple-pools', 'from-temple-secret'] }, look);
+    m.fill('ground', 8, 4, 14, 6, 'sand'); pillars(m, [[6, 4], [23, 4], [6, 11], [23, 11]]);
+    m.add('chest', 'quiet-chest', 14.5, 6.5);
+    m.save('temple-secret');
+  }
+  {
+    const m = room({ south: ['temple-trial', 'from-temple-stair'], north: ['temple-top', 'from-temple-stair'], east: ['temple-gate', 'from-temple-stair'] }, look);
+    pillars(m, [[11, 4], [18, 4], [11, 8], [18, 8], [11, 12], [18, 12]]); broken(m, [[4, 5], [5, 12]]);
+    m.add('fight', 'stair-fight', 12, 9, { w: 6, h: 2 });
+    m.add('lever', 'lever-temple', 24.5, 6.5); m.add('gate', 'temple-bars', 28, 8, { w: 1, h: 2 });
+    m.add('gate', 'top-lock', 14, 1, { w: 2, h: 1 });
+    m.save('temple-stair');
+  }
+  {
+    const m = room({ south: ['temple-stair', 'from-temple-top'] }, look);
+    m.prop('big-moon', 15, 7, [12, 2, 6, 4]); m.prop('moon-altar', 15, 9, [13, 7, 4, 2]);
+    m.add('look', 'moon-altar', 15, 8.6);
+    for (const [x, y] of [[5, 6], [23, 6]]) m.prop('gong', x + 1, y + 1, [x, y, 2, 1]);
+    pillars(m, [[3, 13], [8, 13], [21, 13], [26, 13], [9, 4], [20, 4]]);
+    m.add('fight', 'bakunawa', 9, 8, { w: 12, h: 4 });
+    m.save('temple-top');
   }
 }

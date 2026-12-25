@@ -213,7 +213,7 @@ export function makeWorld(seed: number, swamp: TiledMap): TiledMap {
       clearing(x, y, 8, 6);
       for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.35; put(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 4), T.rock); }
       put(x, y - 1, T.crystal); put(x - 1, y - 1, T.rock); put(x + 1, y - 1, T.rock);
-      add('look', 'stone-circle', x + 0.5, y - 0.5); add('place', 'stones', x + 0.5, y);
+      add('look', 'stone-circle', x + 0.5, y - 0.5); add('point', 'from-ruins', x + 0.5, y + 2.2); add('place', 'stones', x + 0.5, y);
       hubs[cell] = { x, y: y + 1 };
     } else if (kind === 'bamboo' || kind === 'palms' || kind === 'deep') {
       clearing(x, y, 6, 4);

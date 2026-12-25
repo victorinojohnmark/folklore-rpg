@@ -21,7 +21,8 @@ const read = (area: string, seed = 1) => {
   const open = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < map.width && y < map.height &&
     !solidIds.has(ground[y * map.width + x]) && !solidIds.has(solid[y * map.width + x]);
-  const posts = postsOf(things), post = (x: number, y: number) => posts.some((p) => p.x === x && p.y === y);
+  const posts = postsOf(things), stands = [...posts, ...['mirror', 'eye'].flatMap((type) => postsOf(things.map((t) => ({ ...t, type: t.type === type ? 'post' : '' }))))];
+  const post = (x: number, y: number) => stands.some((p) => p.x === x && p.y === y);
   const wall = (x: number, y: number) => { const id = solid[y * map.width + x]; return id !== TILE.sky && solidIds.has(id); };
   /** Every tile that can be reached from a point, also with the rope hook. */
   const reach = (from: Thing) => {

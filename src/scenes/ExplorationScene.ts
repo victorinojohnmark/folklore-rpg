@@ -5,7 +5,7 @@ import { dungeonOf, keysHeld, roomFlag } from '../data/dungeon';
 import { ENEMIES } from '../data/enemies';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HOOK, HORN, LANDMARKS, LEVELS, POST_TEXT, waterLevel, LOW_TIDE, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HOOK, HORN, LANDMARKS, LEVELS, MIRROR, MIRROR_TEXT, POST_TEXT, waterLevel, LOW_TIDE, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { PRICES, sellPrice } from '../data/shop';
@@ -25,6 +25,7 @@ import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import { LostPath, type Side } from '../systems/LostPath';
 import type { Direction } from '../systems/movement';
+import { readMoonPuzzle, type MoonPuzzle } from '../systems/MoonPuzzle';
 import { session } from '../systems/SaveManager';
 import { addScenery, type Scenery } from '../systems/scenery';
 import { StonePuzzle, type Tile } from '../systems/StonePuzzle';
@@ -110,6 +111,8 @@ export class ExplorationScene extends Phaser.Scene {
   private lampFlames: Phaser.GameObjects.Sprite[] = [];
   /** Pools and rafts. Each one changes with the tide. */
   private tides: { area: Phaser.Geom.Rectangle; set: (ms: number) => void; isOpen: () => boolean }[] = [];
+  /** Mirrors that bend moonlight. Null in rooms without them. */
+  private moon: { puzzle: MoonPuzzle; flag: string; light: Phaser.GameObjects.Graphics; mirrors: Phaser.GameObjects.Sprite[]; eyes: Phaser.GameObjects.Image[] } | null = null;
   /** Posts for the rope hook. */
   private posts: Tile[] = [];
   private groundLayer!: Phaser.Tilemaps.TilemapLayer;
@@ -150,6 +153,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.lampFlames = [];
     this.tides = [];
     this.posts = [];
+    this.moon = null;
     if (area !== 'cave-lost') this.lostPath = new LostPath(LOST_ORDER);
     if (area === 'forest') this.prepareWorld(at === 'from-village');
     if (isLand(area)) state.data[area] ??= newWorld();
@@ -200,6 +204,7 @@ export class ExplorationScene extends Phaser.Scene {
     for (const object of objects) this.addObject(object);
     this.addStones(objects, solid);
     this.addLamps(objects, solid);
+    this.addMoonlight(objects, solid);
     if (AREAS[area].dungeon) state.set(roomFlag(area));
     this.ui.setDungeon(dungeonOf(area) ?? null, area);
     const hasMap = area === 'village' || this.land;
@@ -295,9 +300,9 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private drawTime() {
-    const { timeless } = AREAS[session.state.data.area];
-    const dark = timeless ? 0.8 : darknessAt(session.state.data.time);
-    this.sky?.set(dark, timeless ? 0.45 : undefined);
+    const { timeless, night } = AREAS[session.state.data.area];
+    const dark = night ? 1 : timeless ? 0.8 : darknessAt(session.state.data.time);
+    this.sky?.set(dark, timeless ? (night ? 0.9 : 0.45) : undefined);
     this.scenery.setNight(dark);
     this.lantern?.setAlpha(dark * 0.5);
   }
@@ -396,6 +401,7 @@ export class ExplorationScene extends Phaser.Scene {
         if (speaker.shop) this.openShop();
         if (talk.choices) this.choose(speaker.name, talk.choices);
         if (talk.goes) this.goTo(talk.goes.to, talk.goes.at);
+        if (talk.ending) this.end();
       },
     });
   }
@@ -908,6 +914,74 @@ export class ExplorationScene extends Phaser.Scene {
     });
   }
 
+  // ---- Moonlight and mirrors ----
+
+  private addMoonlight(objects: MapObject[], solid: Phaser.Tilemaps.TilemapLayer) {
+    const eyes = objects.filter((o) => o.type === 'eye');
+    if (!eyes.length) return;
+    const flag = eyes[0].name;
+    // Light passes over water, but not through walls or smoke.
+    const isFree = ({ x, y }: Tile) => {
+      const tile = solid.getTileAt(x, y);
+      return (!tile || !tile.properties?.collides) && x > 0 && y > 0 && x < solid.layer.width && y < solid.layer.height && !this.gates.some((g) => g.area.contains(x * 16 + 8, y * 16 + 8));
+    };
+    const puzzle = readMoonPuzzle(objects as { type: string; name: string }[], session.state.has(flag), isFree);
+    for (const b of puzzle.beams) {
+      this.add.image(b.x * 16 + 8, b.y * 16 + 8, 'moon-window').setDepth(6);
+      addGlow(this, b.x * 16 + 8, b.y * 16 + 12, 0.7, 0.6);
+    }
+    this.moon = {
+      puzzle, flag, light: this.add.graphics().setDepth(25).setBlendMode(Phaser.BlendModes.ADD),
+      mirrors: puzzle.mirrors.map((m, i) => {
+        const [x, y] = [m.x * 16 + 8, m.y * 16 + 8];
+        this.usables.push({ x, y, use: () => this.turnMirror(i) });
+        return this.addPost('mirror-a', x, y);
+      }),
+      eyes: puzzle.eyes.map((e) => {
+        const [x, y] = [e.x * 16 + 8, e.y * 16 + 8];
+        this.addPost('moon-eye', x, y);
+        return this.add.image(x, y - 18, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xbcd8ff).setDepth(26).setScale(0.6);
+      }),
+    };
+    this.drawMoonlight();
+  }
+
+  private drawMoonlight() {
+    if (!this.moon) return;
+    const { puzzle, light, mirrors, eyes } = this.moon;
+    const at = (t: Tile) => [t.x * 16 + 8, t.y * 16 - 6] as const; // the height of the mirrors
+    light.clear();
+    for (const beam of puzzle.beams) {
+      const { path } = puzzle.trace(beam);
+      for (const [width, color, alpha] of [[9, 0x4a78d8, 0.22], [5, 0x8cb8ff, 0.35], [2, 0xf4faff, 0.9]]) {
+        light.lineStyle(width, color, alpha);
+        path.slice(1).forEach((to, i) => light.lineBetween(...at(path[i]), ...at(to)));
+      }
+    }
+    mirrors.forEach((mirror, i) => mirror.setTexture(puzzle.mirrors[i].lean === '/' ? 'mirror-a' : 'mirror-b'));
+    const { lit } = puzzle;
+    eyes.forEach((eye, i) => eye.setVisible(lit.has(i)));
+  }
+
+  private turnMirror(index: number) {
+    const { puzzle, flag } = this.moon!;
+    if (!session.state.has(MIRROR)) return this.ui.say('Mirror', [MIRROR_TEXT.asleep]);
+    if (session.state.has(flag)) return;
+    puzzle.turn(index);
+    audio.sfx.pick();
+    this.drawMoonlight();
+    this.checkMoonlight();
+  }
+
+  private checkMoonlight() {
+    if (!this.moon || session.state.has(this.moon.flag) || !this.moon.puzzle.solved) return;
+    session.state.set(this.moon.flag);
+    this.openGates();
+    this.saveNow();
+    audio.sfx.find();
+    this.ui.say('Stone eye', [MIRROR_TEXT.solved]);
+  }
+
   // ---- The rope hook ----
 
   private addPost(picture: string, x: number, y: number) {
@@ -1140,7 +1214,7 @@ export class ExplorationScene extends Phaser.Scene {
         }
         this.openGates();
         this.saveNow();
-        this.ui.say('Gate', [opened]);
+        this.ui.say('Gate', [opened], { onDone: () => this.checkMoonlight() });
       },
     };
     this.usables.push(usable);
@@ -1175,7 +1249,7 @@ export class ExplorationScene extends Phaser.Scene {
       return;
     }
     const { mood } = AREAS[session.state.data.area];
-    const look = mood === 'coral' ? [T.coralTop, T.coralWall] : mood === 'roots' ? [T.barkTop, T.barkWall] : null;
+    const look = mood === 'coral' ? [T.coralTop, T.coralWall] : mood === 'roots' ? [T.barkTop, T.barkWall] : mood === 'temple' ? [T.moonTop, T.moonWall] : null;
     for (let x = area.left; x < area.right; x += 16) {
       bars.create(x + 8, area.top + 8, 'tile', (look?.[0] ?? T.caveTop) - 1).setDepth(5);
       bars.create(x + 8, area.top + 24, look ? 'tile' : 'cliff', look ? look[1] - 1 : 6 + ((x / 16) % 6)).setDepth(5);
@@ -1192,6 +1266,7 @@ export class ExplorationScene extends Phaser.Scene {
       gate.bars.destroy(true);
       audio.sfx.gate();
     }
+    this.drawMoonlight(); // it may shine through now
   }
 
   // ---- Fights ----
@@ -1266,6 +1341,22 @@ export class ExplorationScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => {
       session.state.data.area = area;
       this.scene.restart({ at });
+    });
+  }
+
+  /** Saves the player at home on a new morning, then shows the ending. */
+  private end() {
+    const { data } = session.state;
+    this.leaving = true;
+    data.area = 'village';
+    data.position = null;
+    data.time = MORNING;
+    session.state.heal();
+    session.save();
+    this.cameras.main.fadeOut(900, 255, 255, 255);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.stop('UI');
+      this.scene.start('Ending');
     });
   }
 

@@ -2,6 +2,7 @@ export type AreaId =
   | 'village' | 'forest' | 'swamp' | 'hidden-city'
   | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss'
   | 'roots-door' | 'roots-hub' | 'roots-well' | 'roots-pond' | 'roots-sluice' | 'roots-posts' | 'roots-moss' | 'roots-spring' | 'roots-deep' | 'roots-den'
+  | 'ruins' | 'temple-gate' | 'temple-hall' | 'temple-mirror' | 'temple-lens' | 'temple-eyes' | 'temple-trial' | 'temple-pools' | 'temple-secret' | 'temple-stair' | 'temple-top'
   | 'mountain' | 'sea' | 'coast'
   | 'coral-mouth' | 'coral-hall' | 'coral-nets' | 'coral-shell' | 'coral-cross' | 'coral-wreck' | 'coral-garden' | 'coral-pearl' | 'coral-deep' | 'coral-throne'
   | 'tree-roots' | 'tree-heart' | 'tree-hollow' | 'tree-store' | 'tree-lamps' | 'tree-wind' | 'tree-fireflies' | 'tree-branch' | 'tree-crown'
@@ -18,7 +19,7 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
-  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree' | 'sea' | 'coast' | 'coral' | 'roots';
+  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree' | 'sea' | 'coast' | 'coral' | 'roots' | 'temple';
   /** From 0 to 1. */
   fog?: number;
   /** The fog is almost gone once this flag is set. */
@@ -32,6 +33,8 @@ export interface AreaConfig {
   boat?: boolean;
   /** It is always the same soft evening here. */
   timeless?: boolean;
+  /** It is always deep night here. Use it with `timeless`. */
+  night?: boolean;
   /** Food can only be eaten in dungeons. */
   dungeon?: boolean;
   /** Leave this out for safe areas. */
@@ -89,6 +92,17 @@ export const AREAS: Record<AreaId, AreaConfig> = {
   'roots-spring': { title: 'Hidden Spring', mood: 'roots', music: 'roots', dungeon: true },
   'roots-deep': { title: 'The Drowned Road', mood: 'roots', music: 'roots', dungeon: true },
   'roots-den': { title: "The Old One's Den", mood: 'roots', music: 'roots', dungeon: true },
+  ruins: { title: 'Ruins of the Moon', mood: 'temple', music: 'temple', timeless: true, night: true },
+  'temple-gate': { title: 'Moon Temple', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-hall': { title: 'Hall of Pale Light', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-mirror': { title: 'The Silver Mirror', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-lens': { title: 'The First Light', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-eyes': { title: 'Room of Two Eyes', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-trial': { title: 'Room of Four Gifts', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-pools': { title: 'Moon Pools', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-secret': { title: 'The Quiet Moon', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-stair': { title: 'The Long Stair', mood: 'temple', music: 'temple', dungeon: true },
+  'temple-top': { title: 'The Seventh Moon', mood: 'temple', music: 'temple', dungeon: true },
   'tree-roots': { title: 'The Giant Balete', mood: 'tree', music: 'tree', dungeon: true },
   'tree-heart': { title: 'Heart of the Tree', mood: 'tree', music: 'tree', dungeon: true },
   'tree-hollow': { title: 'Scratching Hollow', mood: 'tree', music: 'tree', dungeon: true },

@@ -141,6 +141,21 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Weak source: the Berberoka's fear of crabs has a "citation needed" on Wikipedia. Check it before sharing the game widely.
 - Sources, read as search summaries: Interaksyon (2021, with Ayala Museum material); The Philippine Star, "Crocodile story" (2002); T. Tsuji, "Crocodiles in Philippine folklore" (2021); Wikipedia and mythlok.com (Berberoka), which point to M. Ramos, "The Creatures of Philippine Lower Mythology" (1990).
 
+## The Moon Temple, the Bakunawa and the ending
+
+- Opens after the third Moon Stone: Aling Rosa tells the old story, and the stone circle in the forest opens a road to the ruins. It is always deep night there, and there are no random fights.
+- **Moonlight:** beams start at windows, turn at mirrors and must reach every stone eye in the room (`src/systems/MoonPuzzle.ts`). In the maps, `mirror-ab` leans like / at first and like \ when solved. A puzzle starts again when the player leaves, until it is solved.
+- **The moon mirror** is this dungeon's tool. It turns the old mirrors, and opens one more secret in the first cave.
+- **Room of Four Gifts:** needs the fan, the horn, the hook and the mirror, one after the other.
+- **Shadows:** the enemies here are dark, stronger copies of earlier ones.
+- **The Bakunawa** flies too high to be hit. A gong brings it down, then all gongs are silent for a while. At half health it swallows the moon, and the whole village makes noise. This is the old custom, used as gameplay.
+- **Ending:** the Bakunawa is not killed. The player gives it the three Moon Stones, so the bottom of the sea is not dark. Then come a few pictures (`EndingScene.ts`), the title, and the save continues at home.
+- **Never stuck:** `tests/tide.test.ts` also walks the temple tile by tile, and `tests/moon.test.ts` checks the solution of every light puzzle.
+- Folklore used: the serpent that swallows the moon, the seven moons, the noise with pots, pans and gongs, and the shout "Return our moon!". Father Tomas Ortiz wrote about bells and pans at eclipses in 1731 (found through a search summary, not read by us).
+- Our own invention: the temple, the mirrors, the Moon Stones, the lonely Bakunawa and its gift. The Philippines had no such stone temple, and no real sacred figure is shown. Our Bakunawa has horns, whiskers and fins like wings, as in many modern pictures; we found no old source for its look.
+- The seven moons were written down in the early 20th century (sources give 1913 to 1926), and how old that story is, is debated. The name Haliya is left out, because sources disagree about it.
+- Sources, read as search summaries: Wikipedia (Bakunawa); The Aswang Project (Bakunawa, and "Bakunawa and the Seven Moons" with notes); godsandmonsters.info (Bakunawa).
+
 ## Plan for a bigger game
 
-Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave (done); (4) a swamp dungeon with a giant crocodile (done); (5) old ruins, the Bakunawa and the ending.
+Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave (done); (4) a swamp dungeon with a giant crocodile (done); (5) old ruins, the Bakunawa and the ending (done).

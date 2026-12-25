@@ -2,24 +2,30 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { AreaId } from '../src/data/areas';
 import { DUNGEONS, keysHeld } from '../src/data/dungeon';
-import { CHESTS, GATES, HOOK, HORN, LEVELS, LEVERS, LOW_TIDE, waterLevel } from '../src/data/text';
+import { CHESTS, FAN, GATES, HOOK, HORN, LEVELS, LEVERS, LOW_TIDE, MIRROR, waterLevel } from '../src/data/text';
 import { TILE } from '../src/data/tiles';
+import { readMoonPuzzle } from '../src/systems/MoonPuzzle';
 import { hookWays, postsOf } from './hook';
 
-interface Thing { type: string; name: string; x: number; y: number; width: number; height: number; properties: { name: string; value: string }[] }
+interface Thing { id: number; type: string; name: string; x: number; y: number; width: number; height: number; properties: { name: string; value: string }[] }
 const covers = (t: Thing, x: number, y: number) => x * 16 < t.x + t.width && x * 16 + 16 > t.x && y * 16 < t.y + t.height && y * 16 + 16 > t.y;
 const read = (area: string) => {
   const map = JSON.parse(readFileSync(`public/assets/maps/${area}.tmj`, 'utf8')), W = map.width as number, H = map.height as number;
   const ids = new Set(map.tilesets[0].tiles.map((t: { id: number }) => t.id + 1));
   const [ground, solid] = [map.layers[0].data, map.layers[1].data], things = map.layers[3].objects as Thing[];
-  const standing = new Set(things.filter((t) => ['chest', 'lever', 'tidestone', 'wheel', 'post'].includes(t.type)).map((t) => Math.floor(t.y / 16) * W + Math.floor(t.x / 16)));
+  const standing = new Set(things.filter((t) => ['chest', 'lever', 'tidestone', 'wheel', 'post', 'mirror', 'eye'].includes(t.type)).map((t) => Math.floor(t.y / 16) * W + Math.floor(t.x / 16)));
   const free = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !ids.has(ground[y * W + x]) && !ids.has(solid[y * W + x]) && !standing.has(y * W + x);
+  const inside = (x: number, y: number) => x > 0 && y > 0 && x < W && y < H;
   const of = (type: string) => things.filter((t) => t.type === type);
   const point = (name: string) => { const p = of('point').find((t) => t.name === name)!; return [Math.floor(p.x / 16), Math.floor(p.y / 16)] as const; };
   const wall = (x: number, y: number) => { const id = solid[y * W + x]; return id !== TILE.sky && ids.has(id); };
-  return { W, H, free, of, point, wall, posts: postsOf(things) };
+  return { W, H, things, inside, free, of, point, wall, posts: postsOf(things) };
 };
-const TIDAL = { coral: { start: 'coral-mouth', from: 'from-coast', boss: 'coral-throne' }, roots: { start: 'roots-door', from: 'from-forest', boss: 'roots-den' } };
+const TIDAL: Record<string, { start: string; from: string; boss: string; flags: string[][]; lever: string }> = {
+  coral: { start: 'coral-mouth', from: 'from-coast', boss: 'coral-throne', flags: [[], [LOW_TIDE]], lever: 'lever-deep' },
+  roots: { start: 'roots-door', from: 'from-forest', boss: 'roots-den', flags: [[]], lever: 'lever-road' },
+  temple: { start: 'temple-gate', from: 'from-ruins', boss: 'temple-top', flags: [[HOOK, HORN, FAN], [HOOK, HORN, FAN, LOW_TIDE]], lever: 'lever-temple' },
+};
 const maps = Object.fromEntries(Object.keys(TIDAL).flatMap((id) => Object.keys(DUNGEONS[id].rooms)).map((id) => [id, read(id)]));
 const prop = (t: Thing, name: string) => t.properties.find((p) => p.name === name)!.value;
 
@@ -55,11 +61,11 @@ describe('the tide', () => {
     }
   });
 
-  it.each(Object.entries(TIDAL))('can never trap the player: from everywhere, there is a way to the boss without fainting: %s', { timeout: 120_000 }, (id, { start: door, from: entry, boss }) => {
+  it.each(Object.entries(TIDAL))('can never trap the player: from everywhere, there is a way to the boss without fainting: %s', { timeout: 120_000 }, (id, { start: door, from: entry, boss, flags: begin, lever }) => {
     const dungeon = DUNGEONS[id];
     const back = new Map<string, Set<string>>(), won = new Set<string>(), done = new Set<string>();
     const start: Place = [door, ...maps[door].point(entry)];
-    const todo: { flags: string[]; from: Place; before?: string }[] = (id === 'coral' ? [[], [LOW_TIDE]] : [[]]).map((flags) => ({ flags, from: start }));
+    const todo: { flags: string[]; from: Place; before?: string }[] = begin.map((flags) => ({ flags, from: start }));
     const opened = new Set<string>();
     while (todo.length) {
       const { flags, from, before } = todo.pop()!, has = (f: string) => flags.includes(f);
@@ -79,8 +85,15 @@ describe('the tide', () => {
         for (const c of map.of('chest')) { const at = near(area, c), { gives: f, coins, heart } = CHESTS[c.name]; if (at && (coins || heart)) opened.add(f); else if (at && !has(f)) go([...flags, f], at); }
         for (const l of map.of('lever')) { const at = near(area, l), f = LEVERS[l.name].sets; if (at && !has(f)) go([...flags, f], at); }
         for (const g of map.of('gate')) {
-          const { needs, crack, smallKey } = GATES[g.name], at = near(area, g);
-          if (at && !has(needs) && (crack || (smallKey && keysHeld(dungeon, has) > 0))) go([...flags, needs], at);
+          const { needs, key: opener, crack, smallKey } = GATES[g.name], at = near(area, g);
+          if (at && !has(needs) && (crack || (opener && has(opener)) || (smallKey && keysHeld(dungeon, has) > 0))) go([...flags, needs], at);
+        }
+        const eyes = map.of('eye'), mirrors = map.of('mirror'), wrong = (t: Thing) => t.name.at(-1) !== t.name.at(-2);
+        if (eyes.length && has(MIRROR) && !has(eyes[0].name)) {
+          const turned = mirrors.filter((t) => wrong(t) && near(area, t)).map((t) => `turned ${area} ${t.id}`).filter((f) => !has(f));
+          if (turned.length) go([...flags, ...turned], places.find(([a]) => a === area)!);
+          const puzzle = readMoonPuzzle(map.things, true, ({ x, y }) => map.inside(x, y) && !map.wall(x, y) && !map.of('gate').some((g) => !has(GATES[g.name].needs) && covers(g, x, y)));
+          if (puzzle.solved && mirrors.every((t) => !wrong(t) || has(`turned ${area} ${t.id}`))) go([...flags, eyes[0].name], places.find(([a]) => a === area)!);
         }
         for (const s of map.of('tidestone')) { const at = near(area, s); if (at && has(HORN)) go(has(LOW_TIDE) ? flags.filter((f) => f !== LOW_TIDE) : [...flags, LOW_TIDE], at); }
         for (const w of map.of('wheel')) {
@@ -95,6 +108,6 @@ describe('the tide', () => {
     expect([...done].filter((key) => !good.has(key))).toEqual([]);
     // Everything in the cave can be found.
     for (const room of Object.keys(dungeon.rooms) as AreaId[]) for (const chest of dungeon.rooms[room]!.chests ?? []) expect(opened).toContain(CHESTS[chest].gives);
-    expect(opened).toContain(id === 'coral' ? 'lever-deep' : 'lever-road');
+    expect(opened).toContain(lever);
   });
 });

@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { EndingScene } from './scenes/EndingScene';
 import { BattleScene } from './scenes/BattleScene';
 import { ExplorationScene } from './scenes/ExplorationScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
@@ -27,7 +28,7 @@ const game = new Phaser.Game({
   },
   // One movement step for each drawn frame. Fixed steps sometimes give none or two, which looks like shaking.
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false } },
-  scene: [PreloadScene, MainMenuScene, ExplorationScene, BattleScene, UIScene],
+  scene: [PreloadScene, MainMenuScene, ExplorationScene, BattleScene, UIScene, EndingScene],
 });
 
 window.addEventListener('resize', () => game.scale.setZoom(bestZoom()));

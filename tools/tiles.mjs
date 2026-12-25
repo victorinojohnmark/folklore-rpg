@@ -13,7 +13,7 @@ const names = [
   'marble', 'marble2', 'garden', 'silverTree', 'balete', 'palace', 'lamp', 'feast',
   'woodFloor', 'woodFloor2', 'barkWall', 'barkTop', 'leafFloor', 'sky', 'terrace', 'stairs',
   'sea', 'sea2', 'sea3', 'wetSand', 'coralFloor', 'coralFloor2', 'coralWall', 'coralTop',
-  'dryMud', 'shallow', // shallow: swamp water the player can walk in
+  'dryMud', 'shallow', 'moonFloor', 'moonFloor2', 'moonWall', 'moonTop', // shallow: swamp water the player can walk in
 ];
 export const T = Object.fromEntries(names.map((name, i) => [name, i + 1]));
 export const SOLID = [
@@ -21,5 +21,5 @@ export const SOLID = [
   'window', 'mound', 'sign', 'pot', 'bush', 'banana', 'roofL', 'roofR', 'boatL', 'boatR',
   'campfire', 'goods', 'bamboo', 'caveWall', 'caveTop', 'crystal', 'mural', 'rock',
   'water2', 'water3', 'bog', 'bog2', 'bog3', 'mangrove',
-  'silverTree', 'balete', 'palace', 'lamp', 'feast', 'barkWall', 'barkTop', 'sky', 'terrace', 'coralWall', 'coralTop',
+  'silverTree', 'balete', 'palace', 'lamp', 'feast', 'barkWall', 'barkTop', 'sky', 'terrace', 'coralWall', 'coralTop', 'moonWall', 'moonTop',
 ].map((name) => T[name]);
