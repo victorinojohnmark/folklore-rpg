@@ -41,7 +41,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 
 - Living roots close the path until the Tikbalang is won over.
 - The White Lady is a quest character, not an enemy. She asks for the three lights of her lantern.
-- Santelmo: a fire spirit, and the first enemy that attacks from far away. Its fire can be struck out of the air.
+- Santelmo: a fire spirit shaped like a flaming skull with a stitched mouth, and the first enemy that attacks from far away. Its fire can be struck out of the air.
 - Reward: the anting-anting, which blocks the first hit in every fight. The fog also clears.
 - New: capiz, mud crab, Crab in Gata, and the Kampilan (a blade from Mindanao; check its details before release).
 - The Manananggal must look like a woman: wide bat wings, long hair, fangs, and only half a body.
