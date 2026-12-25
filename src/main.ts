@@ -1,0 +1,25 @@
+import * as Phaser from 'phaser';
+import { ExplorationScene } from './scenes/ExplorationScene';
+import { PreloadScene } from './scenes/PreloadScene';
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: 480,
+  height: 270,
+  pixelArt: true,
+  backgroundColor: '#14141f',
+  scale: {
+    // Whole-number zoom only, so every pixel stays the same size.
+    mode: Phaser.Scale.NONE,
+    zoom: Phaser.Scale.MAX_ZOOM,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  physics: { default: 'arcade', arcade: { debug: false } },
+  scene: [PreloadScene, ExplorationScene],
+});
+
+window.addEventListener('resize', () => game.scale.setMaxZoom());
+
+// Lets us inspect the game from the browser console while developing.
+if (import.meta.env.DEV) Object.assign(window, { game });
