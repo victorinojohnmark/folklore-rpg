@@ -178,33 +178,9 @@ export function dress(pic, look, view) {
 export function drawFromConcept(out) {
   const get = readPng(new URL('../docs/concept.png', import.meta.url));
 
-  // ---- Hero and villagers: 5 frames (stand, step, step, attack, stand) x 4 directions, 64x88 ----
-  const legs = { holes: 0.8 };
-  const front = trim(cut(get, 24, 624, 52, 88, legs)), right = trim(cut(get, 88, 624, 50, 88, legs)), back = trim(cut(get, 145, 624, 50, 88, legs));
-  for (const [name, look] of [['player', {}], ...Object.entries(VILLAGERS)]) {
-    const sheet = canvas(64 * 5, 88 * 4, { hd: true });
-    const [down, side, up] = [[front, 'front'], [right, 'side'], [back, 'back']].map(([pic, view]) => dress(pic, look, view));
-    [[down, 0], [mirror(side), -1], [side, 1], [up, 0]].forEach(([pic, way], row) => {
-      const knee = -Math.round(pic.length * 0.24);
-      for (let f = 0; f < 5; f++) {
-        const step = f === 1 ? 1 : f === 2 ? -1 : 0;
-        stamp(sheet.cell(f * 64, row * 88, 64, 88), pic, 32, 84, (x, y) => {
-          if (y < knee || look.skirt) return [x + (f === 3 ? Math.round(way * 3 * (-y / 80)) : 0), y + (step && y < knee ? 2 : 0)];
-          if (!step) return [x, y];
-          return way ? [x + (x < 0 ? -1 : 1) * Math.round(step * 3 * (1 - y / knee)), y] : [x, (x < 0) === (step > 0) ? Math.max(knee, y - 5) : y];
-        });
-      }
-    });
-    sheet.save(out(name));
-  }
-
-  // ---- White Lady: she floats, so every frame is the same but higher or lower ----
   const lady = trim(cut(get, 344, 826, 58, 108, { size: 84, clean: 1 }));
-  const ghost = canvas(64 * 5, 88 * 4, { hd: true });
-  for (let row = 0; row < 4; row++) for (let f = 0; f < 5; f++) stamp(ghost.cell(f * 64, row * 88, 64, 88), row === 2 ? mirror(lady) : lady, 32, 86 - (f === 4 ? 1 : 0));
-  ghost.save(out('white-lady'));
 
-  // ---- Engkantada: the same shape with golden hair, a green dress and a crown ----
+  // ---- Engkantada's face for the dialogue box: the White Lady's shape with golden hair, a green dress and a crown ----
   const queen = lady.map((row, y) => row.map((p, x) => {
     if (!p || light(p) < 34) return p;
     const l = light(p), at = y / lady.length, middle = Math.abs(x - row.length / 2) < row.length * 0.2;
@@ -218,7 +194,6 @@ export function drawFromConcept(out) {
     stamp(c, row === 2 ? mirror(queen) : queen, 32, 86);
     c.rect(24, top + 5, 17, 3, 'd9a441'); for (const [x, h] of [[24, 4], [28, 6], [32, 8], [36, 6], [40, 4]]) c.line(x, top + 5, x, top + 6 - h, 1, 'ffe08a'); c.rect(31, top + 5, 3, 2, 'e8505b');
   }
-  fairy.save(out('engkantada'));
   const face = canvas(56, 56), fc = face.cell(0, 0, 56, 56);
   fc.rect(0, 0, 56, 56, '1b2947'); fc.rect(0, 40, 56, 16, '16213c');
   for (let y = 0; y < 56; y++) for (let x = 0; x < 56; x++) { const k = ((y - 3 + 88 - lady.length - 6) * fairy.w + x + 4) * 4; if (k >= 0 && fairy.px[k + 3]) fc.dot(x, y, hex([...fairy.px.subarray(k, k + 3)])); }

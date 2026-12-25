@@ -1,6 +1,6 @@
 // Cuts scenery, creatures, faces and the logo out of docs/concept.png, already at game size.
 import { canvas, gap } from './canvas.mjs';
-import { cut, dress, hex, keepBiggest, light, mirror, ramp, readPng, stamp, trim, VILLAGERS } from './concept.mjs';
+import { cut, dress, hex, keepBiggest, light, mirror, readPng, stamp, trim, VILLAGERS } from './concept.mjs';
 
 /** The hero in the village scene is 66 pixels tall and 42 in the game. */
 const SCENE = 42 / 66;
@@ -80,13 +80,6 @@ export function drawScenes(out) {
     return [x, Math.round(y + lift_ + [0, -3, 2, 4, 1][f])];
   };
   sheet('aswang', fit(trim(cut(get, 90, 840, 84, 82)), 0.68), 64, flying(8));
-  // Her body is dressed in dark red cloth, and she ends at the waist like in the stories.
-  const lady = trim(cut(get, 174, 830, 104, 92)).map((row, y, all) => row.map((p, x) => {
-    if (!p) return null;
-    const middle = Math.abs(x - row.length / 2 + 1) < row.length * 0.085, at = y / all.length;
-    return middle && at > 0.43 && at < 0.78 && light(p) > 62 && p[0] > p[2] * 1.25 && p[1] > p[0] * 0.4 ? ramp(['5a1224', '8e1f33', 'c23a4c'], (light(p) - 60) / 150) : p;
-  }));
-  sheet('manananggal', fit(lady, 0.85), 96, flying(12));
 
   // ---- Faces for the dialogue box, 56x56, at the concept's full detail ----
   save('hud-head', fit(trim(cut(get, 24, 624, 52, 88, { holes: 0.8 })).slice(0, 50), 0.72), 24);

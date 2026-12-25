@@ -35,7 +35,7 @@ Agreed on 2026-12-25. These add to `design.md`.
 - A full day is 8 minutes. Night is from 7PM to 5AM. Time stops in the cave, in menus and in fights.
 - The village has random fights only at night. The forest has harder ones at night.
 - Resting at home at night skips to 6AM. Fainting at night also wakes the player in the morning.
-- Manananggal: a night enemy. Her lower half stands in the arena, and striking it makes her panic for 2 seconds.
+- Manananggal: a woman with long hair, fangs and wide bat wings, who ends at the waist in torn cloth. No tail and no gore. Her lower half stands apart in fights and wears the same cloth.
 
 ## Swamp (Sleeping Bakawan)
 
@@ -48,12 +48,12 @@ Agreed on 2026-12-25. These add to `design.md`.
 
 ## Matching the concept image
 
-- The concept image decides how the game looks. Characters, creatures, faces, logo and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
+- The concept image decides how the game looks. The Aswang, Tikbalang, dialogue faces, dog, logo and several items are cut from `docs/concept.png` (`tools/concept.mjs`, `tools/concept-scenes.mjs`).
 - Village buildings, palms, flowers, boats and other scenery are drawn at game size by `tools/art-village.mjs`, with the concept only as a guide. Cut-outs of these looked blurry and did not match each other.
 - The clock is a sun by day and a moon by night. It shrinks in eighths to show how much of the day or night is left.
-- Villagers use the hero's body with other colors, hair and clothes.
+- People are drawn by `tools/art-people.mjs`: adults are about 3.5 heads tall, children shorter. The first versions, cut from the concept, had heads that were too big for their bodies.
 - Aswang: the winged one from the concept. A human-like version was tried before; it is in git history (commit `ba49a58`).
-- Manananggal: the concept's design with a red cloth body. Her lower half still stands apart in fights.
+- Manananggal: a woman with long hair, fangs and wide bat wings, who ends at the waist in torn cloth. No tail and no gore. Her lower half stands apart in fights and wears the same cloth.
 - The Nuno's home in the forest is a mound with a small door, drawn by us. The Duende's picture is used when he talks.
 - Trees, mangroves and ground are drawn by code in the concept's colors (`tools/art-hd-*.mjs`).
 - Large pictures are placed in the maps as objects of type `prop`.
