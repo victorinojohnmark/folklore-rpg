@@ -171,7 +171,7 @@ export function makeWorld(seed: number, swamp: TiledMap): TiledMap {
       clearing(x, y, 12, 9);
       // A hill of dark rock with the mouth of the cave in front.
       for (let j = -9; j < 0; j++) for (let i = -9; i <= 9; i++) {
-        const edge = 9 - Math.max(0, -j - 5) ** 1.6 - rough(x + i, y + j) * 1.6;
+        const edge = 7.4 - Math.max(0, -j - 5) ** 1.6; // the same shape as the picture "cave-hill"
         if (Math.abs(i) > edge) continue;
         put(x + i, y + j, j >= -3 ? T.caveWall : T.caveTop);
       }

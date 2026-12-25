@@ -183,3 +183,9 @@ Agreed on 2026-12-25. These add to `design.md`.
 ## Plan for a bigger game
 
 Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave (done); (4) a swamp dungeon with a giant crocodile (done); (5) old ruins, the Bakunawa and the ending (done).
+
+## Wind and the cave hill (2026-12-26)
+
+- Trees, palms, flowers and grass move slowly in the wind (`src/systems/wind.ts`). When the game loads, it makes 12 bent copies of each plant, moved by whole pixels only, so it stays pixel art. Trunks stay still. The mangrove picture is the same; only its leaves move.
+- The wind goes from left to right, so plants do not all move at the same time. Only plants near the screen are changed, so phones stay fast.
+- The cave in the forest is inside a drawn hill (`cave-hill`). The black "top of a wall" tile is only for the inside of caves. The coast's cliff has grass and trees on top.

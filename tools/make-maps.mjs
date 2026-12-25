@@ -537,7 +537,8 @@ const reef = (m, spots) => { for (const [i, [x, y]] of spots.entries()) m.prop([
   }
   for (let x = 0; x < 54; x++) { const s = 37 + Math.round(Math.sin(x * 0.35)); m.fill('ground', x, s, 1, 42 - s, 'water'); }
   // Cliffs in the north, with the cave.
-  m.fill('ground', 0, 0, 54, 6, 'sand'); m.fill('solid', 0, 0, 54, 4, 'caveTop'); m.fill('solid', 0, 4, 54, 2, 'caveWall');
+  m.fill('ground', 0, 0, 54, 6, 'sand'); m.fill('ground', 0, 0, 54, 4, 'grass'); m.fill('solid', 0, 0, 54, 4, 'wall'); m.fill('solid', 0, 4, 54, 2, 'caveWall');
+  for (let x = 1; x < 54; x += 2) m.put(x, x % 4 === 1 ? 1 : 2, 'trunk');
   m.fill('ground', 15, 4, 2, 2, 'wetSand'); m.fill('solid', 15, 5, 2, 1, null);
   m.prop('coral-mouth', 16, 6.6);
   m.add('exit', 'to-cave', 15, 5, { w: 2, h: 0.8, to: 'coral-mouth', at: 'from-coast' }); m.add('point', 'from-coral-mouth', 16, 8.4);

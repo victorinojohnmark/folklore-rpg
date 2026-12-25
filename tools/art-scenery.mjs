@@ -315,6 +315,39 @@ export function drawScenery(out) {
     for (const [x, y, rx] of [[13, 7, 7], [52, 6, 8]]) part(c, W, H, (t) => clump(t, x, y, rx, 4, DEEP, rand, 3), LEAF_INK);
     for (const x of [14, 53]) { part(c, W, H, (_t, rr) => { rr(x - 1, 48, 4, 12, WOOD[3]); rr(x - 1, 48, 1, 12, WOOD[5]); rr(x - 2, 47, 6, 3, STONE[3]); }); part(c, W, H, (t) => { t.oval(x + 0.5, 42, 3.4, 4.6, 'e8562c'); t.oval(x + 0.5, 43.5, 2.2, 3, 'ffa63c'); t.oval(x + 0.5, 44.5, 1.2, 1.6, 'fff0a0'); t.rect(x, 36, 2, 3, 'e8562c'); }, '5a1c18'); }
   });
+  prop('cave-hill', 264, 144, (c, _r, W, H) => { // two steps of rock with grass on top. The cave mouth is another picture
+    const rand = seeded(33), mid = 132;
+    /** A step: `top(x)` is where its grass starts, `rim(x)` where the grass ends and the rock begins, `foot(x)` where the rock ends. */
+    const step = (half, top, rim, foot, ramp) => {
+      const inside = (x, y, grow = 0) => Math.abs(x - mid) < half + grow - Math.sin(y * 0.35 + (x < mid ? 0 : 2)) * 1.6;
+      part(c, W, H, (t) => { for (let x = 0; x < W; x++) for (let y = Math.ceil(rim(x)); y < foot(x); y++) if (inside(x, y)) t.dot(x, y, STONE[0]); }, '15101f');
+      const stones = [];
+      for (let y = 4; y < H + 4; y += 7.4) for (let x = mid - half + 5 + ((y / 7.4) % 2 | 0) * 6; x < mid + half - 3; x += 12) stones.push([x + (rand() - 0.5) * 4, y + (rand() - 0.5) * 3]);
+      for (const [x, y] of stones) {
+        if (y < rim(x) + 1 || y > foot(x) - 3 || !inside(x, y, -4)) continue;
+        const lit = 2.5 - Math.abs((x - mid + 40) / half) * 0.9 - ((y - rim(x)) / (foot(x) - rim(x))) * 0.7 + rand() * 0.8;
+        part(c, W, H, (t) => { t.ball(x, y, 6 + rand() * 1.8, 4.6 + rand() * 1.2, [pick(STONE, lit - 1), pick(STONE, lit), pick(STONE, lit + 1.3)]); if (rand() < 0.4) { t.line(x, y - 1, x + 2, y + 1, 1, STONE[0]); t.line(x + 2, y + 1, x + 1, y + 3, 1, STONE[0]); } }, '15101f');
+      }
+      part(c, W, H, (t) => { // the grass, hanging over the rock in tufts
+        for (let x = 0; x < W; x++) {
+          const drop = 2 + Math.abs(((x * 7) % 11) - 5) * 0.7;
+          for (let y = Math.ceil(top(x)); y < rim(x) + drop; y++) {
+            if (!inside(x, y, 3)) continue;
+            const n = Math.sin(x * 0.9 + y * 2.1) + Math.sin(x * 0.37 - y * 0.8), under = y > rim(x) + drop - 2;
+            t.dot(x, y, pick(ramp, under ? 1 : 3 + (n > 1.25 ? 1 : n < -1.3 ? -1 : 0) - (y > rim(x) ? 0.6 : 0)));
+          }
+        }
+      }, LEAF_INK);
+    };
+    const bow = (x, half, by) => by * Math.min(1, Math.abs(x - mid) / half) ** 2.4;
+    const G = ['12402f', '1f5a34', '3a8a37', '58a63a', '7cc04b', 'a9d95c'];
+    step(74, (x) => 10 + bow(x, 74, 34), (x) => 32 + bow(x, 74, 14), (x) => 74 + bow(x, 74, 4), G);
+    step(121, (x) => 58 + bow(x, 121, 16), (x) => 86 + bow(x, 121, 4), () => 139, G);
+    // Bushes, vines and loose stones, so the edges are not straight.
+    for (const [x, y, rx, ry] of [[40, 74, 13, 8], [58, 70, 10, 7], [222, 73, 14, 9], [204, 69, 9, 6], [84, 24, 12, 8], [102, 16, 10, 7], [172, 20, 13, 9], [190, 32, 9, 6], [132, 72, 9, 5], [150, 70, 7, 4]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, rand() < 0.5 ? DEEP : LEAF, rand, 3), LEAF_INK);
+    for (const [x, y, long] of [[30, 90, 22], [52, 89, 14], [78, 88, 26], [186, 88, 24], [212, 89, 15], [236, 90, 20], [92, 38, 18], [168, 38, 22], [146, 35, 12]]) part(c, W, H, (t) => { for (let i = 0; i < long; i++) { const u = x + Math.sin(i * 0.5) * 1.3; t.dot(u, y + i, DEEP[2]); if (i % 3 === 0) { t.dot(u - 1, y + i, DEEP[4]); t.dot(u + 1, y + i + 1, DEEP[3]); } } }, null);
+    for (const [x, y, rx, ry] of [[14, 135, 9, 7], [27, 138, 6, 5], [250, 135, 9, 7], [237, 138, 6, 5], [56, 62, 7, 5], [208, 62, 7, 5]]) part(c, W, H, (t) => { t.ball(x, y, rx, ry, [STONE[1], STONE[2], STONE[4]]); t.oval(x - 1, y - ry + 1, rx * 0.5, 1.2, DEEP[3]); }, '15101f');
+  });
   { // Rock face for cave walls, 6 x 3 tiles, that repeats without a seam.
     const RW = 96, RH = 48, img = canvas(RW, RH), c = img.cell(0, 0, RW, RH), rand = seeded(27);
     c.rect(0, 0, RW, RH, '171224');

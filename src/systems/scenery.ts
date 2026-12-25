@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { TILE as T } from '../data/tiles';
 import { addFire, addNightLight } from './effects';
+import { addWind } from './wind';
 
 /** Large pictures from sprites/props. */
 export const SCENERY_IMAGES = [
@@ -10,7 +11,7 @@ export const SCENERY_IMAGES = [
   'horse-shrine', 'mushrooms', 'knot', 'giant-tree',
   'coral-red', 'coral-gold', 'coral-violet', 'tide-shell', 'coral-mouth', 'wreck', 'bangka-side', 'bangka-front',
   'mirror-a', 'mirror-b', 'moon-eye', 'moon-window', 'gong', 'pillar', 'broken-pillar', 'moon-altar', 'moon-temple', 'big-moon', 'moon-stone',
-  'hook-post', 'dry-fish', 'old-roots', 'water-wheel', 'root-door', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
+  'hook-post', 'dry-fish', 'old-roots', 'water-wheel', 'root-door', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth', 'cave-hill',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 
@@ -96,11 +97,17 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   /** True when a big tree here would cover a sign, a plant to pick or a person. */
   const hidesSomething = (tx: number, ty: number) => people.some((o) => ['look', 'gather', 'npc'].includes(o.type) && Math.abs(o.x! - tx * 16 - 8) < 38 && o.y! < ty * 16 + 2 && o.y! > ty * 16 - 58);
 
+  // In the forest the cave is inside a hill, which is one picture. Rock walls are for the inside of caves.
+  let wild = false;
+  ground.forEachTile((tile) => { wild ||= FOREST.has(tile.index); });
+
   // Rock walls use one large picture, so the stones do not repeat in every tile.
   solid.forEachTile((tile) => {
-    if (tile.index !== T.caveWall) return;
+    if (wild && (tile.index === T.caveWall || tile.index === T.caveTop)) tile.setVisible(false);
+    if (wild || tile.index !== T.caveWall) return;
     const wall = scene.add.image(x + tile.x * 16, y + tile.y * 16, 'cliff', (tile.y % 3) * 6 + (tile.x % 6)).setOrigin(0).setDepth(solid.depth + 0.1);
     if (at(solid, tile.x, tile.y - 1) !== T.caveWall) wall.setTint(0xffffff, 0xffffff, 0xd8d4e8, 0xd8d4e8);
+    if (GRASS.has(at(ground, tile.x, tile.y - 1))) scene.add.image(wall.x, wall.y, 'fringe', 0).setOrigin(0).setDepth(wall.depth + 0.01); // a cliff with grass on top
     if (at(solid, tile.x, tile.y + 1) !== T.caveWall) scene.add.rectangle(wall.x, wall.y + 13, 16, 3, 0x120d1c, 0.55).setOrigin(0).setDepth(wall.depth + 0.01);
   });
 
@@ -134,6 +141,7 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
   }
   ground.forEachTile((tile) => {
     const first = tile.index === T.caveDoor && at(ground, tile.x - 1, tile.y) !== T.caveDoor && at(ground, tile.x, tile.y + 1) !== T.caveDoor;
+    if (first && wild) scene.add.image(x + tile.x * 16 + 8, y + tile.y * 16 + 20, 'cave-hill').setOrigin(0.5, 1).setDepth(1.9);
     if (first && isOutside(at(ground, tile.x, tile.y + 1))) scene.add.image(x + tile.x * 16 + 16, y + tile.y * 16 + 18, 'cave-mouth').setOrigin(0.5, 1).setDepth(2);
   });
   solid.forEachTile((tile) => { if (tile.index === T.caveWall) tile.flipX = (tile.x * 7 + tile.y * 3) % 5 < 2; });
@@ -145,6 +153,7 @@ export function addScenery(scene: Phaser.Scene, ground: Layer, solid: Layer, abo
     delay: WATER_MS, loop: true,
     callback: () => { for (const tile of water) tile.index = WATER.get(tile.index) ?? tile.index; },
   });
+  addWind(scene);
   const near = showNear(scene, scene.children.list.filter((one) => !before.has(one)) as Picture[], ground.width, ground.height);
 
   return {

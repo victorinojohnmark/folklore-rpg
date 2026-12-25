@@ -18,6 +18,7 @@ import { touch } from '../systems/touch';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 import { session } from '../systems/SaveManager';
 import { addText } from '../ui/text';
+import { addWind } from '../systems/wind';
 import type { UIScene } from './UIScene';
 
 export interface BattleResult {
@@ -540,6 +541,7 @@ export class BattleScene extends Phaser.Scene {
         if (!this.config.canEscape || x < EXIT.left - 14 || x > EXIT.right + 14) tree(x, 292 + (i % 2) * 5, i + 1);
       }
     }
+    addWind(this);
     if (this.config.canEscape) {
       this.add.tileSprite(EXIT.left, 238, EXIT.right - EXIT.left, 34, 'tile', frame(TILE.path)).setOrigin(0);
       addText(this, 240, 247, 'RUN', '#5a3a24').setOrigin(0.5);

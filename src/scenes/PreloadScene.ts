@@ -7,6 +7,7 @@ import { FIGHTER_FRAME, TRAIL_FRAME } from '../entities/Fighter';
 import { PLAYER_FRAME } from '../entities/Player';
 import { addLightTextures } from '../systems/effects';
 import { SCENERY_IMAGES } from '../systems/scenery';
+import { prepareWind } from '../systems/wind';
 import { FONT } from '../ui/text';
 
 const PEOPLE = Object.keys(VILLAGERS).filter((name) => !VILLAGERS[name].look);
@@ -56,6 +57,7 @@ export class PreloadScene extends Phaser.Scene {
 
   create() {
     addLightTextures(this);
+    prepareWind(this);
     this.anims.create({ key: 'dog', frames: this.anims.generateFrameNumbers('dog', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
     this.anims.create({ key: 'fire', frames: this.anims.generateFrameNumbers('fire', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'spark', frames: this.anims.generateFrameNumbers('spark', { start: 0, end: 2 }), frameRate: 20 });
