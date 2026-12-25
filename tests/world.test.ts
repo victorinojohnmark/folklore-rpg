@@ -6,6 +6,7 @@ import { EVENTS, GATES, GOALS, LANDMARKS, PLACES, VILLAGERS } from '../src/data/
 import { directionTo, hasSeen, isWorld, look, newWorld } from '../src/systems/exploration';
 import { load } from '../src/systems/SaveManager';
 import { newGame } from '../src/systems/GameState';
+import { hookWays, postsOf } from './hook';
 import { makeWorld, WORLD, type TiledMap, type TiledObject } from '../src/systems/worldgen';
 
 const swamp = JSON.parse(readFileSync('public/assets/maps/swamp.tmj', 'utf8')) as TiledMap;
@@ -24,14 +25,16 @@ function distances(map: TiledMap, closed: boolean) {
   // Chests block their own tile.
   for (const o of things) if (o.type === 'treasure') shut.add(Math.floor(o.y / 16) * W + Math.floor(o.x / 16));
   const start = things.find((o) => o.name === 'from-village' && o.type === 'point')!;
+  const posts = postsOf(things), postAt = new Set(posts.map((p) => p.y * W + p.x));
   const seen = new Uint8Array(W * H), todo = [Math.floor(start.y / 16) * W + Math.floor(start.x / 16)];
   while (todo.length) {
     const i = todo.pop()!;
-    if (i < 0 || i >= W * H || seen[i] || !open(i)) continue;
+    if (i < 0 || i >= W * H || seen[i] || !open(i) || postAt.has(i)) continue;
     seen[i] = 1;
     if (i % W) todo.push(i - 1);
     if (i % W < W - 1) todo.push(i + 1);
     todo.push(i - W, i + W);
+    for (const t of hookWays(i % W, Math.floor(i / W), posts, (x, y) => solidIds.has(solid[y * W + x]), (x, y) => open(y * W + x))) todo.push(t.y * W + t.x);
   }
   return (o: TiledObject) => {
     const [x, y] = [o.x + o.width / 2, o.y + o.height / 2];

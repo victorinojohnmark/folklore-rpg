@@ -46,7 +46,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   sail() {
     this.boat = this.scene.add.image(0, 0, 'bangka-front').setOrigin(0.5, 1);
     this.shadow.setVisible(false);
-    (this.body as Phaser.Physics.Arcade.Body).setSize(14, 8).setOffset(9, 37); // small, so reefs feel fair
   }
 
   /** Runs after movement, so the shadow is never one frame late. */

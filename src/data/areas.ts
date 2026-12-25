@@ -1,6 +1,7 @@
 export type AreaId =
   | 'village' | 'forest' | 'swamp' | 'hidden-city'
   | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss'
+  | 'roots-door' | 'roots-hub' | 'roots-well' | 'roots-pond' | 'roots-sluice' | 'roots-posts' | 'roots-moss' | 'roots-spring' | 'roots-deep' | 'roots-den'
   | 'mountain' | 'sea' | 'coast'
   | 'coral-mouth' | 'coral-hall' | 'coral-nets' | 'coral-shell' | 'coral-cross' | 'coral-wreck' | 'coral-garden' | 'coral-pearl' | 'coral-deep' | 'coral-throne'
   | 'tree-roots' | 'tree-heart' | 'tree-hollow' | 'tree-store' | 'tree-lamps' | 'tree-wind' | 'tree-fireflies' | 'tree-branch' | 'tree-crown'
@@ -17,7 +18,7 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
-  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree' | 'sea' | 'coast' | 'coral';
+  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree' | 'sea' | 'coast' | 'coral' | 'roots';
   /** From 0 to 1. */
   fog?: number;
   /** The fog is almost gone once this flag is set. */
@@ -78,6 +79,16 @@ export const AREAS: Record<AreaId, AreaConfig> = {
   'coral-pearl': { title: 'Forgotten Pool', mood: 'coral', music: 'coral', dungeon: true },
   'coral-deep': { title: 'The Deep Stair', mood: 'coral', music: 'coral', dungeon: true },
   'coral-throne': { title: "Siyokoy's Throne", mood: 'coral', music: 'coral', dungeon: true },
+  'roots-door': { title: 'Sunken Roots', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-hub': { title: 'Hall of Wheels', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-well': { title: 'The Old Well', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-pond': { title: 'Fish Pond', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-sluice': { title: 'The Water Gate', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-posts': { title: 'Room of Posts', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-moss': { title: 'Mossy Hollow', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-spring': { title: 'Hidden Spring', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-deep': { title: 'The Drowned Road', mood: 'roots', music: 'roots', dungeon: true },
+  'roots-den': { title: "The Old One's Den", mood: 'roots', music: 'roots', dungeon: true },
   'tree-roots': { title: 'The Giant Balete', mood: 'tree', music: 'tree', dungeon: true },
   'tree-heart': { title: 'Heart of the Tree', mood: 'tree', music: 'tree', dungeon: true },
   'tree-hollow': { title: 'Scratching Hollow', mood: 'tree', music: 'tree', dungeon: true },

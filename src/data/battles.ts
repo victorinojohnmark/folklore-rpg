@@ -1,9 +1,11 @@
 export interface BattleConfig {
   enemies: string[];
-  arena: 'forest' | 'cave' | 'swamp' | 'tree' | 'coast' | 'coral';
+  arena: 'forest' | 'cave' | 'swamp' | 'tree' | 'coast' | 'coral' | 'roots';
   music: 'battle' | 'boss';
   /** The player can run away from random fights only. */
   canEscape: boolean;
+  /** The floor is under shallow water. */
+  flooded?: boolean;
   /** Shown before the fight starts. */
   intro?: string[];
   /** Show the intro only the first time. */
@@ -21,6 +23,7 @@ const random = (enemies: string[]): BattleConfig => ({ enemies, arena: 'forest',
 const swamp = (enemies: string[]): BattleConfig => ({ ...random(enemies), arena: 'swamp' });
 const coast = (enemies: string[]): BattleConfig => ({ ...random(enemies), arena: 'coast' });
 const coral = (enemies: string[]): BattleConfig => ({ enemies, arena: 'coral', music: 'battle', canEscape: false });
+const roots = (enemies: string[]): BattleConfig => ({ enemies, arena: 'roots', music: 'battle', canEscape: false });
 const light = (enemies: string[]): BattleConfig => ({ ...swamp(enemies), canEscape: false, waiting: 'santelmo', needs: 'lady-met' });
 
 /** The three fights of the swamp quest. */
@@ -49,6 +52,18 @@ export const BATTLES: Record<string, BattleConfig> = {
   siyokoy: {
     enemies: ['siyokoy'], arena: 'coral', music: 'boss', canEscape: false, waiting: 'siyokoy', portrait: 'siyokoy',
     intro: ['Grrlk! A dry one, in MY hall! Who let you breathe down here?', 'You want my shiny stone? With it, the sea obeys ME. Soon all the land will be sea!', 'Come closer, little fish food!'],
+  },
+  'wheel-fight': roots(['santelmo', 'tiyanak']),
+  'well-fight': roots(['aswang', 'aswang']),
+  'moss-fight': roots(['tiyanak', 'tiyanak', 'santelmo']),
+  'road-fight': roots(['alimango', 'sigbin']),
+  berberoka: {
+    ...roots(['berberoka']), music: 'boss', waiting: 'berberoka',
+    intro: ['Glub! Fish on dry ground! Pretty fish! Come and take them, come, come...', 'Then I let ALL the water back in! Glub glub glub!'],
+  },
+  buwaya: {
+    ...roots(['buwaya']), music: 'boss', waiting: 'buwaya', flooded: true, portrait: 'buwaya',
+    intro: ['...More of you. More iron. More pain.', 'I carried your grandfathers over this river. And you put a SPEAR in my back!', '(It dives when it moves, and nothing can reach it there. Wait until it bites!)'],
   },
   'heart-fight': { enemies: ['sigbin', 'aswang'], arena: 'tree', music: 'battle', canEscape: false },
   'hollow-fight': { enemies: ['sigbin', 'sigbin'], arena: 'tree', music: 'battle', canEscape: false },

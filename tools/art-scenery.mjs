@@ -378,6 +378,39 @@ export function drawScenery(out) {
     part(c, W, H, (_t, r) => { r(4, 14, 40, 3, STRAW[3]); r(4, 14, 40, 1, STRAW[5]); });
     part(c, W, H, (t) => { t.poly([[11, 6], [36, 6], [32, 22], [24, 28], [23, 28], [15, 22]], RED[1]); t.line(12, 7, 35, 7, 2, STRAW[4]); t.poly([[13, 9], [20, 9], [22, 25], [17, 21]], RED[2]); t.line(24, 9, 24, 27, 1, RED[0]); });
   });
+  prop('dry-fish', 22, 14, (c, _r, W, H) => { // a fish left on the mud by the Berberoka
+    part(c, W, H, (t) => { t.poly([[14, 7], [20, 2], [20, 12]], 'd8743c'); t.ball(9, 7, 7, 4.2, ['c05a34', 'f0a04c', 'ffd890']); t.poly([[7, 3], [11, 0], [12, 4]], 'd8743c'); t.rect(4, 5, 2, 2, 'fff6d8'); t.dot(4, 6, '1a1020'); t.line(8, 5, 8, 9, 1, 'c05a34'); });
+  });
+  prop('old-roots', 44, 38, (c, _r, W, H) => { // thick roots that come out of the ground and go back in
+    const bark = [WOOD[1], WOOD[2], WOOD[4]], dim = [WOOD[0], WOOD[1], WOOD[3]];
+    const arch = (x0, x1, top, w, colors) => part(c, W, H, (t) => { const m = (x0 + x1) / 2; t.limb(x0, 35, x0 + 3, top + 9, w, w, colors); t.limb(x0 + 3, top + 9, m, top, w, w, colors); t.limb(m, top, x1 - 3, top + 9, w, w, colors); t.limb(x1 - 3, top + 9, x1, 35, w, w + 0.6, colors); });
+    arch(14, 38, 7, 3, dim); arch(5, 28, 13, 3.6, bark); arch(22, 40, 20, 2.6, bark);
+    for (const [x, y] of [[16, 11], [30, 5], [32, 19]]) part(c, W, H, (t) => { t.oval(x, y, 4.6, 2.2, LEAF[2]); t.rect(x - 2, y - 2, 4, 1, LEAF[4]); }, LEAF_INK);
+    for (const [x, y, h] of [[14, 14, 7], [20, 13, 5], [31, 8, 8]]) c.line(x, y, x, y + h, 1, LEAF[3]);
+  });
+  prop('hook-post', 26, 40, (c, _r, W, H) => { // a strong post for the rope hook, with an iron ring
+    part(c, W, H, (t) => t.ball(13, 35, 9, 3.4, [WOOD[0], WOOD[1], WOOD[3]]));
+    part(c, W, H, (t) => { t.limb(13, 6, 13, 34, 4, 4.6, [WOOD[1], WOOD[3], WOOD[5]]); t.oval(13, 5, 3.8, 2, WOOD[5]); });
+    part(c, W, H, (_t, r) => { r(8, 13, 10, 4, RED[2]); r(8, 13, 10, 1, RED[3]); r(8, 16, 10, 1, RED[0]); });
+    part(c, W, H, (t) => { t.oval(13, 22, 4.6, 4.6, 'aeb2c4'); t.oval(13, 22, 2.6, 2.6, WOOD[2]); t.rect(10, 18, 3, 1, 'f4f6ff'); });
+  });
+  prop('water-wheel', 34, 38, (c, _r, W, H) => { // turns the water in the Sunken Roots
+    part(c, W, H, (t) => t.ball(17, 34, 13, 3.4, [STONE[1], STONE[2], STONE[4]]));
+    for (const x of [8, 23]) part(c, W, H, (_t, r) => { r(x, 17, 4, 17, WOOD[2]); r(x, 17, 1, 17, WOOD[4]); });
+    part(c, W, H, (t) => { t.oval(17, 16, 14, 14, WOOD[4]); t.oval(17, 16, 10, 10, WOOD[1]); for (let a = 0; a < 6; a++) t.line(17, 16, 17 + Math.cos(a * Math.PI / 3) * 13, 16 + Math.sin(a * Math.PI / 3) * 13, 2, WOOD[5]); });
+    for (let a = 0; a < 6; a++) part(c, W, H, (t) => t.oval(17 + Math.cos(a * Math.PI / 3) * 14, 16 + Math.sin(a * Math.PI / 3) * 14, 2, 2, STRAW[4]));
+    part(c, W, H, (t) => t.oval(17, 16, 3.6, 3.6, RED[2]));
+  });
+  prop('root-door', 92, 78, (c, r, W, H) => { // a sunken gate under a tangle of old mangrove roots
+    const rand = seeded(77), bark = [WOOD[0], WOOD[2], WOOD[4]], dim = [WOOD[0], WOOD[1], WOOD[3]];
+    for (const [x, y, rx] of [[20, 22, 18], [72, 22, 18], [46, 13, 26]]) part(c, W, H, (t) => clump(t, x, y, rx, rx * 0.55, DEEP, rand), LEAF_INK);
+    part(c, W, H, (t) => { t.oval(46, 44, 26, 22, '0c1a1e'); t.rect(20, 44, 53, 34, '0c1a1e'); });
+    part(c, W, H, (t) => { t.oval(46, 56, 14, 16, '14343a'); t.rect(32, 56, 29, 22, '14343a'); t.oval(46, 66, 8, 9, '1f5a58'); t.rect(38, 66, 17, 12, '1f5a58'); }, null);
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) part(c, W, H, (t) => { const x = 46 + s * (4 + i * 4), end = 46 + s * (18 + i * 4.2); t.limb(x, 18 + i, end, 44, 3.2, 3, i % 2 ? bark : dim); t.limb(end, 44, end + s * (i % 3), 76, 3, 2.4, i % 2 ? bark : dim); });
+    for (const [x, y, rx] of [[12, 26, 12], [80, 26, 12], [34, 13, 17], [60, 13, 17], [46, 8, 15]]) part(c, W, H, (t) => clump(t, x, y, rx, rx * 0.55, LEAF, rand), LEAF_INK);
+    for (let i = 0; i < 9; i++) { const x = 28 + i * 4.6; c.line(x, 22, x, 28 + rand() * 12, 1, i % 2 ? LEAF[3] : LEAF[2]); }
+    r(40, 74, 14, 2, '3a8486');
+  });
   prop('mushrooms', 28, 28, (c, _r, W, H) => { for (const [x, y, s] of [[8, 16, 0.8], [20, 18, 0.7], [14, 9, 1.1]]) { part(c, W, H, (t) => t.limb(x, y + 2, x, 26, 1.6 * s, 2.2 * s, ['b99a78', 'e6cfa8', 'fff2d8'])); part(c, W, H, (t) => { t.ball(x, y, 7 * s, 4.6 * s, ['1f7f86', '3fc0b4', 'a8f4dc']); t.rect(x - 3 * s, y - 2, 2, 1, 'eafff6'); t.rect(x + 2 * s, y, 2, 1, 'eafff6'); }, '123a44'); } });
   prop('knot', 28, 24, (c, _r, W, H) => { part(c, W, H, (t) => { t.limb(5, 20, 22, 19, 4, 4, [WOOD[1], WOOD[2], WOOD[4]]); t.ball(13, 13, 9, 8, [WOOD[1], WOOD[2], WOOD[4]]); t.oval(14, 12, 5, 4, WOOD[1]); t.oval(14, 12, 3.6, 2.8, WOOD[3]); t.oval(14, 12, 2, 1.5, WOOD[0]); }); part(c, W, H, (t) => { t.oval(7, 20, 4.4, 2.2, LEAF[2]); t.rect(5, 18, 4, 1, LEAF[4]); }, LEAF_INK); });
   // The Kapre's home. The door is in the middle of the bottom edge.

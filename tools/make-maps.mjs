@@ -154,6 +154,14 @@ class MapBuilder {
   m.add('fight', 'light-1', 3, 16, { w: 5, h: 2 }); m.add('fight', 'light-2', 39, 15, { w: 5, h: 2 }); m.add('fight', 'light-3', 16, 31, { w: 4, h: 2 });
   for (const [item, spots] of Object.entries({ capiz: [[7, 21], [43, 20], [27, 31], [20, 6]], crab: [[4, 20], [38, 19], [29, 29], [21, 28]] }))
     for (const [x, y] of spots) { m.put(x, y, null); m.add('gather', item, x + 0.5, y + 0.5); }
+  // The door to the Sunken Roots, under the oldest roots of the south island.
+  m.fill('solid', 14, 25, 9, 6, null); m.fill('ground', 14, 27, 9, 4, 'mud'); m.fill('ground', 18, 27, 2, 2, 'woodFloor');
+  m.prop('root-door', 19, 29, [16, 26, 2, 3], [20, 26, 2, 3], [18, 26, 2, 1]);
+  m.add('gate', 'sunken-gate', 18, 28, { w: 2, h: 1 }); m.add('exit', 'to-roots', 18, 27, { w: 2, h: 0.9, to: 'roots-door', at: 'from-forest' });
+  m.add('point', 'from-roots-door', 19, 30.4); m.add('point', 'from-roots-den', 19, 30.4); m.add('place', 'roots', 19, 28);
+  // A small island for the rope hook.
+  m.fill('solid', 16, 22, 7, 3, null); m.fill('ground', 16, 22, 3, 3, 'mud'); m.put(25, 23, null);
+  m.add('post', 'islet', 17.5, 23.5); m.add('post', 'islet', 25.5, 23.5); m.add('chest', 'islet-chest', 16.5, 23.5);
   m.save('swamp');
 }
 
@@ -183,6 +191,7 @@ class MapBuilder {
 const CAVE = { floor: 'caveFloor', other: 'cave2', some: 'rubble', top: 'caveTop', wall: 'caveWall', way: 'path' };
 const TREE = { floor: 'woodFloor', other: 'woodFloor2', some: 'woodFloor', top: 'barkTop', wall: 'barkWall', way: 'woodFloor2' };
 const CORAL = { floor: 'coralFloor', other: 'coralFloor2', some: 'coralFloor', top: 'coralTop', wall: 'coralWall', way: 'wetSand' };
+const ROOTS = { floor: 'mud', other: 'mud2', some: 'mud', top: 'barkTop', wall: 'barkWall', way: 'dock' };
 const BRANCH = { floor: 'leafFloor', other: 'leafFloor', some: 'leafFloor', top: 'sky', wall: 'sky', way: 'woodFloor' };
 /** `closed` are the ways out of the endless hall: they look like exits, but the game decides where they lead. */
 function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
@@ -449,7 +458,9 @@ const grow = (m, mushrooms, knots = []) => {
   // The branch gets thin on both sides, with only sky below.
   for (const [x, y, w, h] of [[1, 2, 5, 4], [1, 12, 6, 4], [21, 2, 8, 4], [22, 12, 7, 4], [1, 6, 2, 6]]) m.fill('solid', x, y, w, h, 'sky');
   m.prop('knot', 9.5, 5, [9, 4, 1, 1]); m.prop('knot', 19.5, 13, [19, 12, 1, 1]);
-  m.prop('mushrooms', 18.5, 4, [18, 3, 1, 1]); m.prop('mushrooms', 9.5, 14, [9, 13, 1, 1]);
+  m.prop('mushrooms', 18.5, 4, [18, 3, 1, 1]); m.add('post', 'post', 9.5, 13.5);
+  // Another branch across the sky, only for the rope hook.
+  m.fill('solid', 2, 13, 2, 2, null); m.add('post', 'post', 2.5, 13.5); m.add('chest', 'branch-chest', 2.5, 14.5);
   m.add('look', 'big-bed', 5.5, 9.6); m.prop('garden-bush', 5.5, 10, [4, 7, 4, 3]);
   m.add('fight', 'branch-fight', 10, 9.5, { w: 11, h: 2 });
   m.add('gate', 'crown-lock', 14, 1, { w: 2, h: 1 });
@@ -637,4 +648,121 @@ const shellAt = (m, x, y) => m.add('tidestone', 'shell', x + 0.5, y + 0.5);
   m.add('fight', 'siyokoy', 4, 9, { w: 22, h: 1.5 });
   m.add('gate', 'throne-gate', 14, 1, { w: 2, h: 1 });
   m.save('coral-throne');
+}
+
+// ---- The Sunken Roots. `pool-N` is empty when the water is lower than N, `log-N` can be crossed only at N ----
+{
+  const pool = (m, level, x, y, w, h) => { m.fill('ground', x, y, w, h, 'dryMud'); m.add('water', `pool-${level}`, x, y, { w, h }); };
+  /** Deep water, with a log across one part of it. */
+  const deep = (m, x, y, w, h, level, log) => { m.fill('ground', x, y, w, h, 'bog'); if (log) { m.fill('ground', ...log, 'shallow'); m.add('water', `log-${level}`, log[0], log[1], { w: log[2], h: log[3] }); } };
+  const wheel = (m, level, x, y) => m.add('wheel', `wheel-${level}`, x + 0.5, y + 0.5);
+  const post = (m, x, y) => m.add('post', 'post', x + 0.5, y + 0.5);
+  const look = { look: ROOTS };
+  /** Old roots along the walls, and puddles on the floor. */
+  const wild = (m, roots, puddles = []) => {
+    for (const [x, y, w, h] of puddles) { m.fill('ground', x + 1, y, w - 2, h, 'shallow'); m.fill('ground', x, y + 1, w, h - 2, 'shallow'); m.put(x + 1, y + 1, 'lily'); }
+    for (const [x, y] of roots) m.prop('old-roots', x + 1, y + 1, [x, y, 2, 1]);
+  };
+  {
+    const m = room({ south: ['forest', 'from-roots-door'], north: ['roots-hub', 'from-roots-door'], east: ['roots-deep', 'from-roots-door'] }, look);
+    grow(m, [[3, 4], [25, 4], [4, 13], [24, 13]], [[10, 11], [20, 6], [19, 12]]);
+    m.put(7, 8, 'campfire'); m.add('look', 'roots-campfire', 7.5, 8.5);
+    m.put(10, 1, 'mural'); m.add('look', 'mural-croc', 10.5, 1.6); m.put(19, 1, 'mural'); m.add('look', 'mural-levels', 19.5, 1.6);
+    wild(m, [[4, 3], [22, 4], [26, 12], [2, 11]], [[20, 8, 6, 4], [5, 11, 4, 4]]);
+    m.add('gate', 'drain-gate', 28, 8, { w: 1, h: 2 });
+    m.save('roots-door');
+  }
+  {
+    const m = room({ south: ['roots-door', 'from-roots-hub'], west: ['roots-well', 'from-roots-hub'], east: ['roots-pond', 'from-roots-hub'], north: ['roots-sluice', 'from-roots-hub'] }, { w: 36, h: 24, ...look });
+    pool(m, 2, 1, 5, 34, 3);
+    m.fill('solid', 1, 8, 7, 1, 'barkTop'); // the west side can only be reached over the log
+    deep(m, 5, 9, 3, 14, 2, [5, 12, 3, 2]);
+    wheel(m, 2, 12, 12); wheel(m, 1, 23, 12);
+    m.put(12, 1, 'mural'); m.add('look', 'mural-ogre', 12.5, 1.6);
+    grow(m, [[4, 3], [31, 3], [31, 19], [2, 19], [11, 18]], [[24, 17], [10, 16], [28, 10]]);
+    wild(m, [[8, 3], [25, 3], [32, 9], [2, 16], [9, 21], [27, 21]], [[27, 17, 6, 4], [10, 9, 4, 3], [22, 18, 4, 3]]);
+    m.add('fight', 'wheel-fight', 8, 16, { w: 27, h: 1 }); m.add('gather', 'crab', 30.5, 15.5);
+    m.save('roots-hub');
+  }
+  {
+    const m = room({ west: ['roots-hub', 'from-roots-pond'] }, look);
+    for (const [x, y] of [[9, 3], [20, 3], [9, 13], [20, 13]]) m.fill('ground', x, y, 4, 2, 'dryMud');
+    grow(m, [[6, 4], [6, 13], [26, 4], [26, 13]]);
+    for (const [x, y] of [[10, 4], [21.6, 4.2], [10.4, 14], [22, 14.2], [7, 11.5], [8, 6]]) m.prop('dry-fish', x, y);
+    wild(m, [[2, 4], [23, 5], [15, 14]]);
+    m.add('fight', 'berberoka', 12, 2, { w: 1, h: 14 });
+    m.add('chest', 'hook-chest', 25.5, 8.5); m.add('gather', 'crab', 4.5, 13.5);
+    m.save('roots-pond');
+  }
+  {
+    const m = room({ east: ['roots-hub', 'from-roots-well'] }, look);
+    deep(m, 8, 2, 5, 14);
+    post(m, 6, 8); post(m, 15, 9);
+    grow(m, [[3, 4], [3, 13], [25, 4], [24, 13]], [[19, 5], [19, 12]]);
+    wild(m, [[4, 5], [17, 4], [22, 13]], [[23, 5, 5, 3]]);
+    m.add('fight', 'well-fight', 21, 2, { w: 1, h: 14 });
+    m.add('chest', 'well-chest', 3.5, 8.5); m.add('gather', 'herbs', 26.5, 12.5);
+    m.save('roots-well');
+  }
+  {
+    const m = room({ south: ['roots-hub', 'from-roots-sluice'], west: ['roots-posts', 'from-roots-sluice'], east: ['roots-moss', 'from-roots-sluice'], north: ['roots-deep', 'from-roots-sluice'] }, look);
+    pool(m, 1, 5, 2, 3, 14);
+    deep(m, 21, 2, 3, 14, 1, [21, 8, 3, 2]);
+    wheel(m, 0, 11, 6); wheel(m, 1, 18, 6);
+    grow(m, [[2, 5], [2, 13], [26, 13], [18, 13]], [[11, 12]]);
+    wild(m, [[9, 3], [19, 12], [25, 4], [2, 11]], [[16, 10, 4, 3]]);
+    m.add('gate', 'road-lock', 14, 1, { w: 2, h: 1 });
+    m.save('roots-sluice');
+  }
+  {
+    const m = room({ east: ['roots-sluice', 'from-roots-posts'] }, look);
+    deep(m, 18, 2, 4, 14);
+    post(m, 15, 8); post(m, 24, 9);
+    deep(m, 8, 2, 3, 14, 2, [8, 8, 3, 2]);
+    wheel(m, 2, 13, 4); wheel(m, 0, 13, 13); wheel(m, 0, 5, 13); wheel(m, 2, 2, 13);
+    pool(m, 1, 1, 6, 7, 2);
+    grow(m, [[26, 13], [6, 3], [16, 13]], [[25, 5], [16, 3]]);
+    wild(m, [[25, 13], [14, 11]], [[23, 3, 4, 3], [2, 10, 5, 3]]);
+    m.add('chest', 'posts-chest', 3.5, 3.5);
+    m.save('roots-posts');
+  }
+  {
+    const m = room({ west: ['roots-sluice', 'from-roots-moss'], north: ['roots-spring', 'from-roots-moss'] }, look);
+    grow(m, [[7, 4], [8, 13], [19, 3], [26, 5], [21, 13], [26, 13]], [[11, 6], [18, 10], [22, 6]]);
+    wild(m, [[4, 5], [16, 13], [22, 4]], [[4, 10, 5, 3], [17, 7, 6, 3]]);
+    m.add('fight', 'moss-fight', 9, 2, { w: 1, h: 14 });
+    m.add('chest', 'moss-chest', 24.5, 9.5); m.add('gate', 'cracked-root', 14, 0, { w: 2, h: 2 });
+    m.add('gather', 'herbs', 13.5, 13.5); m.add('gather', 'herbs', 17.5, 5.5);
+    m.save('roots-moss');
+  }
+  {
+    const m = room({ south: ['roots-moss', 'from-roots-spring'] }, look);
+    m.fill('ground', 9, 4, 12, 3, 'bog'); m.fill('ground', 13, 5, 4, 2, 'mud');
+    grow(m, [[5, 5], [23, 5], [7, 11], [21, 11], [11, 9], [18, 9]]);
+    wild(m, [[2, 8], [25, 9]], [[8, 11, 13, 3]]);
+    m.add('chest', 'spring-chest', 14.5, 5.5);
+    m.save('roots-spring');
+  }
+  {
+    const m = room({ south: ['roots-sluice', 'from-roots-deep'], north: ['roots-den', 'from-roots-deep'], east: ['roots-door', 'from-roots-deep'] }, look);
+    deep(m, 1, 6, 19, 4); // over it with the hook, north and south
+    post(m, 8, 4); post(m, 11, 12);
+    deep(m, 20, 2, 3, 14, 0, [20, 12, 3, 2]);
+    wheel(m, 0, 5, 12); post(m, 17, 11);
+    grow(m, [[3, 14], [3, 3], [25, 4], [25, 14]], [[16, 4]]);
+    wild(m, [[24, 5], [6, 14]], [[24, 10, 4, 3]]);
+    m.add('fight', 'road-fight', 1, 14, { w: 18, h: 0.8 });
+    m.add('gate', 'den-lock', 14, 1, { w: 2, h: 1 });
+    m.add('gate', 'drain-gate', 28, 8, { w: 1, h: 2 }); m.add('lever', 'lever-road', 25.5, 7.5);
+    m.save('roots-deep');
+  }
+  {
+    const m = room({ south: ['roots-deep', 'from-roots-den'], north: ['forest', 'from-roots-den'] }, look);
+    m.fill('ground', 1, 2, 4, 13, 'bog'); m.fill('ground', 25, 2, 4, 13, 'bog');
+    grow(m, [[6, 4], [23, 4], [6, 13], [23, 13]]);
+    wild(m, [[5, 6], [22, 6], [9, 14], [19, 14]], [[7, 3, 16, 9]]);
+    m.add('fight', 'buwaya', 5, 9, { w: 20, h: 1.5 });
+    m.add('gate', 'den-gate', 14, 1, { w: 2, h: 1 });
+    m.save('roots-den');
+  }
 }

@@ -61,6 +61,9 @@ export function drawHdGround(sheet) {
     for (let i = 0; i < 15; i++) { const x = (i * 9 + rand() * 4) % 32, y = 4 + Math.floor(i / 4) * 7 + rand() * 2, r = 3.4 + rand() * 2.4; c.ball(x, y, r, r * 0.8, p[Math.floor(rand() * 3)]); c.dot(x - 1, y - 1, 'fff0dc'); }
     c.rect(0, 28, 32, 4, '0c1226');
   });
+  waves('shallow', ['2a5f62', '32706c', '3f8478', '58a08a', 'a4e4c4'], 1);
+  // The bottom of a drained pool: cracked mud.
+  tile('dryMud', (c) => { earth(['5a4a44', '6c5a50', '7e6a5c', '463a3a', '94806c'], 61, 0)(c); for (const [a, b, d, e] of [[0, 10, 9, 13], [9, 13, 14, 4], [9, 13, 13, 24], [13, 24, 3, 31], [13, 24, 25, 21], [25, 21, 31, 26], [25, 21, 22, 10], [22, 10, 31, 7], [14, 4, 22, 10]]) c.line(a, b, d, e, 1, '3a2e32'); });
   tile('coralTop', (c) => { const rand = seeded(9); c.rect(0, 0, 32, 32, '0e1630'); for (let i = 0; i < 10; i++) c.oval(rand() * 32, rand() * 32, 2 + rand() * 2, 1.4, i % 2 ? '17233f' : '131d38'); });
   ['bog', 'bog2', 'bog3'].forEach((n, f) => waves(n, ['123c4a', '184a57', '215c66', '3a8486', '8fdcc4'], f));
   tile('rice', (c) => {

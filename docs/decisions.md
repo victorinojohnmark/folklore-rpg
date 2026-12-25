@@ -127,6 +127,20 @@ Agreed on 2026-12-25. These add to `design.md`.
 - Our own invention: the stolen stone, the giant shells, Lolo Isko, Maya and the island. The Alimango enemy is just a big mud crab, not a creature from a story.
 - Sources, read as search summaries: Wikipedia (Siyokoy, Sirena, Philippine mythology); mythlok.com (Siyokoy); pantheon.org (Siokoy, Tambanokano); The Aswang Project (merfolk, Magindara). The Tambanokano details differ between sources, so check them before saying more about it.
 
+## The Sunken Roots and the Old One
+
+- Opens after the Sirena's stone: the White Lady hears someone crying under the swamp and asks the roots to open. The door is on the south island of the swamp.
+- **Story:** the Old One is a crocodile older than the village. People once called it grandfather and gave it rice. Now an old spear in its back makes it angry. After the fight the player pulls the spear out, and it gives the third Moon Stone. It is not killed, and there is no blood.
+- **Water levels:** three wheels set the water to LOW, MIDDLE or HIGH (flags `water-low` and `water-middle`; none means HIGH). In the maps, `pool-N` is empty when the water is lower than N, and `log-N` can be crossed only at exactly N. This is different from the coral cave, where the tide only goes up and down.
+- **The rope hook** is this dungeon's tool. In line with a post, up to 8 tiles away, Space pulls the player over water or sky, but not through walls (`src/systems/HookLine.ts`). It also reaches a chest in the swamp and one on a branch of the Kapre's tree.
+- **Never stuck:** `tests/tide.test.ts` now also walks this dungeon tile by tile with the hook, all water levels and every order of keys, and also after fainting.
+- **Berberoka** (mini-boss): sprays water and swells when it is angry. A Mud Crab in the bag is used up at the start and gives the player a good start. Crabs can be found in the same dungeon.
+- **The Old One** (boss): nothing can hit it under the water. It must come up to bite, and rests after that.
+- Folklore used: crocodiles as ancestors or as animals where their spirits live, not to be harmed, with rice given to them; the Berberoka of Apayao, Abra and Ilocos Norte, who drinks a pond dry so people come for the fish, then lets the water back.
+- Our own invention: the spear, the wheels, the hook, and the Berberoka's look (no source describes one). In our sources "Nono" for a crocodile is given as Maguindanaoan, and our village is a made-up place that mixes regions; check this with someone who knows before publishing.
+- Weak source: the Berberoka's fear of crabs has a "citation needed" on Wikipedia. Check it before sharing the game widely.
+- Sources, read as search summaries: Interaksyon (2021, with Ayala Museum material); The Philippine Star, "Crocodile story" (2002); T. Tsuji, "Crocodiles in Philippine folklore" (2021); Wikipedia and mythlok.com (Berberoka), which point to M. Ramos, "The Creatures of Philippine Lower Mythology" (1990).
+
 ## Plan for a bigger game
 
-Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave (done); (4) a swamp dungeon with a giant crocodile; (5) old ruins, the Bakunawa and the ending.
+Solo only. Each step must be playable: (1) the changing forest, then a bigger cave with keys, locked doors, shortcuts and a dungeon map (done); (2) mountain, rice terraces and the Kapre's balete tree (done); (3) coast, boat and the Siyokoy's Coral Cave (done); (4) a swamp dungeon with a giant crocodile (done); (5) old ruins, the Bakunawa and the ending.

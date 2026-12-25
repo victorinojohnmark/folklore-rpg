@@ -132,7 +132,7 @@ export function makeWorld(seed: number, swamp: TiledMap): TiledMap {
     solid[at(sx + x, sy + y)] = layerOf('solid').data![y * swamp.width + x];
     keep[at(sx + x, sy + y)] = 2;
   }
-  for (const o of layerOf('things').objects!) if (o.type !== 'point' && o.type !== 'exit') objects.push({ ...o, id: objects.length + 1, x: o.x + sx * 16, y: o.y + sy * 16 });
+  for (const o of layerOf('things').objects!) if ((o.type !== 'point' && o.type !== 'exit') || o.name.startsWith('from-roots') || o.name === 'to-roots') objects.push({ ...o, id: objects.length + 1, x: o.x + sx * 16, y: o.y + sy * 16 });
   for (let x = 17; x < 32; x++) if (x !== 23 && x !== 24) solid[at(sx + x, sy)] = T.bush; // one way in, between the bushes
   add('gate', 'root-gate', sx + 23, sy, 2, 1);
   add('region', 'swamp', sx, sy + 1, swamp.width, swamp.height - 1);

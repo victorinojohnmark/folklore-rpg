@@ -7,6 +7,7 @@ import { WEAPONS } from '../data/weapons';
 import { Enemy } from '../entities/Enemy';
 import { Fighter } from '../entities/Fighter';
 import { Player } from '../entities/Player';
+import { takeOne } from '../systems/bag';
 import { audio } from '../systems/audio';
 import { darknessAt } from '../systems/clock';
 import { addAir, addFire, addFog, addSky } from '../systems/effects';
@@ -103,10 +104,22 @@ export class BattleScene extends Phaser.Scene {
     audio.music(this.config.music);
     const names = [...new Set(this.config.enemies.map((e) => ENEMIES[e].name))].join(' & ');
     this.ui.showAreaName(names);
+    this.scareEnemies();
     const seen = `seen-${id}`;
     if (this.config.intro && !(this.config.introOnce && session.state.has(seen))) {
       if (this.config.introOnce) session.state.set(seen);
       this.ui.say(names, this.config.intro, { portrait: this.config.portrait });
+    }
+  }
+
+  /** The Berberoka is scared of crabs. One from the bag gives the player a good start. */
+  private scareEnemies() {
+    for (const enemy of this.enemies) {
+      const { fears } = enemy.config;
+      if (!fears || !takeOne(session.state.data.bag, fears)) continue;
+      enemy.hp -= 4;
+      enemy.brain.startle(4000);
+      this.ui.showAreaName('Your crab pinches it!');
     }
   }
 
@@ -359,7 +372,7 @@ export class BattleScene extends Phaser.Scene {
       this.marks.fillStyle(0x000000, 0.25).fillEllipse(enemy.x, enemy.y + enemy.height / 2 - 2, config.radius * 2, 7);
       if (brain.mode === 'windup') {
         const length = Math.min(120, (config.dashSpeed * config.dashMs) / 1000);
-        const night = ['cave', 'tree', 'coral'].includes(this.config.arena) ? 0 : darknessAt(session.state.data.time);
+        const night = ['cave', 'tree', 'coral', 'roots'].includes(this.config.arena) ? 0 : darknessAt(session.state.data.time);
         this.marks.lineStyle(config.radius, 0xff5a4a, 0.3 + night * 0.4); // stronger in the dark
         if (!brain.shooting) this.marks.lineBetween(enemy.x, enemy.y + 6, enemy.x + brain.aim.x * length, enemy.y + 6 + brain.aim.y * length);
         for (const a of this.shotAngles(enemy)) this.marks.lineBetween(enemy.x, enemy.y, enemy.x + Math.cos(a) * 90, enemy.y + Math.sin(a) * 90);
@@ -372,27 +385,28 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private drawArena() {
-    const inTree = this.config.arena === 'tree', inCoral = this.config.arena === 'coral', cave = this.config.arena === 'cave' || inTree || inCoral;
+    const inTree = this.config.arena === 'tree', inCoral = this.config.arena === 'coral', inRoots = this.config.arena === 'roots', cave = this.config.arena === 'cave' || inTree || inCoral || inRoots;
     const beach = this.config.arena === 'coast';
     const frame = (tile: number) => tile - 1; // pictures count from zero
     const swamp = this.config.arena === 'swamp';
-    const [plain, other, special] = inTree ? [TILE.woodFloor, TILE.woodFloor2, TILE.woodFloor] : inCoral ? [TILE.coralFloor, TILE.coralFloor2, TILE.coralFloor] : beach ? [TILE.sand, TILE.sand, TILE.wetSand] : cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
+    const [plain, other, special] = this.config.flooded ? [TILE.shallow, TILE.shallow, TILE.lily] : inTree ? [TILE.woodFloor, TILE.woodFloor2, TILE.woodFloor] : inCoral ? [TILE.coralFloor, TILE.coralFloor2, TILE.coralFloor] : inRoots ? [TILE.mud, TILE.mud2, TILE.mud2] : beach ? [TILE.sand, TILE.sand, TILE.wetSand] : cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
       : swamp ? [TILE.mud, TILE.mud2, TILE.mud2] : [TILE.forest, TILE.forest2, TILE.tallGrass];
     const trees = beach ? ['small-palm', 'big-palm', 'bush'] : swamp ? ['mangrove1', 'mangrove2'] : ['tree1', 'tree2', 'tree3'];
     this.add.tileSprite(0, 0, 480, 272, 'tile', frame(plain)).setOrigin(0);
     for (let i = 0; i < 90; i++) {
       this.add.image(Phaser.Math.Between(0, 29) * 16 + 8, Phaser.Math.Between(2, 16) * 16 + 8, 'tile', frame(i % 3 ? other : special));
     }
+    if (this.config.flooded) this.add.rectangle(0, 0, 480, 272, 0x0c2a34, 0.25).setOrigin(0);
     if (cave) {
       const block = (x: number, y: number, w: number, h: number, tile: number) =>
         this.add.tileSprite(x, y, w, h, 'tile', frame(tile)).setOrigin(0);
-      const [top, wall] = inTree ? [TILE.barkTop, TILE.barkWall] : inCoral ? [TILE.coralTop, TILE.coralWall] : [TILE.caveTop, TILE.caveWall];
+      const [top, wall] = inTree || inRoots ? [TILE.barkTop, TILE.barkWall] : inCoral ? [TILE.coralTop, TILE.coralWall] : [TILE.caveTop, TILE.caveWall];
       block(0, 0, 480, 32, top);
       block(0, 32, 480, 16, wall);
       block(0, 0, 32, 272, top);
       block(448, 0, 32, 272, top);
       block(0, 240, 480, 32, top);
-      for (const [i, [x, y]] of [[44, 66], [436, 66], [44, 238], [436, 238]].entries()) this.add.image(x, y, inTree ? 'mushrooms' : inCoral ? ['coral-red', 'coral-gold', 'coral-violet'][i % 3] : 'crystal').setOrigin(0.5, 1).setDepth(3);
+      for (const [i, [x, y]] of [[44, 66], [436, 66], [44, 238], [436, 238]].entries()) this.add.image(x, y, inTree || inRoots ? 'mushrooms' : inCoral ? ['coral-red', 'coral-gold', 'coral-violet'][i % 3] : 'crystal').setOrigin(0.5, 1).setDepth(3);
       for (const x of [120, 360]) addFire(this, x, 34, 3);
     } else {
       const tree = (x: number, y: number, i: number) =>

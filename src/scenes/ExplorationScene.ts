@@ -5,7 +5,7 @@ import { dungeonOf, keysHeld, roomFlag } from '../data/dungeon';
 import { ENEMIES } from '../data/enemies';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HORN, LANDMARKS, LOW_TIDE, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HOOK, HORN, LANDMARKS, LEVELS, POST_TEXT, waterLevel, LOW_TIDE, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { PRICES, sellPrice } from '../data/shop';
@@ -20,6 +20,7 @@ import { EncounterTracker } from '../systems/EncounterTracker';
 import { EmberPuzzle } from '../systems/EmberPuzzle';
 import { equip, hitsLeft, useWorkbench } from '../systems/gear';
 import { directionTo, look, newWorld } from '../systems/exploration';
+import { hookLanding } from '../systems/HookLine';
 import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import { LostPath, type Side } from '../systems/LostPath';
@@ -44,6 +45,7 @@ interface Trigger {
 }
 interface Gate {
   name: string;
+  area: Phaser.Geom.Rectangle;
   bars: Phaser.Physics.Arcade.StaticGroup;
   collider: Phaser.Physics.Arcade.Collider;
   usable: Usable;
@@ -63,6 +65,13 @@ const VILLAGE_PLACES = ([['Mountain', 23.5, 2], ['Dock', 3, 21], ['Home', 15, 16
   .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
 /** How close the player must be to find a place, in pixels. */
 const FIND_DISTANCE = 130;
+
+/** Gives a still thing a collision box that is smaller or lower than its picture. */
+function setBody(thing: Phaser.GameObjects.Sprite, x: number, y: number, width: number, height: number) {
+  const body = thing.body as Phaser.Physics.Arcade.StaticBody;
+  body.setSize(width, height);
+  body.setOffset(body.offset.x + x - body.position.x, body.offset.y + y - body.position.y); // this also tells the physics world
+}
 
 /** Runs any Tiled map: village, forest and dungeon rooms. Only the map and data change. */
 export class ExplorationScene extends Phaser.Scene {
@@ -100,7 +109,11 @@ export class ExplorationScene extends Phaser.Scene {
   private lamps: EmberPuzzle | null = null;
   private lampFlames: Phaser.GameObjects.Sprite[] = [];
   /** Pools and rafts. Each one changes with the tide. */
-  private tides: { set: (low: boolean, ms: number) => void }[] = [];
+  private tides: { area: Phaser.Geom.Rectangle; set: (ms: number) => void; isOpen: () => boolean }[] = [];
+  /** Posts for the rope hook. */
+  private posts: Tile[] = [];
+  private groundLayer!: Phaser.Tilemaps.TilemapLayer;
+  private solidLayer!: Phaser.Tilemaps.TilemapLayer;
   private pushed = 0;
   private lostPath = new LostPath(LOST_ORDER);
 
@@ -136,6 +149,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.lamps = null;
     this.lampFlames = [];
     this.tides = [];
+    this.posts = [];
     if (area !== 'cave-lost') this.lostPath = new LostPath(LOST_ORDER);
     if (area === 'forest') this.prepareWorld(at === 'from-village');
     if (isLand(area)) state.data[area] ??= newWorld();
@@ -150,6 +164,8 @@ export class ExplorationScene extends Phaser.Scene {
     };
     const ground = layer('ground', 0);
     const solid = layer('solid', 1);
+    this.groundLayer = ground;
+    this.solidLayer = solid;
     const above = layer('above', 20); // drawn over the player
     this.scenery = addScenery(this, ground, solid, above);
     addAir(this, AREAS[area].mood);
@@ -255,8 +271,10 @@ export class ExplorationScene extends Phaser.Scene {
     if (this.pushStone(direction, delta)) return;
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
-    this.prompt.setVisible(!!target).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 22);
+    const landing = target ? null : this.hookTarget();
+    this.prompt.setVisible(!!target || !!landing).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 22);
     if (target && action) return target.use();
+    if (landing && action) return this.flyTo(landing);
     const trigger = this.triggers.find((t) => t.area.contains(x, y));
     const walked = Math.hypot(x - this.lastFeet.x, y - this.lastFeet.y);
     this.lastFeet = { x, y };
@@ -340,6 +358,13 @@ export class ExplorationScene extends Phaser.Scene {
       this.addStepFlame(Number(name.split('-')[1]), x, y);
     } else if (type === 'tide') {
       this.addTide(name as 'low' | 'high', area);
+    } else if (type === 'water') {
+      const [kind, level] = name.split('-');
+      this.addCrossing(area, kind === 'pool', [T.bog, T.bog2, T.bog3], () => waterLevel((f) => session.state.has(f)), Number(level));
+    } else if (type === 'wheel') {
+      this.addWheel(Number(name.split('-')[1]), x, y);
+    } else if (type === 'post') {
+      this.addHookPost(x, y);
     } else if (type === 'tidestone') {
       this.addTideShell(x, y);
     } else if (type === 'chest') {
@@ -820,34 +845,142 @@ export class ExplorationScene extends Phaser.Scene {
 
   /** A pool that can be crossed at low tide, or a raft that can be crossed at high tide. */
   private addTide(open: 'low' | 'high', area: Phaser.Geom.Rectangle) {
+    const water = AREAS[session.state.data.area].dungeon ? [T.sea, T.sea2, T.sea3] : [T.water, T.water2, T.water3]; // the same color as the sea around it
+    this.addCrossing(area, open === 'low', water, () => (session.state.has(LOW_TIDE) ? 0 : 1), 1);
+  }
+
+  /**
+   * Water that can sometimes be crossed. A pool is empty when the water is lower than `level`.
+   * A log or raft works only when the water is exactly at `level`.
+   */
+  private addCrossing(area: Phaser.Geom.Rectangle, pool: boolean, water: number[], waterNow: () => number, level: number) {
     const { x, y, width, height, centerX, centerY } = area;
     const wall = this.add.zone(centerX, centerY, width, height);
     this.physics.add.existing(wall, true);
     this.physics.add.collider(this.player, wall);
     const body = wall.body as Phaser.Physics.Arcade.StaticBody;
     const cover = (tile: number, depth: number) => this.add.tileSprite(x, y, width, height, 'tile', tile - 1).setOrigin(0).setDepth(depth);
-    const pool = open === 'low';
-    const water = AREAS[session.state.data.area].dungeon ? T.sea : T.water; // the same color as the sea around it
-    const top = cover(pool ? water : T.dock, 2);
+    const top = cover(pool ? water[0] : T.dock, 2);
     const hole = pool ? null : this.add.rectangle(x, y, width, height, 0x06142c, 0.6).setOrigin(0).setDepth(1.9);
     if (pool) {
       let frame = 0;
-      this.time.addEvent({ delay: 380, loop: true, callback: () => top.setFrame((frame = (frame + 1) % 3) ? (water === T.sea ? T.sea : T.water2 - 1) + frame - 1 : water - 1) });
+      this.time.addEvent({ delay: 380, loop: true, callback: () => top.setFrame(water[(frame = (frame + 1) % water.length)] - 1) });
     }
-    const set = (low: boolean, ms: number) => {
-      body.enable = low !== pool;
-      if (!pool) top.setTint(low ? 0x4c6480 : 0xffffff);
-      this.tweens.add({ targets: top, alpha: pool && low ? 0 : 1, y: !pool && low ? y + 6 : y, duration: ms });
-      if (hole) this.tweens.add({ targets: hole, alpha: low ? 1 : 0, duration: ms });
+    const isOpen = () => (pool ? waterNow() < level : waterNow() === level);
+    const set = (ms: number) => {
+      const open = isOpen(), sunk = !pool && waterNow() > level;
+      body.enable = !open;
+      if (!pool) top.setTint(open ? 0xffffff : sunk ? 0x5a9a98 : 0x4c6480);
+      this.tweens.add({ targets: top, alpha: pool ? (open ? 0 : 1) : sunk ? 0.3 : 1, y: pool || open || sunk ? y : y + 6, duration: ms });
+      if (hole) this.tweens.add({ targets: hole, alpha: open || sunk ? 0 : 1, duration: ms });
     };
-    set(session.state.has(LOW_TIDE), 0);
-    this.tides.push({ set });
+    set(0);
+    this.tides.push({ area, set, isOpen });
+  }
+
+  /** Stand still while the water moves. */
+  private moveWater(title: string) {
+    this.leaving = true;
+    this.cameras.main.shake(700, 0.002);
+    for (const tide of this.tides) tide.set(800);
+    this.time.delayedCall(850, () => {
+      this.leaving = false;
+      this.saveNow();
+    });
+    this.ui.showAreaName(title);
+  }
+
+  /** A wheel that sets the water of the Sunken Roots to one level. */
+  private addWheel(level: number, x: number, y: number) {
+    const { state } = session, { flag, mark, page } = LEVELS[level];
+    const wheel = this.addPost('water-wheel', x, y);
+    addText(this, x, y - 36, mark, '#a8f4dc').setOrigin(0.5).setDepth(29);
+    this.usables.push({
+      x, y,
+      use: () => {
+        if (waterLevel((f) => state.has(f)) === level) return this.ui.say('Wheel', [`${page} already.`]);
+        for (const other of LEVELS) if (other.flag) state.clear(other.flag);
+        if (flag) state.set(flag);
+        audio.sfx.gate();
+        this.tweens.add({ targets: wheel, x: wheel.x + 1, duration: 60, yoyo: true, repeat: 5 });
+        this.moveWater(page);
+      },
+    });
+  }
+
+  // ---- The rope hook ----
+
+  private addPost(picture: string, x: number, y: number) {
+    const post = this.physics.add.staticSprite(x, y + 8, picture).setOrigin(0.5, 1).setDepth(10 + (y + 8) * 0.001);
+    setBody(post, x - 8, y - 6, 16, 14);
+    this.physics.add.collider(this.player, post);
+    return post;
+  }
+
+  private addHookPost(x: number, y: number) {
+    this.addPost('hook-post', x, y);
+    this.posts.push({ x: Math.floor(x / 16), y: Math.floor(y / 16) });
+    this.usables.push({ x, y, use: () => this.ui.say('Post', [POST_TEXT]) });
+  }
+
+  /** The tile where the hook would bring the player now, or null. */
+  private hookTarget(): Tile | null {
+    if (!this.posts.length || !session.state.has(HOOK)) return null;
+    const { x, y } = this.player.feet, middle = (t: Tile) => [t.x * 16 + 8, t.y * 16 + 8] as const;
+    const wall = (t: Tile) => {
+      const tile = this.solidLayer.getTileAt(t.x, t.y);
+      return !!tile && tile.index !== T.sky && !!tile.properties?.collides;
+    };
+    const shut = (t: Tile) => this.gates.some((g) => g.area.contains(...middle(t)));
+    const canStand = (t: Tile) => !this.solidLayer.getTileAt(t.x, t.y)?.properties?.collides && !this.groundLayer.getTileAt(t.x, t.y, true)?.properties?.collides
+      && !shut(t) && this.tides.every((w) => w.isOpen() || !w.area.contains(...middle(t)));
+    return hookLanding({ x: Math.floor(x / 16), y: Math.floor(y / 16) }, this.player.facing, this.posts, (t) => wall(t) || shut(t), canStand);
+  }
+
+  /** Throws the hook, then flies along the rope. */
+  private flyTo(tile: Tile) {
+    const { feet, facing } = this.player;
+    const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[facing];
+    const [x, y] = [tile.x * 16 + 8, tile.y * 16 + 10];
+    const post = { x: x + dx * 16, y: y + dy * 16 - 14 };
+    const rope = this.add.graphics().setDepth(27), tip = { x: feet.x, y: feet.y - 14 };
+    const draw = () => rope.clear().lineStyle(3, 0x2e1a20).lineBetween(this.player.x, this.player.feet.y - 14, tip.x, tip.y)
+      .lineStyle(1, 0xe6c37c).lineBetween(this.player.x, this.player.feet.y - 14, tip.x, tip.y).fillStyle(0xd8dcec).fillCircle(tip.x, tip.y, 3);
+    const far = Math.hypot(post.x - tip.x, post.y - tip.y);
+    this.leaving = true;
+    this.prompt.setVisible(false);
+    this.player.setVelocity(0, 0);
+    this.player.body!.enable = false;
+    audio.sfx.swing();
+    this.tweens.add({
+      targets: tip, x: post.x, y: post.y, duration: far * 1.6, onUpdate: draw,
+      onComplete: () => {
+        audio.sfx.block();
+        const at = { ...feet };
+        this.tweens.add({
+          targets: at, x, y, duration: 120 + far * 2.6, ease: 'Quad.easeIn',
+          onUpdate: () => {
+            this.player.placeFeet(at);
+            draw();
+          },
+          onComplete: () => {
+            rope.destroy();
+            this.player.placeFeet({ x, y });
+            this.player.body!.enable = true;
+            (this.player.body as Phaser.Physics.Arcade.Body).reset(this.player.x, this.player.y);
+            this.lastFeet = { x, y };
+            this.leaving = false;
+            this.saveNow();
+          },
+        });
+      },
+    });
   }
 
   /** A giant shell. The horn wakes it, and the tide turns everywhere. */
   private addTideShell(x: number, y: number) {
     const shell = this.physics.add.staticSprite(x, y - 8, 'tide-shell').setDepth(10 + (y + 8) * 0.001);
-    (shell.body as Phaser.Physics.Arcade.StaticBody).setSize(20, 16).position.set(x - 10, y - 8);
+    setBody(shell, x - 10, y - 8, 20, 16);
     this.physics.add.collider(this.player, shell);
     addGlow(this, x, y - 6, 0.5, 0.5);
     this.usables.push({
@@ -861,14 +994,7 @@ export class ExplorationScene extends Phaser.Scene {
         audio.sfx.horn();
         const horn = this.add.image(Math.round(this.player.x), Math.round(this.player.y) - 26, 'furniture', 13).setDepth(28);
         this.tweens.add({ targets: horn, scale: 1.25, duration: 200, yoyo: true, repeat: 1, onComplete: () => horn.destroy() });
-        this.leaving = true; // stand still while the water moves
-        this.cameras.main.shake(700, 0.002);
-        for (const tide of this.tides) tide.set(low, 800);
-        this.time.delayedCall(850, () => {
-          this.leaving = false;
-          this.saveNow();
-        });
-        this.ui.showAreaName(low ? TIDE_TEXT.low : TIDE_TEXT.high);
+        this.moveWater(low ? TIDE_TEXT.low : TIDE_TEXT.high);
       },
     });
   }
@@ -1018,7 +1144,7 @@ export class ExplorationScene extends Phaser.Scene {
       },
     };
     this.usables.push(usable);
-    this.gates.push({ name, bars, collider, usable });
+    this.gates.push({ name, area, bars, collider, usable });
   }
 
   /** Rocks on a road, or smoke that moves slowly. */
@@ -1026,7 +1152,7 @@ export class ExplorationScene extends Phaser.Scene {
     for (let x = area.left; x < area.right; x += 16) for (let y = area.top; y < area.bottom; y += 16) {
       const image: Phaser.GameObjects.Sprite = smoke ? bars.create(x + 8, y + 8, 'furniture', 10) : bars.create(x + 8, y + 6, picture);
       image.setDepth(10 + (y + 14) * 0.001);
-      (image.body as Phaser.Physics.Arcade.StaticBody).setSize(16, 16).position.set(x, y); // the picture is wider than its tile
+      setBody(image, x, y, 16, 16); // the picture is wider than its tile
       if (!smoke) continue;
       for (const [dx, dy, frame] of [[-5, -7, 11], [6, 5, 10], [4, -12, 11]]) {
         const puff = this.add.image(x + 8 + dx, y + 8 + dy, 'furniture', frame).setDepth(image.depth + 0.002).setAlpha(0.85);
@@ -1048,10 +1174,11 @@ export class ExplorationScene extends Phaser.Scene {
       bars.create(area.centerX, area.centerY, 'furniture', 7).setDepth(5.1).setTint(0xffc27a);
       return;
     }
-    const coral = AREAS[session.state.data.area].mood === 'coral';
+    const { mood } = AREAS[session.state.data.area];
+    const look = mood === 'coral' ? [T.coralTop, T.coralWall] : mood === 'roots' ? [T.barkTop, T.barkWall] : null;
     for (let x = area.left; x < area.right; x += 16) {
-      bars.create(x + 8, area.top + 8, 'tile', (coral ? T.coralTop : T.caveTop) - 1).setDepth(5);
-      bars.create(x + 8, area.top + 24, coral ? 'tile' : 'cliff', coral ? T.coralWall - 1 : 6 + ((x / 16) % 6)).setDepth(5);
+      bars.create(x + 8, area.top + 8, 'tile', (look?.[0] ?? T.caveTop) - 1).setDepth(5);
+      bars.create(x + 8, area.top + 24, look ? 'tile' : 'cliff', look ? look[1] - 1 : 6 + ((x / 16) % 6)).setDepth(5);
     }
     bars.create(area.centerX, area.top + 22, 'furniture', 7).setDepth(5.1);
   }

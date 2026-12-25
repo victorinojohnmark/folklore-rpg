@@ -1,3 +1,5 @@
+import type { ItemId } from './items';
+
 export interface AttackConfig {
   /** Walking speed, pixels per second. */
   speed: number;
@@ -20,8 +22,8 @@ export interface EnemyConfig extends AttackConfig {
   coins: number;
   /** Size of its body, in pixels from the middle. */
   radius: number;
-  /** circle: moves around you. lure: sits and waits. stalk: walks toward you. */
-  approach: 'circle' | 'lure' | 'stalk';
+  /** circle: moves around you. lure: sits and waits. stalk: walks toward you. dive: swims under the water, where nothing can hit it. */
+  approach: 'circle' | 'lure' | 'stalk' | 'dive';
   /** Shortest time between attacks. */
   approachMs: number;
   /** Throws fire instead of dashing. `spread` is the angle between shots, in degrees. */
@@ -36,6 +38,10 @@ export interface EnemyConfig extends AttackConfig {
   tint?: number;
   /** Walks with its back to the player, and turns only to attack. */
   backward?: boolean;
+  /** An item it is scared of. One in the bag gives the player a good start. */
+  fears?: ItemId;
+  /** Grows when it is angry. */
+  swells?: boolean;
   /** Bosses only: changes at half health. */
   enraged?: Partial<AttackConfig> & { rocks: number };
 }
@@ -79,6 +85,19 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     windupMs: 750, dashSpeed: 280, dashMs: 800, dashes: 2, tiredMs: 1900,
     shots: { count: 7, speed: 120, spread: 20, image: 'drop' },
     enraged: { speed: 48, windupMs: 600, dashes: 3, rocks: 3 },
+  },
+  berberoka: {
+    name: 'Berberoka', sprite: 'berberoka', hp: 16, damage: 2, coins: 30, radius: 24, fears: 'crab', swells: true,
+    approach: 'stalk', speed: 32, approachMs: 1200,
+    windupMs: 800, dashSpeed: 0, dashMs: 300, dashes: 2, tiredMs: 1900,
+    shots: { count: 6, speed: 105, spread: 17, image: 'drop' },
+    enraged: { speed: 40, windupMs: 650, dashes: 3, rocks: 0 },
+  },
+  buwaya: {
+    name: 'The Old One', sprite: 'buwaya', hp: 30, damage: 2, coins: 70, radius: 24,
+    approach: 'dive', speed: 85, approachMs: 1500,
+    windupMs: 700, dashSpeed: 300, dashMs: 620, dashes: 1, tiredMs: 2100,
+    enraged: { speed: 105, windupMs: 560, dashes: 2, rocks: 3 },
   },
   santelmo: {
     name: 'Santelmo', sprite: 'santelmo', hp: 4, damage: 1, coins: 8, radius: 12,

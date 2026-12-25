@@ -8,6 +8,8 @@ const LURE_DISTANCE = 60;
 const LURE_MAX_MS = 3500;
 /** The enemy stops aiming this long before it dashes, so a late sidestep works. */
 const AIM_LOCK_MS = 200;
+/** A diving enemy comes this close, then waits for its moment. */
+const DIVE_DISTANCE = 75;
 const CRASH_REST = 1.3;
 
 /** Decides how an enemy moves: approach, warn, dash, rest. Knows nothing about drawing. */
@@ -30,9 +32,9 @@ export class EnemyBrain {
     if (random() < 0.5) this.turn = -1;
   }
 
-  /** A Tiyanak pretending to be a baby. It cannot be hit until it shows itself. */
+  /** A Tiyanak pretending to be a baby, or a crocodile under the water. It cannot be hit until it shows itself. */
   get disguised() {
-    return this.config.approach === 'lure' && this.mode === 'approach';
+    return (this.config.approach === 'lure' || this.config.approach === 'dive') && this.mode === 'approach';
   }
   /** True when the next or current attack is thrown, not a jump. */
   get shooting() {
@@ -90,7 +92,8 @@ export class EnemyBrain {
 
   private approach(toTarget: Direction, distance: number, atWall: boolean): Direction {
     if (this.config.approach === 'lure' || distance === 0) return STILL;
-    if (this.config.approach === 'stalk') return velocityFor(toTarget, this.attack.speed);
+    if (this.config.approach === 'dive' && distance < DIVE_DISTANCE) return STILL;
+    if (this.config.approach === 'stalk' || this.config.approach === 'dive') return velocityFor(toTarget, this.attack.speed);
     // Circle around the player, moving in or out to keep the distance.
     if (atWall && this.time > 300 && this.random() < 0.05) this.turn *= -1;
     const pull = Math.max(-1, Math.min(1, (distance - CIRCLE_DISTANCE) / 30));

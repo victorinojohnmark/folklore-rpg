@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { TILE } from '../src/data/tiles';
+import { hookWays, postsOf } from './hook';
 import { makeWorld, type TiledMap } from '../src/systems/worldgen';
 import { AREAS } from '../src/data/areas';
 import { BATTLES } from '../src/data/battles';
@@ -19,15 +21,17 @@ const read = (area: string, seed = 1) => {
   const open = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < map.width && y < map.height &&
     !solidIds.has(ground[y * map.width + x]) && !solidIds.has(solid[y * map.width + x]);
-  /** Every tile that can be walked to from a point. */
+  const posts = postsOf(things), post = (x: number, y: number) => posts.some((p) => p.x === x && p.y === y);
+  const wall = (x: number, y: number) => { const id = solid[y * map.width + x]; return id !== TILE.sky && solidIds.has(id); };
+  /** Every tile that can be reached from a point, also with the rope hook. */
   const reach = (from: Thing) => {
     const seen = new Set<string>();
     const todo = [[Math.floor(from.x / 16), Math.floor(from.y / 16)]];
     while (todo.length) {
       const [x, y] = todo.pop()!;
-      if (seen.has(`${x},${y}`) || !open(x, y)) continue;
+      if (seen.has(`${x},${y}`) || !open(x, y) || post(x, y)) continue;
       seen.add(`${x},${y}`);
-      todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1], ...hookWays(x, y, posts, wall, open).map((t) => [t.x, t.y]));
     }
     return seen;
   };

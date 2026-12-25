@@ -8,7 +8,8 @@ export const SCENERY_IMAGES = [
   'wood-fence', 'notice', 'leaf-pot', 'fern', 'fern2', 'leafy', 'spiky', 'flowers-red', 'flowers-orange', 'flowers-blue', 'flowers-mix',
   'tree1', 'tree2', 'tree3', 'tree-small', 'bamboo', 'banana', 'bush', 'pot', 'rock', 'crystal',
   'horse-shrine', 'mushrooms', 'knot', 'giant-tree',
-  'coral-red', 'coral-gold', 'coral-violet', 'tide-shell', 'coral-mouth', 'wreck', 'bangka-side', 'bangka-front', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
+  'coral-red', 'coral-gold', 'coral-violet', 'tide-shell', 'coral-mouth', 'wreck', 'bangka-side', 'bangka-front',
+  'hook-post', 'dry-fish', 'old-roots', 'water-wheel', 'root-door', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 

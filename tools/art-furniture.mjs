@@ -6,7 +6,7 @@ const INK = '1f1524';
 export function drawFurniture(out) {
   // Chest (closed, open) and stone torch stand, 24x24 each.
   const wood = ['5a351c', '8f5a30', 'c08548'], gold = ['a8741e', 'f2b63d', 'ffe58a'];
-  const box = canvas(24 * 14, 24);
+  const box = canvas(24 * 15, 24);
   for (let f = 0; f < 2; f++) {
     const c = box.cell(f * 24, 0, 24, 24);
     c.rect(2, 11, 20, 11, wood[1]); c.rect(2, 11, 20, 1, wood[2]); c.rect(2, 20, 20, 2, wood[0]); for (const x of [7, 12, 17]) c.rect(x, 12, 1, 8, wood[0]);
@@ -61,5 +61,10 @@ export function drawFurniture(out) {
   horn.ball(14, 11, 7.5, 7, pearl); horn.ball(8, 14, 5, 4.6, pearl); horn.ball(4.6, 16.4, 2.8, 2.6, pearl); horn.oval(16.5, 13, 3.4, 4.6, '7a2f42'); horn.oval(17, 13, 2, 3, 'c8505a');
   for (const [x, y] of [[13, 5], [9, 10], [6, 13]]) horn.line(x, y, x + 1, y + 5, 1, 'c88468');
   horn.outline(INK);
+  // 14: the rope hook.
+  const hook = part(14), steel = ['62647c', 'aeb2c4', 'eef0fa'];
+  hook.ball(8, 16, 6, 5, ['7a5230', 'b98d50', 'e6c37c']); hook.oval(8, 16, 2.6, 2, '4a2a18'); hook.line(12, 13, 16, 8, 2, 'e6c37c');
+  hook.limb(16, 8, 18, 4, 1.4, 1.2, steel); hook.limb(18, 4, 21, 6, 1.4, 1.2, steel); hook.limb(21, 6, 20, 10, 1.2, 0.7, steel);
+  hook.outline(INK);
   box.save(out('furniture'));
 }

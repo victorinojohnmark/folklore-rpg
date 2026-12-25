@@ -154,6 +154,27 @@ export const VILLAGERS: Record<string, Speaker> = {
         ],
       },
       { when: 'anting-anting', pages: ['Three boats passed safely last night. Thank you, kind one.'] },
+      {
+        when: 'siyokoy-done', sets: 'roots-open',
+        pages: [
+          'You came back. Good. Listen... Do you hear it? Someone under the swamp is crying, and it is not a ghost.',
+          'It is the Old One, a crocodile older than the village. People called it "Nono", grandfather, and gave it rice.',
+          'Now nobody remembers. Hunters came. It pulled its door shut, and let the water rise.',
+          'I asked the roots to open for you. The door is on the south island. If you must fight, remember: it is in pain.',
+        ],
+      },
+      { when: 'roots-open', pages: ['The door is on the south island, among the oldest roots. The wheels inside move the water: LOW, MIDDLE and HIGH.'] },
+      { when: 'hook', pages: ['A rope hook! There is a post on a small island south of here. I always wondered what is in that chest.'] },
+      {
+        when: 'won-buwaya', sets: 'buwaya-done',
+        pages: [
+          'The crying stopped. You did not only win. You pulled out the spear. I saw it float by.',
+          'Three stones now. The old people said the seventh moon hangs over a temple, deep in the wild land.',
+          'If the Bakunawa comes, it will come there. I am not afraid of much, but I am afraid of that.',
+          'Go home and rest. Eat with the people you love. THE END of this part, for now. Thank you for playing!',
+        ],
+      },
+      { when: 'buwaya-done', pages: ['Someone left rice on the south island this morning. And this evening, the plate was clean.'] },
     ],
   },
   'apo-ines': {
@@ -229,10 +250,11 @@ export const VILLAGERS: Record<string, Speaker> = {
           'You have it! No, do not give it back. I could not keep it safe. You did.',
           'Two stones now. Can you feel it? They are warm when they are close together. They want to be one moon again.',
           'The Siyokoy is only a bully. But something much bigger swims under the deep water. I hear it turning in its sleep.',
-          'Keep my horn. I will sing, so the boats can find you. THE END of this part, for now. Thank you for playing!',
+          'Keep my horn. Now go to the swamp in your forest. A lady in white waits there. She hears everything that cries.',
         ],
       },
-      { when: 'siyokoy-done', pages: ['The next stone smells of mud and old roots. That is all the river told me. Rest first, brave one.'] },
+      { when: 'siyokoy-done', pages: ['The next stone smells of mud and old roots. That is all the river told me. Ask the lady in white, in the swamp.'] },
+      { when: 'won-buwaya', pages: ['Three stones... The water under the island is awake. It listens to them. Be careful, brave one.'] },
     ],
   },
   dalisay: {
@@ -315,6 +337,16 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
   well: { name: 'Well', talks: [{ pages: ['The water is cool and clear. You can see your face in it.'] }] },
   boat: { name: 'Bangka', talks: [{ pages: ['A small wooden bangka. The sea is too rough for travel today.'] }, { when: 'boat-ready', pages: ['The bangka is ready. Walk to the end of the dock to sail.'] }] },
   wreck: { name: 'Old wreck', talks: [{ pages: ['A fishing boat, broken by the reef. In the cabin is a note:', '"The tide fell under us, like a floor. The sea is not itself. Isko, if you read this: we swam home, all of us."'] }] },
+  'mural-croc': { name: 'Mural', talks: [{ pages: ['A crocodile carries people over a river. On the other side, they put rice in front of it, and bow.'] }] },
+  'mural-ogre': { name: 'Mural', talks: [{ pages: ['A fat ogre drinks a whole pond. Fish lie on the mud, and people run to pick them up. The next picture is only water.', 'Someone scratched below: "It is big, but it screams when it sees a CRAB!"'] }] },
+  'mural-levels': { name: 'Mural', talks: [{ pages: ['Three wheels, three lines of water. "HIGH lifts the high logs. MIDDLE lifts the middle logs. LOW empties the deepest pools."', '"A log only helps when the water is as high as the ground. Not more, not less."'] }] },
+  'roots-campfire': {
+    name: 'Campfire', effect: 'rest-once',
+    talks: [
+      { pages: ['A dry corner with warm ash. You rest and feel fully healed.', 'The flame is getting weak. It can only help you once each trip.'] },
+      { when: FIRE_USED, pages: ['The flame is too weak to warm you now. It will be strong again on your next trip.'] },
+    ],
+  },
   'coast-sign': { name: 'Sign', talks: [{ pages: ['NORTH: Coral Cave. Do not enter!  SOUTH: Lagoon. Be quiet, please.  EAST: The dock.'] }] },
   'mural-tide': { name: 'Mural', talks: [{ pages: ['Two pictures. In one, the moon is far, and people walk on the sand.', 'In the other, the moon is close, and rafts float up to a door.'] }] },
   'mural-crab': { name: 'Mural', talks: [{ pages: ['A crab as big as an island sits in a hole in the sea. When it goes in, the water rises. When it goes out, the water falls.', 'An old story from the south. Here, someone drew a small moon stone inside the hole instead.'] }] },
@@ -388,12 +420,29 @@ export const FAN = 'fan';
 export const HORN = 'horn';
 /** Set while the tide is low, everywhere. Without it, the tide is high. */
 export const LOW_TIDE = 'low-tide';
+/** Flag for the rope hook. It pulls the player to a post, over water. */
+export const HOOK = 'hook';
+export const POST_TEXT = 'A strong post with an iron ring. With a hook and a long rope, you could pull yourself to posts like this one, even over water.';
+/** The water in the Sunken Roots. It starts high. A pool is empty below its level; a log can be crossed only at its level. */
+export const LEVELS = [
+  { flag: 'water-low', mark: 'LOW', page: 'The water is low' },
+  { flag: 'water-middle', mark: 'MIDDLE', page: 'The water is in the middle' },
+  { flag: '', mark: 'HIGH', page: 'The water is high' },
+];
+export const waterLevel = (has: (flag: string) => boolean) => (has('water-low') ? 0 : has('water-middle') ? 1 : 2);
 export const TIDE_TEXT = {
   noHorn: 'A giant shell with a small moon inside. It hums, as if it waits for a call. Your voice is too quiet.',
   low: 'The tide goes out',
   high: 'The tide comes in',
 };
 export const CHESTS: Record<string, { pages: string[]; gives: string; smallKey?: boolean; heart?: boolean; coins?: number }> = {
+  'hook-chest': { gives: HOOK, pages: ['You found the ROPE HOOK! It is old, but the rope is strong.', 'Stand in line with a post, look at it, and press SPACE. The hook pulls you there, even over deep water.'] },
+  'well-chest': { gives: 'well-key', smallKey: true, pages: ['You found a SMALL KEY! It is green from the water.'] },
+  'posts-chest': { gives: 'posts-key', smallKey: true, pages: ['You found a SMALL KEY! There are teeth marks on it.'] },
+  'moss-chest': { gives: 'moss-coins', coins: 45, pages: ['Coins, thrown in the water for luck long ago. You found 45 coins!'] },
+  'spring-chest': { gives: 'roots-heart', heart: true, pages: ['A red stone in clean water. Small fish swim around it.', 'You gained one more heart!'] },
+  'islet-chest': { gives: 'islet-coins', coins: 60, pages: ['A letter, too wet to read, and a small purse. You found 60 coins!'] },
+  'branch-chest': { gives: 'branch-coins', coins: 50, pages: ['A bird built its nest on this chest, and moved away. You found 50 coins!'] },
   'horn-chest': { gives: HORN, pages: ['You found the SHELL HORN! Fishermen call it a budyong. Its sound travels far over the sea.', 'Stand next to a giant shell and press SPACE to blow it. LOW tide opens the pools. HIGH tide lifts the rafts.'] },
   'nets-chest': { gives: 'nets-key', smallKey: true, pages: ['You found a SMALL KEY! It was tied to a fishing net.'] },
   'wreck-chest': { gives: 'wreck-key', smallKey: true, pages: ['You found a SMALL KEY! A tiny crab lets go of it, and looks offended.'] },
@@ -437,6 +486,12 @@ interface GateText {
 export const GATES: Record<string, GateText> = {
   'north-rocks': { needs: 'story-done', rocks: true, locked: 'Large rocks fell on the north road. The men of the village are clearing it. It will take some time.', opened: '' },
   'dock-jars': { needs: 'boat-ready', jars: true, locked: 'Mang Tomas keeps his fishing jars here. The bangka behind them is his. Better not touch it without asking.', opened: '' },
+  'sunken-gate': { needs: 'roots-open', roots: true, locked: 'Old roots hold this door shut. Behind them, water moves. And something breathes.', opened: '' },
+  'cracked-root': { needs: 'root-broken', crack: true, locked: '', opened: 'The dry bark breaks. Clean water runs behind it!' },
+  'road-lock': { needs: 'road-lock-open', smallKey: true, locked: 'A door with a small lock. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The door is open!' },
+  'den-lock': { needs: 'den-lock-open', smallKey: true, locked: 'A door with a small lock. Something very big breathes behind it. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The breathing stops...' },
+  'drain-gate': { needs: 'lever-road', locked: 'An old drain. The bars only open from the other side.', opened: '' },
+  'den-gate': { needs: 'won-buwaya', locked: 'You smell grass and rain behind this gate, but it will not move.', opened: '' },
   'cracked-coral': { needs: 'coral-broken', crack: true, locked: '', opened: 'The dry coral breaks. You smell clean water behind it!' },
   'deep-lock': { needs: 'deep-lock-open', smallKey: true, locked: 'A door with a small lock. Cold water drips behind it. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The door is open!' },
   'throne-lock': { needs: 'throne-lock-open', smallKey: true, locked: 'A door with a small lock. Something behind it is laughing in bubbles. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The laughing stops...' },
@@ -473,6 +528,7 @@ export const TORCHES: Record<string, { mark: string; order: number }> = {
 };
 /** Each lever sets one flag, which opens a gate. */
 export const LEVERS: Record<string, { sets: string; page: string }> = {
+  'lever-road': { sets: 'lever-road', page: 'The bars of the old drain slide open. Now this way leads straight to the first room!' },
   'lever-deep': { sets: 'lever-deep', page: 'The water behind the bars runs out. Now this way leads straight to the start of the cave!' },
   'lever-wind': { sets: 'lever-wind', page: 'Bars slide open. This way leads down to the hollow.' },
   'lever-branch': { sets: 'lever-branch', page: 'A long rope falls all the way down. Now you can climb straight up from the roots!' },
@@ -514,6 +570,20 @@ export const AMULET = 'anting-anting';
 
 /** Shown after winning these battles. */
 export const AFTER_BATTLE: Record<string, Speaker> = {
+  berberoka: { name: 'Berberoka', talks: [{ pages: ['Glub... glub... You broke my belly! My poor fish!', 'All the water runs out, and the ogre is now as small as a frog. It hops away, very offended.'] }] },
+  buwaya: {
+    name: 'The Old One',
+    portrait: 'buwaya',
+    talks: [{
+      pages: [
+        'You climb on its back, hold the spear with both hands, and pull. It comes out.',
+        '...Oh. Oh, that is better. A hundred rainy seasons, I had that in my back. I forgot what quiet feels like.',
+        'You could have run away. Your grandfathers were like you. They called me Nono, and asked before they crossed.',
+        'Here, small one. I kept this under my tongue, where no hunter would look. You received the third MOON STONE!',
+        'It is a bit wet. Tell the lady in white: the river is open again, for those who ask.',
+      ],
+    }],
+  },
   siyokoy: {
     name: 'Siyokoy',
     portrait: 'siyokoy',
@@ -570,6 +640,7 @@ export const LANDMARKS: Record<string, { title: string; label: string }> = {
   terraces: { title: 'Rice Terraces', label: 'Terraces' },
   hamlet: { title: 'House of Apo Ines', label: 'Apo Ines' },
   tree: { title: 'The Giant Balete', label: 'Tree' },
+  roots: { title: 'Door of Old Roots', label: 'Roots' },
   island: { title: 'Shell Island', label: 'Island' },
   wreck: { title: 'Broken Reef', label: 'Wreck' },
   fishers: { title: 'House of Lolo Isko', label: 'Lolo Isko' },
@@ -607,5 +678,9 @@ export const GOALS: { when?: string; text: string; at?: string }[] = [
   { when: 'sirena-met', text: 'Enter the Coral Cave', at: 'coral' },
   { when: 'horn', text: 'Use the tide to go deeper', at: 'coral' },
   { when: 'won-siyokoy', text: 'Return to the Sirena', at: 'lagoon' },
-  { when: 'siyokoy-done', text: '' },
+  { when: 'siyokoy-done', text: 'Find the White Lady', at: 'swamp' },
+  { when: 'roots-open', text: 'Enter the Sunken Roots', at: 'roots' },
+  { when: 'hook', text: 'Use the hook and the wheels', at: 'roots' },
+  { when: 'won-buwaya', text: 'Return to the White Lady', at: 'swamp' },
+  { when: 'buwaya-done', text: '' },
 ];

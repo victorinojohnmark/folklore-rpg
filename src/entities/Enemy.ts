@@ -53,7 +53,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   takeHit(from: Direction, damage = 1): boolean {
     if (this.brain.disguised || this.hp <= 0 || (this.config.shell && this.brain.mode !== 'tired')) return false;
     this.hp = Math.max(0, this.hp - damage);
-    if (this.config.enraged && this.hp <= this.config.hp / 2) this.brain.enrage();
+    if (this.config.enraged && this.hp <= this.config.hp / 2) {
+      this.brain.enrage();
+      if (this.config.swells) this.setScale(1.2);
+    }
     this.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     this.scene.time.delayedCall(80, () => this.showColor());
     // Heavy enemies and dashing enemies are not pushed.

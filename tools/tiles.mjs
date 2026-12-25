@@ -1,6 +1,6 @@
 // Tile numbers shared by the art script and the map script.
 export const COLS = 8;
-export const ROWS = 11;
+export const ROWS = 12;
 const names = [
   'grass', 'flowers', 'path', 'water', 'trunk', 'leaves', 'fence', 'wall',
   'roof', 'rice', 'bridge', 'door', 'counter', 'awning', 'well', 'sand',
@@ -13,6 +13,7 @@ const names = [
   'marble', 'marble2', 'garden', 'silverTree', 'balete', 'palace', 'lamp', 'feast',
   'woodFloor', 'woodFloor2', 'barkWall', 'barkTop', 'leafFloor', 'sky', 'terrace', 'stairs',
   'sea', 'sea2', 'sea3', 'wetSand', 'coralFloor', 'coralFloor2', 'coralWall', 'coralTop',
+  'dryMud', 'shallow', // shallow: swamp water the player can walk in
 ];
 export const T = Object.fromEntries(names.map((name, i) => [name, i + 1]));
 export const SOLID = [

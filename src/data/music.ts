@@ -71,6 +71,14 @@ export const MUSIC: Record<string, Track> = {
       { wave: 'triangle', volume: 0.045, shape: 'pluck', notes: '-:3 D6:1 A5:1 -:6 F5:1 -:1 C6:1 -:9' },
     ],
   },
+  roots: {
+    bpm: 58,
+    voices: [
+      { wave: 'sine', volume: 0.13, shape: 'hold', notes: 'C4:4 D#4:2 G4:2 F4:6 -:2 D#4:4 D4:2 C4:2 A#3:6 -:2 G#3:4 C4:2 D#4:2 D4:6 -:2' },
+      { wave: 'triangle', volume: 0.13, shape: 'pluck', notes: 'C2:2 -:1 C2:1 G2:2 -:2 A#1:2 -:1 A#1:1 F2:2 -:2 G#1:2 -:1 G#1:1 D#2:2 -:2 G1:2 -:1 G1:1 D2:2 -:2' },
+      { wave: 'triangle', volume: 0.05, shape: 'pluck', notes: '-:5 G5:1 -:2 D#5:1 -:7 C6:1 -:7' },
+    ],
+  },
   tree: {
     bpm: 76,
     voices: [

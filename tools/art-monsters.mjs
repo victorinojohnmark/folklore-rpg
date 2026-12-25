@@ -2,7 +2,7 @@
 // Five frames each: 0 calm, 1 warning, 2 attack, 3 tired, 4 calm (second pose).
 import { canvas, seeded } from './canvas.mjs';
 
-const INK = '1a1020', WHITE = 'fff8ea', GOLD = 'f7c64a';
+const LEAF = '0d2a2c', INK = '1a1020', WHITE = 'fff8ea', GOLD = 'f7c64a';
 const [CALM, WARN, ATTACK, TIRED] = [0, 1, 2, 3];
 const SKIN = ['8a4a44', 'c47a5e', 'eba982', 'fbcfa4', 'ffe6c4'], HAIR = ['150e1c', '2a1e30', '423046', '5e4660', '80647c'];
 // Faces are flatter than bodies, or they look like shiny balls.
@@ -232,6 +232,69 @@ export function drawMonsters(out) {
   body(sc, [[[28, 66, 24]]], SCALE);
   siyokoyHead(sc, 28, 29, 1.3, CALM);
   siyokoyFace.save(out('portraits/siyokoy'), 32);
+
+  // ---- Buwaya: a very old crocodile. In the water only its eyes, nose and back show. It faces right ----
+  const HIDE = ['1c2a1e', '34482c', '55683a', '7c8c4c', 'a8b46c'], BELLY = ['8a7a4c', 'b4a268', 'd8c88c', 'ece0ac', 'fbf4cc'];
+  const spear = (c, x, y) => { c.line(x, y, x - 9, y - 19, 3, INK); c.line(x, y, x - 9, y - 19, 1, 'c08548'); c.rect(x - 13, y - 23, 5, 4, 'a02c38'); c.rect(x - 2, y - 3, 4, 3, 'aeb2c4'); };
+  const crocHead = (c, hx, hy, open, f) => {
+    // Lower jaw, mouth, then the long upper jaw.
+    body(c, [[[hx - 4, hy + 5, 7], [hx + 10, hy + 7 + open * 0.8, 4.6], [hx + 25, hy + 6 + open, 3]]], HIDE, 0.2);
+    if (open > 2) part(c, (t) => t.poly([[hx, hy + 2], [hx + 25, hy - open * 0.3], [hx + 24, hy + 4 + open], [hx + 2, hy + 6]], 'a83a48'), '5a1c2c');
+    body(c, [[[hx - 5, hy, 8.4], [hx + 9, hy - open * 0.35, 5.4], [hx + 24, hy + 1 - open * 0.9, 3.8]]], HIDE, 0.25);
+    for (let i = 0; i < 6; i++) { const x = hx + 5 + i * 3.6; c.rect(Math.round(x), Math.round(hy + 4 - open * (0.25 + i * 0.09)), 2, 3, WHITE); if (open > 2) c.rect(Math.round(x), Math.round(hy + 2 + open * (0.75 + i * 0.03)), 2, 2, WHITE); }
+    c.rect(Math.round(hx + 24), Math.round(hy - 3 - open * 0.9), 2, 1, INK);
+    part(c, (t) => t.oval(hx - 1, hy - 8, 4.6, 4.2, HIDE[3]));
+    if (f === TIRED) c.rect(hx - 4, hy - 8, 6, 1, INK); else { c.oval(hx, hy - 8, 3, 2.8, f === CALM ? 'f7c64a' : 'ff8a3c'); c.rect(hx, hy - 10, 1, 5, INK); c.dot(hx - 1, hy - 10, WHITE); }
+    for (const [x, y] of [[-9, 3], [-7, 7], [4, 0], [10, 0], [15, 0]]) c.rect(hx + x, Math.round(hy + y - open * 0.3), 2, 1, HIDE[1]); // old skin
+  };
+  const ridge = (c, points) => { for (const [x, y, h] of points) part(c, (t) => t.poly([[x - 4, y + 3], [x, y - h], [x + 4, y + 3]], HIDE[2])); };
+  creature('buwaya', 96, (c, f, step) => {
+    if (f === CALM) { // under the water
+      const y = 60 + step;
+      ridge(c, [[16, y + 4, 4], [25, y + 2, 7], [34, y, 9], [43, y + 1, 8], [51, y + 3, 6]]);
+      spear(c, 36, y - 2);
+      part(c, (t) => { t.oval(63, y - 1, 7, 6, HIDE[2]); t.oval(61, y - 4, 4, 3, HIDE[3]); t.oval(83, y + 3, 5, 3.4, HIDE[2]); });
+      c.oval(64, y - 3, 3, 2.6, 'f7c64a'); c.rect(64, y - 5, 1, 5, INK); c.rect(84, y + 1, 2, 1, INK);
+      for (const [x, w, d] of [[14, 9, 7], [36, 16, 6], [63, 10, 6], [84, 7, 7]]) { c.oval(x, y + d, w, 2.4, '3a8486'); c.oval(x, y + d + 0.6, w - 2, 1.4, '8fdcc4'); }
+      for (const [x, d] of [[74, -4], [77, -8 - step * 2], [73, -12]]) { c.oval(x, y + d, 1.6, 1.6, '8fdcc4'); c.dot(x, y + d - 1, 'e6fff4'); }
+      return;
+    }
+    const y = [0, -4, 0, 8][f], go = f === ATTACK ? 4 : 0;
+    body(c, [[[36 + go, 66 + y, 11], [18, 72 + y * 0.6, 8], [7, 66 + y, 4.6], [5, 54 + y, 2]]], HIDE, 0.25); // tail
+    const leg = (x, d) => { body(c, [[[x, 68 + y, 6], [x + d, 78 + y * 0.4, 4.4], [x + d + 3, 85, 3]]], HIDE); part(c, (t) => { for (const k of [0, 3, 6]) t.rect(x + d + k, 86, 2, 3, WHITE); }); };
+    leg(32, -4); leg(55 + go, 2);
+    body(c, [[[28, 67 + y, 11], [42 + go, 63 + y, 14], [56 + go, 60 + y, 11]]], HIDE, 0.25);
+    part(c, (t) => flesh(t, [[[30, 76 + y, 3.4], [43 + go, 75 + y, 4], [56 + go, 69 + y, 3.4]]], BELLY), null);
+    leg(38, -6); leg(60 + go, 3);
+    ridge(c, [[12, 63 + y, 5], [20, 61 + y, 7], [29, 56 + y, 8], [38 + go, 51 + y, 9], [47 + go, 49 + y, 9], [55 + go, 50 + y, 7]]);
+    spear(c, 36 + go, 52 + y);
+    crocHead(c, 63 + go, [0, 50, 57, 64][f] + y, [0, 14, 7, 0.5][f], f);
+  });
+  const crocFace = canvas(56, 56), cc = crocFace.cell(0, 0, 56, 56);
+  cc.rect(0, 0, 56, 56, '1b2947'); cc.rect(0, 40, 56, 16, '16213c');
+  body(cc, [[[6, 56, 20], [20, 40, 12]]], HIDE, 0.25); crocHead(cc, 23, 33, 1, CALM);
+  for (const x of [25, 31, 37]) cc.rect(x, 44, 1, 4, 'd8d0b0'); // a thin, old beard of moss
+  crocFace.save(out('portraits/buwaya'), 32);
+
+  // ---- Berberoka: a swamp ogre, swollen with the water it drank ----
+  creature('berberoka', 96, (c, f, step) => {
+    const MOSS = ['16282c', '244844', '3a6e5c', '5c9a74', '94c890'], WET = ['1c4a6c', '2a74a0', '48a8cc', '8cdcec', 'd8fafc'];
+    const X = 47, y = [2, -1, 3, 9][f] + step, fat = f === WARN ? 4 : f === TIRED ? -4 : 0;
+    for (const s of [-1, 1]) { body(c, [[[X + s * 13, 72, 8], [X + s * 15, 84, 7]]], MOSS, 0.3); part(c, (t) => t.ball(X + s * 17, 89, 8, 3.6, [MOSS[1], MOSS[2], MOSS[4]])); }
+    body(c, [[[X, 46 + y, 17], [X, 60 + y, 23 + fat]]], MOSS, 0.3);
+    part(c, (t) => { flesh(t, [[[X, 61 + y, 17 + fat]]], WET); for (const [x, d] of [[-8, 4], [5, 8], [9, -3]]) { t.oval(X + x, 62 + y + d + step, 2, 2, WET[4]); } t.poly([[X - 4, 56 + y], [X + 5, 53 + y], [X + 5, 59 + y]], 'f0a04c'); t.oval(X, 56 + y, 4, 2.4, 'f0a04c'); t.dot(X - 2, 55 + y, INK); }, MOSS[0]); // a round belly full of water, with a small fish
+    for (const s of [-1, 1]) {
+      const [e, h] = [[[27, 56], [27, 70]], [[25, 46], [14, 40]], [[30, 48], [38, 44]], [[25, 64], [26, 78]]][f];
+      body(c, [[[X + s * 17, 42 + y, 7.6], [X + s * e[0], e[1] + y, 6.4], [X + s * h[0], h[1] + y, 6]]], MOSS, 0.3);
+      for (const k of [-3, 0, 3]) body(c, [[[X + s * h[0] + k, h[1] + y + 5, 2.2]]], MOSS);
+    }
+    const hy = 27 + y; // a wide head, almost without a neck
+    body(c, [[[X - 5, hy, 12], [X + 5, hy, 12]]], MOSS, 0.2);
+    for (let i = -4; i <= 4; i++) part(c, (t) => t.limb(X + i * 3.2, hy - 9, X + i * 4.6, hy - 1 + (i % 2 ? 4 : 0) - (Math.abs(i) < 2 ? 5 : 0), 2, 0.8, ['1f5a34', '3f8a44', '8cc45a']), LEAF); // water weeds as hair
+    for (const s of [-1, 1]) { part(c, (t) => t.oval(X + s * 6.5, hy, 4, 3.6, f === TIRED ? MOSS[2] : 'f4f0b0')); if (f === TIRED) c.rect(X + s * 6.5 - 3, hy, 6, 1, INK); else c.rect(Math.round(X + s * 6 - 1), hy - 1, 2, 3, f === CALM ? INK : 'b02838'); }
+    part(c, (t) => t.oval(X, hy + 8, f === ATTACK ? 6 : 8, f === ATTACK ? 5 : f === WARN ? 1.6 : 2.4, '14202c'));
+    if (f === ATTACK) for (const [x, d] of [[0, 10], [-4, 13], [4, 14]]) c.oval(X + x, hy + d, 2, 2.4, WET[3]); else for (const x of [-6, 5]) c.rect(X + x, hy + 6, 2, 4, WHITE);
+  });
 
   // ---- Alimango: a mud crab as big as a dog. Its shell stops the sword until it is tired ----
   creature('alimango', 64, (c, f, step) => {

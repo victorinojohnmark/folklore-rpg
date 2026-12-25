@@ -12,8 +12,8 @@ const mapOf = (area: string) => JSON.parse(readFileSync(`public/assets/maps/${ar
 const things = (area: string): Thing[] => mapOf(area).layers.find((l: { name: string }) => l.name === 'things').objects;
 const names = (area: string, type: string) => things(area).filter((t) => t.type === type).map((t) => t.name).sort();
 const OUTSIDE = ['forest', 'mountain', 'coast'];
-const START: Record<string, AreaId> = { cave: 'cave-entrance', tree: 'tree-roots', coral: 'coral-mouth' };
-const BOSS: Record<string, string> = { cave: 'won-tikbalang', tree: 'won-kapre', coral: 'won-siyokoy' };
+const START: Record<string, AreaId> = { cave: 'cave-entrance', tree: 'tree-roots', coral: 'coral-mouth', roots: 'roots-door' };
+const BOSS: Record<string, string> = { cave: 'won-tikbalang', tree: 'won-kapre', coral: 'won-siyokoy', roots: 'won-buwaya' };
 /** What a puzzle room gives, and what it needs. */
 const PUZZLES: Partial<Record<AreaId, { gives: string; needs?: string }>> = {
   'cave-puzzle': { gives: 'torches-lit' }, 'cave-stones': { gives: 'stones-set' },
@@ -23,8 +23,8 @@ const PUZZLES: Partial<Record<AreaId, { gives: string; needs?: string }>> = {
 /** Chests behind a gate inside their own room. */
 const BEHIND: Record<string, string> = { 'stones-chest': 'stones-set', 'wind-chest': 'wind-set', 'ash-chest': 'ash-smoke-gone' };
 
-/** Checked tile by tile in tide.test.ts, because the tide opens and closes ways inside the rooms. */
-const TIDAL = ['coral'];
+/** Checked tile by tile in tide.test.ts, because the water opens and closes ways inside the rooms. */
+const TIDAL = ['coral', 'roots'];
 
 describe.each(Object.keys(DUNGEONS))('dungeon: %s', (id) => {
   const cave = DUNGEONS[id], rooms = Object.keys(cave.rooms) as AreaId[];
