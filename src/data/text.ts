@@ -1,3 +1,5 @@
+import type { ItemId } from './items';
+
 /** One thing someone says. The last entry whose `when` flag is set is used. */
 export interface Talk {
   when?: string;
@@ -8,6 +10,8 @@ export interface Talk {
 export interface Speaker {
   name: string;
   talks: Talk[];
+  /** Given for free whenever the player has none in the bag, so there is always some food. */
+  gift?: { item: ItemId; page: string };
 }
 
 /** Keep each page under 150 characters, so it fits the dialogue box. */
@@ -28,6 +32,7 @@ export const VILLAGERS: Record<string, Speaker> = {
         when: 'quest-started',
         pages: [
           'The cave is past the river, to the northeast. Rest at the campfires when you are hurt.',
+          'Pick plants in the forest and cook them at your home. Food will help you inside the cave. Press B to see your bag.',
           'If you see a small mound in the south of the forest, greet it. The Nuno remembers good manners.',
         ],
       },
@@ -46,6 +51,7 @@ export const VILLAGERS: Record<string, Speaker> = {
   },
   'aling-nena': {
     name: 'Aling Nena',
+    gift: { item: 'pandesal', page: 'Here, take this pandesal for the road. Come back if you run out!' },
     talks: [
       { pages: ['Welcome, suki! My shelves are almost empty. The carts cannot get through the forest.', 'Come back when the roads are safe. I will cook something good.'] },
       { when: 'won-tikbalang', pages: ['The first cart arrived this morning! Soon I will have rice, coconuts and fresh pandesal.'] },
@@ -68,12 +74,20 @@ export const VILLAGERS: Record<string, Speaker> = {
 };
 
 /** What a place does besides showing text. */
-export type PlaceEffect = 'rest' | 'bless';
+export type PlaceEffect = 'home' | 'rest' | 'rest-once' | 'bless';
+/** Set when the fire inside the cave was used. Cleared when the player leaves the cave. */
+export const FIRE_USED = 'cave-fire-used';
 
 export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
-  home: { name: 'Home', effect: 'rest', talks: [{ pages: ['You take a short rest at home. You feel fully healed.'] }] },
+  home: { name: 'Home', effect: 'home', talks: [{ pages: ['You take a short rest at home. You feel fully healed.'] }] },
   campfire: { name: 'Campfire', effect: 'rest', talks: [{ pages: ['You warm your hands and rest. You feel fully healed.'] }] },
-  'cave-campfire': { name: 'Campfire', effect: 'rest', talks: [{ pages: ['Someone left this fire burning. You rest and feel fully healed.'] }] },
+  'cave-campfire': {
+    name: 'Campfire', effect: 'rest-once',
+    talks: [
+      { pages: ['Someone left this fire burning. You rest and feel fully healed.', 'The flame is getting weak. It can only help you once each trip.'] },
+      { when: FIRE_USED, pages: ['The flame is too weak to warm you now. It will be strong again on your next trip.'] },
+    ],
+  },
   well: { name: 'Well', talks: [{ pages: ['The water is cool and clear. You can see your face in it.'] }] },
   boat: { name: 'Bangka', talks: [{ pages: ['A small wooden bangka. The sea is too rough for travel today.'] }] },
   'village-sign': { name: 'Sign', talks: [{ pages: ['EAST: Whispering Forest. Travelers, please be careful.'] }] },

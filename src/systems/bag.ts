@@ -1,0 +1,61 @@
+import { ITEMS, type ItemId, type Recipe } from '../data/items';
+
+/** How many of each item. Items with none left are removed. */
+export type Items = Partial<Record<ItemId, number>>;
+
+export const BAG_SLOTS = 6;
+export const STACK_SIZE = 5;
+
+export const entries = (items: Items) => Object.entries(items) as [ItemId, number][];
+
+export const slotsUsed = (bag: Items) =>
+  entries(bag).reduce((total, [, count]) => total + Math.ceil(count / STACK_SIZE), 0);
+
+function change(items: Items, id: ItemId, amount: number) {
+  const count = (items[id] ?? 0) + amount;
+  if (count > 0) items[id] = count;
+  else delete items[id];
+}
+
+/** Returns false, and changes nothing, if there is no room. */
+export function addToBag(bag: Items, id: ItemId): boolean {
+  if (slotsUsed({ ...bag, [id]: (bag[id] ?? 0) + 1 }) > BAG_SLOTS) return false;
+  change(bag, id, 1);
+  return true;
+}
+
+export function takeOne(items: Items, id: ItemId): boolean {
+  if (!items[id]) return false;
+  change(items, id, -1);
+  return true;
+}
+
+/** Moves everything that is not food from the bag to home storage. Returns how many moved. */
+export function storeMaterials(bag: Items, storage: Items): number {
+  let moved = 0;
+  for (const [id, count] of entries(bag)) {
+    if (ITEMS[id].food) continue;
+    change(storage, id, count);
+    delete bag[id];
+    moved += count;
+  }
+  return moved;
+}
+
+/** Uses materials from storage first, then the bag. Changes nothing unless it works. */
+export function cook(recipe: Recipe, bag: Items, storage: Items): 'cooked' | 'missing' | 'full' {
+  const newBag = { ...bag };
+  const newStorage = { ...storage };
+  for (const [id, need] of entries(recipe.needs)) {
+    for (let i = 0; i < need; i++) if (!takeOne(newStorage, id) && !takeOne(newBag, id)) return 'missing';
+  }
+  if (!addToBag(newBag, recipe.makes)) return 'full';
+  replace(bag, newBag);
+  replace(storage, newStorage);
+  return 'cooked';
+}
+
+function replace(items: Items, next: Items) {
+  for (const [id] of entries(items)) delete items[id];
+  Object.assign(items, next);
+}

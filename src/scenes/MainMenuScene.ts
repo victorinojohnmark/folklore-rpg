@@ -43,7 +43,7 @@ export class MainMenuScene extends Phaser.Scene {
     addPanel(this, 120, 136, 240, 24 + this.options.length * 18);
     this.rows = this.options.map((_, i) => addText(this, 136, 150 + i * 18, ''));
     addText(this, 240, 228, 'Move: arrows / WASD    Talk, attack: Space', '#c9d3ea').setOrigin(0.5);
-    addText(this, 240, 246, 'Dodge: Shift    Sound on/off: M', '#c9d3ea').setOrigin(0.5);
+    addText(this, 240, 246, 'Dodge: Shift    Bag: B    Sound on/off: M', '#c9d3ea').setOrigin(0.5);
   }
 
   update() {

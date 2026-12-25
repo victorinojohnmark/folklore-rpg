@@ -5,6 +5,14 @@ import { DialogueSession } from '../systems/DialogueSession';
 import { session } from '../systems/SaveManager';
 import { addPanel, addText } from '../ui/text';
 
+export interface MenuItem {
+  label: string;
+  /** Shown at the bottom while this row is selected. */
+  about: string;
+  icon?: number;
+  run: () => void;
+}
+const MENU = { x: 100, y: 34, w: 280, row: 18 };
 const BOX = { x: 8, y: 190, w: 464, h: 72 };
 
 /** Drawn on top of the other scenes: hearts, goal, area name and dialogue. */
@@ -19,6 +27,8 @@ export class UIScene extends Phaser.Scene {
   private portrait!: Phaser.GameObjects.Sprite;
   private dialogue: DialogueSession | null = null;
   private onDone?: () => void;
+  private menu: { title: string; items: () => MenuItem[]; selected: number } | null = null;
+  private menuParts!: Phaser.GameObjects.Container;
 
   constructor() {
     super('UI');
@@ -27,6 +37,8 @@ export class UIScene extends Phaser.Scene {
   create() {
     this.hearts = [];
     this.dialogue = null;
+    this.menu = null;
+    this.menuParts = this.add.container(0, 0);
     this.goal = addText(this, 472, 8, '', '#f9dc5c').setOrigin(1, 0).setStroke('#14141f', 4);
     this.banner = addText(this, 240, 48, '', '#ffffff', 16).setOrigin(0.5).setStroke('#14141f', 6).setAlpha(0);
 
@@ -76,6 +88,55 @@ export class UIScene extends Phaser.Scene {
     this.dialogue = null;
     this.box.setVisible(false);
     this.onDone?.();
+  }
+
+  get menuOpen() {
+    return this.menu !== null;
+  }
+
+  /** Opens a list. `items` is asked again after every choice, so the numbers stay correct. */
+  openMenu(title: string, items: () => MenuItem[]) {
+    this.menu = { title, items, selected: 0 };
+    this.drawMenu();
+  }
+  closeMenu() {
+    this.menu = null;
+    this.menuParts.removeAll(true);
+  }
+  /** Call once per frame while the menu is open. */
+  menuInput(move: number, choose: boolean, cancel: boolean) {
+    if (!this.menu) return;
+    if (cancel) return this.closeMenu();
+    const items = this.menu.items();
+    if (move && items.length) {
+      this.menu.selected = (this.menu.selected + move + items.length) % items.length;
+      audio.sfx.blip();
+      this.drawMenu();
+    }
+    if (choose) {
+      items[this.menu.selected]?.run();
+      this.drawMenu();
+    }
+  }
+
+  private drawMenu() {
+    this.menuParts.removeAll(true);
+    if (!this.menu) return;
+    const items = this.menu.items();
+    this.menu.selected = Math.max(0, Math.min(this.menu.selected, items.length - 1));
+    const { x, y, w, row } = MENU;
+    const h = 72 + Math.max(1, items.length) * row;
+    const left = x + 12;
+    this.menuParts.add([addPanel(this, x, y, w, h), addText(this, left, y + 10, this.menu.title, '#f9dc5c')]);
+    items.forEach((item, i) => {
+      const on = i === this.menu!.selected;
+      const top = y + 28 + i * row;
+      this.menuParts.add(addText(this, left, top + 4, on ? '>' : '', '#f9dc5c'));
+      if (item.icon !== undefined) this.menuParts.add(this.add.image(left + 22, top + 8, 'items', item.icon));
+      this.menuParts.add(addText(this, left + (item.icon === undefined ? 14 : 36), top + 4, item.label, on ? '#f9dc5c' : '#ffffff'));
+    });
+    const about = items[this.menu.selected]?.about ?? 'Nothing here yet.';
+    this.menuParts.add(addText(this, left, y + h - 38, about, '#c9d3ea').setWordWrapWidth(w - 24));
   }
 
   showAreaName(title: string) {

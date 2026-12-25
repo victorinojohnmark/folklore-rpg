@@ -1,12 +1,14 @@
 import * as Phaser from 'phaser';
 import { AREAS, type AreaId } from '../data/areas';
 import { BATTLES } from '../data/battles';
+import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, CHESTS, EVENTS, GATES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
+  AFTER_BATTLE, CHESTS, EVENTS, FIRE_USED, GATES, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker,
 } from '../data/text';
 import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
+import { addToBag, BAG_SLOTS, cook, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
@@ -15,7 +17,7 @@ import { session } from '../systems/SaveManager';
 import { TorchPuzzle } from '../systems/TorchPuzzle';
 import { addText } from '../ui/text';
 import type { BattleResult } from './BattleScene';
-import type { UIScene } from './UIScene';
+import type { MenuItem, UIScene } from './UIScene';
 
 /** Something the player can use by facing it and pressing the action key. */
 interface Usable extends Direction {
@@ -66,6 +68,8 @@ export class ExplorationScene extends Phaser.Scene {
   create({ at, fainted }: { at?: string; fainted?: boolean } = {}) {
     const state = session.state;
     const area = state.data.area;
+    if (!AREAS[area].dungeon) state.clear(FIRE_USED);
+    if (area === 'village') state.data.picked = [];
     this.usables = [];
     this.triggers = [];
     this.gates = [];
@@ -140,6 +144,12 @@ export class ExplorationScene extends Phaser.Scene {
       if (action) this.ui.advance();
       return;
     }
+    if (this.ui.menuOpen) {
+      this.player.move({ x: 0, y: 0 });
+      this.prompt.setVisible(false);
+      return this.ui.menuInput(this.controls.verticalPressed(), action, this.controls.cancelPressed());
+    }
+    if (this.controls.bagPressed()) return this.openBag();
 
     this.player.move(this.controls.direction());
     const { x, y } = this.player.feet;
@@ -171,11 +181,13 @@ export class ExplorationScene extends Phaser.Scene {
         x, y,
         use: () => {
           npc.lookAt(this.player.feet);
-          this.talk(VILLAGERS[name], name);
+          this.talk(VILLAGERS[name], name, this.takeGift(VILLAGERS[name]));
         },
       });
     } else if (type === 'look') {
       this.usables.push({ x, y, use: () => this.usePlace(name) });
+    } else if (type === 'gather') {
+      this.addPlant(name as ItemId, x, y);
     } else if (type === 'fight') {
       this.addFight(name, area);
     } else if (type === 'gate') {
@@ -189,9 +201,9 @@ export class ExplorationScene extends Phaser.Scene {
     }
   }
 
-  private talk(speaker: Speaker, portrait?: string) {
+  private talk(speaker: Speaker, portrait?: string, extraPages: string[] = []) {
     const talk = session.state.pick(speaker.talks);
-    this.ui.say(speaker.name, talk.pages, {
+    this.ui.say(speaker.name, [...talk.pages, ...extraPages], {
       portrait,
       onDone: () => {
         if (talk.sets === 'quest-done') audio.sfx.find();
@@ -203,6 +215,8 @@ export class ExplorationScene extends Phaser.Scene {
 
   private usePlace(name: string) {
     const place = PLACES[name];
+    if (place.effect === 'home') return this.openHome();
+    if (place.effect === 'rest-once' && session.state.has(FIRE_USED)) return this.talk(place);
     const blessed = session.state.has('nuno-blessing');
     this.talk(place);
     if (place.effect) audio.sfx.rest();
@@ -212,6 +226,7 @@ export class ExplorationScene extends Phaser.Scene {
     } else if (place.effect) {
       session.state.heal();
     }
+    if (place.effect === 'rest-once') session.state.set(FIRE_USED);
   }
 
   /** A creature appears for a moment, then fades away. Happens once. */
@@ -230,6 +245,120 @@ export class ExplorationScene extends Phaser.Scene {
       },
     };
     this.triggers.push(trigger);
+  }
+
+  // ---- Plants, bag and cooking ----
+
+  private addPlant(item: ItemId, x: number, y: number) {
+    const id = `${session.state.data.area}:${x},${y}`;
+    if (session.state.data.picked.includes(id)) return;
+    const plant = this.add.image(x, y, 'items', ITEMS[item].icon).setDepth(5);
+    this.tweens.add({ targets: plant, y: y - 2, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const usable: Usable = {
+      x, y,
+      use: () => {
+        if (!addToBag(session.state.data.bag, item)) {
+          return this.ui.say('Bag', ['Your bag is full. Store materials at home, or eat some food in the cave.']);
+        }
+        session.state.data.picked.push(id);
+        Phaser.Utils.Array.Remove(this.usables, usable);
+        this.tweens.killTweensOf(plant);
+        plant.destroy();
+        audio.sfx.pick();
+        this.floatText(`+1 ${ITEMS[item].name}`);
+        if (!session.state.has('learned-gathering')) {
+          session.state.set('learned-gathering');
+          this.ui.say('Bag', [`You picked ${ITEMS[item].name}! Press B to open your bag.`, 'You can cook at home. Plants grow back when you return to the village.']);
+        }
+      },
+    };
+    this.usables.push(usable);
+  }
+
+  private floatText(text: string) {
+    const label = addText(this, Math.round(this.player.x), Math.round(this.player.y) - 24, text)
+      .setOrigin(0.5, 1).setStroke('#14141f', 4).setDepth(31);
+    this.tweens.add({ targets: label, y: label.y - 16, alpha: 0, duration: 1100, onComplete: () => label.destroy() });
+  }
+
+  /** Free food for a player who has none. Returns the page to show, if any. */
+  private takeGift({ gift }: Speaker): string[] {
+    const { bag } = session.state.data;
+    if (!gift || bag[gift.item] || !addToBag(bag, gift.item)) return [];
+    return [gift.page];
+  }
+
+  private openBag() {
+    const { data } = session.state;
+    const title = () => `Bag  ${slotsUsed(data.bag)}/${BAG_SLOTS} slots`;
+    this.ui.openMenu(title(), () => entries(data.bag).map(([id, count]): MenuItem => ({
+      label: `${ITEMS[id].name} x${count}`, icon: ITEMS[id].icon, about: ITEMS[id].about,
+      run: () => this.eat(id),
+    })));
+  }
+
+  private eat(id: ItemId) {
+    const { data } = session.state;
+    const { food, name } = ITEMS[id];
+    if (!food) return;
+    this.ui.closeMenu();
+    if (!AREAS[data.area].dungeon) return this.ui.say(name, ['Save it for the cave. You will need it there!']);
+    const helps = data.hp < data.maxHp || (food.strong && !data.strong);
+    if (!helps) return this.ui.say(name, ['You are not hungry right now.']);
+    takeOne(data.bag, id);
+    session.state.heal(food.heal);
+    if (food.strong) data.strong = true;
+    audio.sfx.rest();
+    this.saveNow();
+    this.ui.say(name, [food.strong ? 'Sweet and filling! Your sword will hit twice as hard in the next fight.' : 'Delicious! You feel better.']);
+  }
+
+  private openHome() {
+    const { bag, storage } = session.state.data;
+    this.ui.openMenu('Home', () => [
+      {
+        label: 'Rest', about: 'Heal all your hearts.',
+        run: () => {
+          this.ui.closeMenu();
+          session.state.heal();
+          audio.sfx.rest();
+          this.talk(PLACES.home);
+        },
+      },
+      { label: 'Cook', about: 'Make food for the cave.', run: () => this.openCooking() },
+      {
+        label: 'Store materials', about: 'Frees your bag. You can still cook with stored materials.',
+        run: () => {
+          const moved = storeMaterials(bag, storage);
+          this.ui.closeMenu();
+          this.saveNow();
+          this.ui.say('Home', [moved ? `You stored ${moved} materials at home.` : 'You have no materials in your bag.']);
+        },
+      },
+    ]);
+  }
+
+  private openCooking() {
+    const { bag, storage } = session.state.data;
+    this.ui.openMenu('Cook', () => RECIPES.map((recipe): MenuItem => {
+      const food = ITEMS[recipe.makes];
+      const needs = entries(recipe.needs)
+        .map(([id, need]) => `${ITEMS[id].name} ${(bag[id] ?? 0) + (storage[id] ?? 0)}/${need}`).join(', ');
+      return {
+        label: `${food.name} (have ${bag[recipe.makes] ?? 0})`, icon: food.icon, about: `${needs}\n${food.about}`,
+        run: () => {
+          const result = cook(recipe, bag, storage);
+          if (result === 'cooked') {
+            audio.sfx.find();
+            return this.saveNow();
+          }
+          audio.sfx.wrong();
+          if (result === 'missing') return;
+          this.ui.closeMenu();
+          this.ui.say('Cook', ['Your bag is full. Store some materials first.']);
+        },
+      };
+    }));
   }
 
   // ---- Dungeon parts ----

@@ -40,9 +40,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** Returns false if the hit did nothing. */
-  takeHit(from: Direction): boolean {
+  takeHit(from: Direction, damage = 1): boolean {
     if (this.brain.disguised || this.hp <= 0) return false;
-    this.hp--;
+    this.hp = Math.max(0, this.hp - damage);
     if (this.config.enraged && this.hp <= this.config.hp / 2) this.brain.enrage();
     this.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     this.scene.time.delayedCall(80, () => this.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));

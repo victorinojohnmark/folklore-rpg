@@ -1,4 +1,5 @@
 import type { AreaId } from '../data/areas';
+import type { Items } from './bag';
 
 /** Everything that is saved. Health is counted in half hearts. */
 export interface SaveData {
@@ -9,10 +10,18 @@ export interface SaveData {
   hp: number;
   maxHp: number;
   flags: string[];
+  bag: Items;
+  /** Materials kept at home. There is no limit. */
+  storage: Items;
+  /** Plants already picked. They grow back when the player returns to the village. */
+  picked: string[];
+  /** Double sword power in the next fight. */
+  strong: boolean;
 }
 
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
+  bag: {}, storage: {}, picked: [], strong: false,
 });
 
 /** The current game: health, story flags and place. */
@@ -24,6 +33,9 @@ export class GameState {
   }
   set(flag: string) {
     if (!this.has(flag)) this.data.flags.push(flag);
+  }
+  clear(flag: string) {
+    this.data.flags = this.data.flags.filter((f) => f !== flag);
   }
   /** Picks the last entry whose flag is set. Entries with no flag always count. */
   pick<T extends { when?: string }>(entries: T[]): T {

@@ -8,6 +8,8 @@ export class InputController {
   private readonly held: Record<'up' | 'down' | 'left' | 'right', Key[]>;
   private readonly action: Key[];
   private readonly dodge: Key[];
+  private readonly bag: Key[];
+  private readonly escape: Key[];
   private readonly keyboard: Phaser.Input.Keyboard.KeyboardPlugin;
 
   constructor(scene: Phaser.Scene) {
@@ -20,6 +22,8 @@ export class InputController {
     };
     this.action = keys('SPACE', 'E', 'J', 'ENTER');
     this.dodge = keys('SHIFT', 'K');
+    this.bag = keys('B', 'I');
+    this.escape = keys('ESC');
   }
 
   direction(): Direction {
@@ -35,6 +39,13 @@ export class InputController {
   }
   dodgePressed() {
     return pressed(this.dodge);
+  }
+  bagPressed() {
+    return pressed(this.bag);
+  }
+  /** Closes a menu. */
+  cancelPressed() {
+    return pressed([...this.escape, ...this.dodge, ...this.bag]);
   }
   /** Forgets held keys. Needed after a scene sleeps, because it misses key releases. */
   reset() {

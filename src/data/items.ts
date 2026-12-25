@@ -1,0 +1,40 @@
+export type ItemId =
+  | 'bamboo' | 'coconut' | 'herbs' | 'tamarind' | 'rice'
+  | 'pandesal' | 'sinigang' | 'puto-bumbong';
+
+export interface ItemConfig {
+  name: string;
+  /** Picture number in sprites/items.png. */
+  icon: number;
+  about: string;
+  /** Only food has this. */
+  food?: {
+    /** In half hearts. */
+    heal: number;
+    /** The sword hits twice as hard in the next fight. */
+    strong?: boolean;
+  };
+}
+
+export const ITEMS: Record<ItemId, ItemConfig> = {
+  bamboo: { name: 'Bamboo', icon: 0, about: 'Light and strong. Rice can be steamed in it.' },
+  coconut: { name: 'Coconut', icon: 1, about: 'Fresh from the tree.' },
+  herbs: { name: 'Herbs', icon: 2, about: 'Green leaves for soup.' },
+  tamarind: { name: 'Tamarind', icon: 3, about: 'Sampalok. Very sour!' },
+  rice: { name: 'Rice', icon: 4, about: 'A handful of fresh grains.' },
+  pandesal: { name: 'Pandesal', icon: 5, about: 'Soft bread. Heals 1 heart.', food: { heal: 2 } },
+  sinigang: { name: 'Sinigang', icon: 6, about: 'Warm sour soup. Heals 3 hearts.', food: { heal: 6 } },
+  'puto-bumbong': {
+    name: 'Puto Bumbong', icon: 7, about: 'Heals 2 hearts. Next fight: double sword power.',
+    food: { heal: 4, strong: true },
+  },
+};
+
+export interface Recipe {
+  makes: ItemId;
+  needs: Partial<Record<ItemId, number>>;
+}
+export const RECIPES: Recipe[] = [
+  { makes: 'sinigang', needs: { tamarind: 1, herbs: 2 } },
+  { makes: 'puto-bumbong', needs: { rice: 2, bamboo: 1, coconut: 1 } },
+];

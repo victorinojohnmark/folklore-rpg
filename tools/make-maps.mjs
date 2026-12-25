@@ -150,6 +150,19 @@ class MapBuilder {
   }
   for (let x = 0; x < 56; x++) { if (x < 26 || x > 28) { if (x < 41) m.tree(x, 1); m.tree(x, 39); } }
   for (let y = 2; y < 39; y++) { if (y < 19 || y > 22) m.tree(0, y); if (y > 5) m.tree(55, y); }
+  // Plants to pick. If the tile is taken, the next free one to the right is used.
+  const plants = {
+    bamboo: [[8, 13], [22, 31], [38, 33]],
+    coconut: [[14, 27], [31, 20], [44, 30]],
+    herbs: [[6, 27], [23, 17], [41, 31], [9, 10]],
+    tamarind: [[20, 25], [32, 5], [51, 15]],
+    rice: [[39, 13], [43, 13], [39, 17], [43, 17]],
+  };
+  for (const [name, spots] of Object.entries(plants)) for (const [x, y] of spots) {
+    let free = x;
+    while (!m.isFree(free, y)) free++;
+    m.add('gather', name, free + 0.5, y + 0.5);
+  }
   // Nuno's clearing in the south.
   m.put(12, 33, 'mound');
   for (const [x, y] of [[10, 32], [14, 32], [10, 35], [14, 35]]) m.put(x, y, 'bush');

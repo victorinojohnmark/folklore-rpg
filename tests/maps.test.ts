@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AREAS } from '../src/data/areas';
 import { BATTLES } from '../src/data/battles';
+import { ITEMS } from '../src/data/items';
 import { CHESTS, EVENTS, GATES, PLACES, TORCHES, VILLAGERS } from '../src/data/text';
 
 interface Thing { type: string; name: string; x: number; y: number; width: number; height: number; properties: { name: string; value: unknown }[] }
-const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, gate: GATES, torch: TORCHES, event: EVENTS, fight: BATTLES };
+const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, gate: GATES, torch: TORCHES, event: EVENTS, fight: BATTLES, gather: ITEMS };
 
 const read = (area: string) => {
   const map = JSON.parse(readFileSync(`public/assets/maps/${area}.tmj`, 'utf8'));

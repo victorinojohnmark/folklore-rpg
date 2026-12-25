@@ -1,5 +1,6 @@
 import { AREAS } from '../data/areas';
-import { GameState, type SaveData } from './GameState';
+import { ITEMS } from '../data/items';
+import { GameState, newGame, type SaveData } from './GameState';
 
 const KEY = 'folklore-rpg-save';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -9,15 +10,21 @@ function isValid(d: Partial<SaveData> | null): d is SaveData {
   return (
     !!d && d.version === 1 && !!d.area && Object.hasOwn(AREAS, d.area) &&
     isNumber(d.hp) && isNumber(d.maxHp) && d.hp! > 0 && d.hp! <= d.maxHp! &&
-    Array.isArray(d.flags) &&
+    Array.isArray(d.flags) && Array.isArray(d.picked) && isItems(d.bag) && isItems(d.storage) &&
     (d.position === null || (isNumber(d.position?.x) && isNumber(d.position?.y)))
   );
 }
 
+const isItems = (items: unknown) =>
+  !!items && typeof items === 'object' &&
+  Object.entries(items).every(([id, n]) => Object.hasOwn(ITEMS, id) && Number.isInteger(n) && n > 0);
+
 /** Returns the saved game, or null if there is none or it is damaged. */
 export function load(store: Store): SaveData | null {
   try {
-    const data = JSON.parse(store.getItem(KEY) ?? 'null');
+    const saved = JSON.parse(store.getItem(KEY) ?? 'null');
+    if (!saved) return null;
+    const data = { ...newGame(), ...saved }; // older saves have no bag yet
     return isValid(data) ? data : null;
   } catch {
     return null;

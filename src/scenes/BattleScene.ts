@@ -16,6 +16,7 @@ export interface BattleResult {
 }
 
 const ARENA = new Phaser.Geom.Rectangle(32, 48, 416, 190);
+const STRONG_COLOR = 0xf9dc5c;
 const EXIT = { left: 208, right: 272 };
 const RUN_SPEED = 95;
 const SWING = { ms: 150, cooldown: 340, reach: 20, radius: 19, bufferMs: 160 };
@@ -66,6 +67,7 @@ export class BattleScene extends Phaser.Scene {
     this.player = new Player(this, 240, 200);
     this.player.facing = 'up';
     this.slash = this.add.image(0, 0, 'slash').setDepth(15).setVisible(false);
+    if (session.state.data.strong) this.slash.setTint(STRONG_COLOR);
 
     const count = this.config.enemies.length;
     this.enemies = this.config.enemies.map((enemy, i) =>
@@ -148,7 +150,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.hitThisSwing.has(enemy)) continue;
       if (Math.hypot(enemy.x - x, enemy.y - y) > SWING.radius + enemy.config.radius) continue;
       this.hitThisSwing.add(enemy);
-      if (!enemy.takeHit(this.player)) {
+      if (!enemy.takeHit(this.player, session.state.data.strong ? 2 : 1)) {
         audio.sfx.block();
         continue;
       }
@@ -275,6 +277,7 @@ export class BattleScene extends Phaser.Scene {
 
   private finish(outcome: BattleResult['outcome']) {
     this.over = true;
+    session.state.data.strong = false;
     this.player.setVelocity(0, 0).setAlpha(1);
     this.player.anims.stop();
     this.slash.setVisible(false);

@@ -16,6 +16,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('tiles', 'tiles/placeholder.png');
     this.load.spritesheet('tile', 'tiles/placeholder.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('things', 'sprites/things.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('items', 'sprites/items.png', { frameWidth: 16, frameHeight: 16 });
     this.load.image('slash', 'sprites/slash.png');
     for (const person of ['player', ...Object.keys(VILLAGERS)]) {
       this.load.spritesheet(person, `sprites/${person}.png`, PLAYER_FRAME);
