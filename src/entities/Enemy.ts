@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { ENEMIES, type EnemyConfig } from '../data/enemies';
+import { LULLABY } from '../data/songs';
 import { EnemyBrain, type EnemyMode } from '../systems/EnemyBrain';
 import type { Direction } from '../systems/movement';
 
@@ -53,6 +54,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   takeHit(from: Direction, damage = 1): boolean {
     if (this.brain.disguised || this.hp <= 0 || (this.config.shell && this.brain.mode !== 'tired')) return false;
     this.hp = Math.max(0, this.hp - damage);
+    this.brain.wake(LULLABY.wakeMs);
     if (this.config.enraged && this.hp <= this.config.hp / 2) {
       this.brain.enrage();
       if (this.config.swells) this.setScale(1.2);

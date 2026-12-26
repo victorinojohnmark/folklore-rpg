@@ -7,13 +7,16 @@ export const NOTES: Record<Note, { hz: number; color: number }> = {
   up: { hz: 659.25, color: 0xffe08a }, // E5
 };
 
-export type SongId = 'road' | 'moon';
+export type SongId = 'road' | 'moon' | 'lullaby';
 export interface Song { id: SongId; name: string; notes: Note[] }
 /** No song may be the end of another one, or the shorter one would start too early. */
 export const SONGS: Record<SongId, Song> = {
   road: { id: 'road', name: 'Song of the Road', notes: ['down', 'left', 'right', 'up', 'right'] },
   moon: { id: 'moon', name: 'Song of the Moon', notes: ['up', 'right', 'left', 'up', 'left'] },
+  lullaby: { id: 'lullaby', name: 'Lullaby', notes: ['right', 'left', 'down', 'right', 'left', 'down'] },
 };
+/** In a fight, once: who falls asleep, and for how long. A hit wakes it up slowly. */
+export const LULLABY = { sprite: 'tiyanak', sleepMs: 8000, wakeMs: 1200 };
 /** Set when the player learned a song. The first song comes with the flute. */
 export const songFlag = (id: SongId) => `song-${id}`;
 

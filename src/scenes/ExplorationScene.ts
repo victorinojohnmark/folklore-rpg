@@ -1676,7 +1676,11 @@ export class ExplorationScene extends Phaser.Scene {
     });
   }
   private playFlute() {
-    this.takeFlute({ title: 'Bamboo flute', onSong: ({ id }) => (id === 'road' ? this.songOfTheRoad() : this.songOfTheMoon()) });
+    this.takeFlute({ title: 'Bamboo flute', onSong: ({ id }) => {
+      if (id === 'road') return this.songOfTheRoad();
+      if (id === 'moon') return this.songOfTheMoon();
+      this.ui.say('Lullaby', ['Everything around you becomes a little quieter. Somewhere, something yawns.', 'In a fight, a Tiyanak falls asleep when it hears this.']);
+    } });
   }
   private learnSong(id: SongId) {
     this.takeFlute({ title: '', echo: [SONGS[id].notes], onEcho: () => this.floatText(`Learned: ${SONGS[id].name}`) });

@@ -45,7 +45,7 @@
       #touch .turn,
       #touch[data-mode='walk'] :is(.stick, .a, .b, .bag, .map),
       #touch[data-mode='fight'] :is(.stick, .a, .b),
-      #touch[data-has-flute][data-mode='walk'] .flute,
+      #touch[data-has-flute]:is([data-mode='walk'], [data-mode='fight']) .flute,
       #touch[data-mode='flute'] :is(.note, .close),
       #touch[data-mode='menu'] :is(.close, .sound, .full),
       #touch[data-mode='title'] :is(.sound, .full, .install) { visibility: visible; }

@@ -268,3 +268,9 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 
 - The owner found the old one too much like a rat. It is now a hairless, pale green, bony creature with high hips, a ridge of bone on its back, red eyes and a long snout full of teeth. The owner's reference picture (a stock image) only gave the idea; the pose and the drawing are our own (`tools/art-monsters.mjs`).
 - It still walks backwards with a low head, and raises its ears before it jumps. It is a little bigger, so its body for hits grew from 13 to 15.
+
+## The Lullaby (2026-12-26)
+
+- The first song that works in a fight. Lola Sinag and Tala remember it together (*The Crying Pines*). The fight stops while the player holds the flute, so there is still no timing.
+- Every Tiyanak in the fight sleeps for 8 seconds, also one that still pretends to be a baby. A hit wakes it, but it needs a moment. It works once in each fight. Other creatures do not listen. The numbers are in `src/data/songs.ts`.
+- Our own invention: the lullaby, and that a Tiyanak likes it. The stories only say that it cries like a baby.

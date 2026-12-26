@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { CLOTH_HEAL, DIZZY } from '../data/cloths';
 import { ENEMIES } from '../data/enemies';
+import { LULLABY, songFlag, type Song } from '../data/songs';
 import { AMULET } from '../data/text';
 import { TILE } from '../data/tiles';
 import { Enemy } from '../entities/Enemy';
@@ -13,12 +14,14 @@ import { darknessAt } from '../systems/clock';
 import { addAir, addFire, addFog, addSky } from '../systems/effects';
 import { SWING } from '../systems/fightPose';
 import { wear, weaponOf } from '../systems/gear';
+import { songsKnown } from '../systems/flute';
 import { InputController } from '../systems/InputController';
 import { touch } from '../systems/touch';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 import { session } from '../systems/SaveManager';
 import { addText } from '../ui/text';
 import { addWind } from '../systems/wind';
+import { FluteStage } from './FluteStage';
 import type { UIScene } from './UIScene';
 
 export interface BattleResult {
@@ -81,6 +84,10 @@ export class BattleScene extends Phaser.Scene {
   private safeUntil = 0;
   private leaving = 0;
   private hitThisSwing = new Set<Enemy>();
+  /** Not null while the player holds the flute. Everything else waits. */
+  private flute: FluteStage | null = null;
+  private sang = false;
+  private nextSnore = 0;
 
   constructor() {
     super('Battle');
@@ -97,7 +104,9 @@ export class BattleScene extends Phaser.Scene {
     this.now = 0;
     this.swingAt = this.wantSwingAt = this.dodgeAt = this.hurtAt = -Infinity;
     this.swings = 0;
-    this.safeUntil = this.leaving = 0;
+    this.safeUntil = this.leaving = this.nextSnore = 0;
+    this.flute = null;
+    this.sang = false;
     this.hitThisSwing.clear();
 
     this.drawArena();
@@ -162,6 +171,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    if (this.flute) {
+      const [note, put, cancel] = [this.controls.notePressed(), this.controls.flutePressed(), this.controls.cancelPressed()];
+      return this.flute.update(Math.min(delta, 100), note, this.controls.actionPressed(), put || cancel);
+    }
     if (this.ui.menuOpen) {
       this.ui.menuInput(this.controls.verticalPressed(), this.controls.actionPressed(), this.controls.cancelPressed(), this.controls.horizontalPressed());
       return;
@@ -174,6 +187,7 @@ export class BattleScene extends Phaser.Scene {
     const ms = Math.min(delta, 50); // a slow frame must not skip a whole warning
     const action = this.controls.actionPressed();
     const dodge = this.controls.dodgePressed();
+    const flute = this.controls.flutePressed() && session.state.has(songFlag('lullaby'));
     if (this.ui.talking) {
       if (action) this.ui.advance();
       this.player.move({ x: 0, y: 0 });
@@ -189,6 +203,8 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    if (flute) return this.takeFlute();
+
     this.now += ms;
     this.updatePlayer(action, dodge || this.wantDodge);
     this.wantDodge = false;
@@ -199,7 +215,37 @@ export class BattleScene extends Phaser.Scene {
     if (this.over) return;
     this.showHero();
     this.drawMarks();
+    this.snore();
     this.checkEscape(ms);
+  }
+
+  // ---- The flute ----
+
+  private takeFlute() {
+    if (this.sang) return this.ui.showAreaName('They know that song now');
+    this.hold(true); // the next update after the flute lets everything go on
+    this.flute = new FluteStage(this.ui, {
+      title: 'Bamboo flute', songs: songsKnown(session.state), onNote: () => {},
+      onSong: (song) => this.sing(song),
+      onClose: () => { this.flute = null; audio.music(this.config.music); },
+    });
+  }
+  private sing({ id }: Song) {
+    if (id !== 'lullaby') return this.ui.showAreaName('Not in a fight!');
+    const babies = this.enemies.filter((enemy) => enemy.config.sprite === LULLABY.sprite);
+    if (!babies.length) return this.ui.showAreaName('Only a Tiyanak listens');
+    this.sang = true;
+    for (const { brain } of babies) brain.sleep(LULLABY.sleepMs);
+    this.ui.showAreaName('It falls asleep...');
+  }
+  private snore() {
+    if (this.now < this.nextSnore) return;
+    this.nextSnore = this.now + 550;
+    for (const { x, y, brain } of this.enemies) {
+      if (!brain.asleep) continue;
+      const z = addText(this, Math.round(x + 8), Math.round(y - 14), 'z', '#cfe4ff').setStroke('#14141f', 4).setDepth(28);
+      this.tweens.add({ targets: z, x: z.x + 9, y: z.y - 20, alpha: 0, duration: 1100, onComplete: () => z.destroy() });
+    }
   }
 
   // ---- Player ----

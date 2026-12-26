@@ -119,6 +119,23 @@ export const PROMISES: PromiseQuest[] = [
     ],
   },
   {
+    id: 'lullaby', name: 'The Crying Pines', when: 'song-road',
+    steps: [
+      {
+        who: 'lola-sinag', hint: 'Lola Sinag forgot the end of an old lullaby. Tala hums something when she thinks nobody hears.',
+        pages: ['You have a flute! Then listen. Some nights a baby cries under the pines. We do not go out. We know it is not a baby.', 'My mother had a song for it. It cried less, and we slept. But I only remember how it starts...', 'Ask Tala. She hums all day, and says that it is nothing.'],
+      },
+      {
+        who: 'tala', hint: 'Tala knows the end of the lullaby. Go back to Lola Sinag with your flute.',
+        pages: ['I do NOT hum! ...Fine. I hum. It goes down, like steps in the rice field, and then down again.', 'I learned it from the thing in the pines. It was singing to itself. I think nobody ever sang for it.'],
+      },
+      {
+        who: 'lola-sinag', teaches: 'lullaby',
+        pages: ['Down, and down again. Yes. YES! That is how my mother sang it. And the little one in the pines remembered it all this time?', 'In a fight, press F and play this. A Tiyanak will fall asleep. It works once, so choose your moment. Now, play it back to me.'],
+      },
+    ],
+  },
+  {
     id: 'bird', name: 'The Blue Omen', when: 'won-kapre',
     steps: [
       {

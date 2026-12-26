@@ -195,7 +195,7 @@ export class UIScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     this.pauseButton.setVisible(!this.talking && !this.menuOpen && !this.fluteOpen);
-    touch.showFlute(session.state.has(songFlag('road')));
+    touch.showFlute(session.state.has(songFlag(this.scene.isActive('Battle') ? 'lullaby' : 'road')));
     touch.setMode(this.talking || this.mapOpen ? 'none' : this.fluteOpen ? 'flute' : this.menu ? 'menu' : this.scene.isActive('Battle') ? 'fight' : 'walk');
     this.drawHearts();
     this.drawGear();

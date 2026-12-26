@@ -18,6 +18,8 @@ export class EnemyBrain {
   aim: Direction = { x: 1, y: 0 };
   /** True for one update when a dash ends at a wall. */
   crashed = false;
+  /** The lullaby worked. It lies still until it wakes up, or until something hits it. */
+  asleep = false;
   private attack: AttackConfig;
   private attacks = 0;
   private time = 0;
@@ -49,6 +51,17 @@ export class EnemyBrain {
   startle(ms: number) {
     this.rest = ms;
     this.setMode('tired');
+  }
+
+  sleep(ms: number) {
+    this.startle(ms);
+    this.asleep = true;
+  }
+  /** Something hit it. It needs a moment to understand where it is. */
+  wake(ms: number) {
+    if (!this.asleep) return;
+    this.asleep = false;
+    this.rest = this.time + ms;
   }
 
   /** Returns the velocity to move with. */
@@ -108,6 +121,7 @@ export class EnemyBrain {
   private setMode(mode: EnemyMode) {
     this.mode = mode;
     this.time = 0;
+    this.asleep = false;
   }
 }
 

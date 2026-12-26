@@ -31,6 +31,23 @@ describe('EncounterTracker', () => {
 });
 
 describe('EnemyBrain', () => {
+  it('sleeps through a lullaby, also when it hides, and wakes slowly after a hit', () => {
+    const brain = new EnemyBrain(ENEMIES.tiyanak, () => 0), far = { x: 200, y: 0 }, at = { x: 0, y: 0 };
+    expect(brain.disguised).toBe(true);
+    brain.sleep(8000);
+    expect([brain.asleep, brain.disguised]).toEqual([true, false]); // it can be hit now
+    for (let t = 0; t < 7900; t += 100) expect(brain.update(100, at, far, false)).toEqual({ x: 0, y: 0 });
+    expect(brain.asleep).toBe(true);
+    brain.update(100, at, far, false);
+    expect([brain.asleep, brain.mode]).toEqual([false, 'approach']);
+    brain.sleep(8000);
+    brain.update(3000, at, far, false);
+    brain.wake(1200);
+    brain.update(1100, at, far, false);
+    expect([brain.asleep, brain.mode]).toEqual([false, 'tired']);
+    brain.update(100, at, far, false);
+    expect(brain.mode).toBe('approach');
+  });
   const run = (id: string, target = { x: 100, y: 0 }, wall = false) => {
     const brain = new EnemyBrain(ENEMIES[id], () => 0);
     const modes: string[] = [];
