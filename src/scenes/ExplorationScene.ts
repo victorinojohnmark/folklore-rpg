@@ -5,7 +5,7 @@ import { dungeonOf, keysHeld, roomFlag } from '../data/dungeon';
 import { ENEMIES } from '../data/enemies';
 import { ITEMS, RECIPES, type ItemId } from '../data/items';
 import {
-  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HOOK, HORN, LANDMARKS, LEVELS, MIRROR, MIRROR_TEXT, POST_TEXT, waterLevel, LOW_TIDE, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
+  AFTER_BATTLE, AMULET, CHESTS, EVENTS, FAN, FIRE_USED, FIRST_NIGHT, GATES, GOALS, HOOK, HORN, LANDMARKS, LEVELS, MIRROR, MIRROR_TEXT, POST_TEXT, waterLevel, LOW_TIDE, MOUND_TEXT, MOUNDS, TIDE_TEXT, LAMP_TEXT, LEVERS, LIGHT_FOUND, LOST_LIMIT, LOST_ORDER, LOST_TEXT, OUTCOMES, STONE_ROOMS, STONES_SOLVED, PLACES, TORCHES, TORCH_TEXT, VILLAGERS, type Speaker, type Talk,
 } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { BAGS, CHARMS, FIREFLY_MAP, FIREFLY_PRICE, FORGE, type CharmId } from '../data/charms';
@@ -136,6 +136,8 @@ export class ExplorationScene extends Phaser.Scene {
   private stones: { body: Phaser.GameObjects.Zone; image: Phaser.GameObjects.Image }[] = [];
   private lamps: EmberPuzzle | null = null;
   private lampFlames: Phaser.GameObjects.Sprite[] = [];
+  /** Sleeping mounds that the Song of Respect can open. */
+  private mounds: { x: number; y: number; name: string; wake: () => void }[] = [];
   /** Pools and rafts. Each one changes with the tide. */
   private tides: { area: Phaser.Geom.Rectangle; set: (ms: number) => void; isOpen: () => boolean }[] = [];
   /** Mirrors that bend moonlight. Null in rooms without them. */
@@ -187,6 +189,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.lamps = null;
     this.lampFlames = [];
     this.tides = [];
+    this.mounds = [];
     this.posts = [];
     this.moon = null;
     this.flute = null;
@@ -446,6 +449,8 @@ export class ExplorationScene extends Phaser.Scene {
       this.addHookPost(x, y);
     } else if (type === 'tidestone') {
       this.addTideShell(x, y);
+    } else if (type === 'mound') {
+      this.addMound(name, x, y);
     } else if (type === 'chest') {
       this.addChest(name, x, y);
     } else if (type === 'place') {
@@ -512,7 +517,7 @@ export class ExplorationScene extends Phaser.Scene {
 
   private usePlace(name: string) {
     const place = PLACES[name], turn = turnFor(session.state, name);
-    if (turn) return this.ui.say(place.name, turn.step.pages, { onDone: () => this.finishTurn(turn) });
+    if (turn) return this.ui.say(place.name, turn.step.pages, { portrait: place.portrait, onDone: () => this.finishTurn(turn) });
     if (name === 'echo-stone' && songsKnown(session.state).length && !session.state.has('echo-open')) return this.playEcho();
     if (place.effect === 'home') return this.openHome();
     if (name === 'village-board') return this.openBoard();
@@ -1033,12 +1038,34 @@ export class ExplorationScene extends Phaser.Scene {
         audio.sfx.find();
         session.state.set(flag);
         session.state.set(CHESTS[name].gives);
-        if (CHESTS[name].heart) session.state.addHeart();
-        session.state.data.coins += CHESTS[name].coins ?? 0;
-        const { item } = CHESTS[name], { data } = session.state;
-        if (item && !addToBag(data.bag, item, bagSlots(data))) data.storage[item] = (data.storage[item] ?? 0) + 1;
+        this.receive(CHESTS[name]);
         this.saveNow();
         this.ui.say('Chest', CHESTS[name].pages);
+      },
+    });
+  }
+
+  private receive({ item, coins = 0, heart }: { item?: ItemId; coins?: number; heart?: boolean }) {
+    const { data } = session.state;
+    if (heart) session.state.addHeart();
+    data.coins += coins;
+    if (item && !addToBag(data.bag, item, bagSlots(data))) data.storage[item] = (data.storage[item] ?? 0) + 1;
+  }
+
+  private addMound(name: string, x: number, y: number) {
+    const { state } = session, picture = () => (state.has(name) ? 'small-mound-open' : 'small-mound');
+    const mound = this.addPost(picture(), x, y);
+    this.usables.push({ x, y, use: () => this.ui.say('Small mound', [state.has(name) ? MOUND_TEXT.open : MOUND_TEXT.asleep]) });
+    this.mounds.push({
+      x, y, name,
+      wake: () => {
+        state.set(name);
+        this.receive(MOUNDS[name]);
+        this.saveNow();
+        mound.setTexture(picture());
+        audio.sfx.find();
+        addGlow(this, x, y - 2, 0.5, 0.5);
+        this.ui.say('Small mound', MOUNDS[name].pages);
       },
     });
   }
@@ -1684,6 +1711,7 @@ export class ExplorationScene extends Phaser.Scene {
       if (id === 'road') return this.songOfTheRoad();
       if (id === 'moon') return this.songOfTheMoon();
       if (id === 'tide') return this.songOfTheTide();
+      if (id === 'respect') return this.songOfRespect();
       this.ui.say('Lullaby', ['Everything around you becomes a little quieter. Somewhere, something yawns.', 'In a fight, a Tiyanak falls asleep when it hears this.']);
     } });
   }
@@ -1748,6 +1776,13 @@ export class ExplorationScene extends Phaser.Scene {
     // A little wider than the water, so it can never close over the player.
     if (this.tides.some(({ area: a }) => feet.x > a.x - 8 && feet.x < a.right + 8 && feet.y > a.y - 8 && feet.y < a.bottom + 8)) return no(TIDE_TEXT.inWater);
     this.turnTide();
+  }
+
+  /** Greets the nearest sleeping mound. */
+  private songOfRespect() {
+    const { feet } = this.player, near = this.mounds.find(({ x, y, name }) => !session.state.has(name) && Math.hypot(x - feet.x, y - feet.y) < 56);
+    if (near) near.wake();
+    else this.ui.say('Song of Respect', [MOUND_TEXT.nobody]);
   }
 
   /** `home`: the player is somewhere else, so the village is on the list too. */

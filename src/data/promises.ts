@@ -168,6 +168,23 @@ export const PROMISES: PromiseQuest[] = [
     ],
   },
   {
+    id: 'respect', name: 'Tabi-Tabi Po', when: 'song-road', also: 'nuno-blessing',
+    steps: [
+      {
+        who: 'nuno', hint: 'The Nuno misses an old greeting that was sung. Ask Aling Rosa about it.',
+        pages: ['"Hm! The polite one, and with a flute. Long ago, people did not only say it to us. They sang it."', '"Three of my cousins fell asleep in their mounds, waiting for that song. Ask the old woman who taught you to say tabi-tabi po."'],
+      },
+      {
+        who: 'aling-rosa', hint: 'Aling Rosa remembers the sung greeting. Go back to the Nuno in the forest.',
+        pages: ['Sung? Ay, anak... My lola did that! She bowed, and the song bowed with her. Down, and then up again.', 'I only taught you the words. The song was too old-fashioned, I thought. Go and sing it to him. Say sorry from me.'],
+      },
+      {
+        who: 'nuno', teaches: 'respect', hint: 'Play the Song of Respect next to three sleeping mounds: on the mountain, in Baryo Ulap and on Shell Island.',
+        pages: ['"Down, and up again. Yes. That is a bow! Tell her that I am not angry. I was only... waiting."', '"My cousins sleep on the smoky mountain, above the clouds, and on the island of shells. Greet them for me."', '"A lost Santelmo will listen too. In a fight, one of them will bow and go home. Now, play it back to me."'],
+      },
+    ],
+  },
+  {
     id: 'song', name: 'Half a Song', when: 'siyokoy-done',
     steps: [
       {

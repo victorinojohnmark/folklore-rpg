@@ -450,6 +450,7 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   m.add('gate', 'ulap-smoke', 46, 24, { w: 1, h: 2 }); m.add('exit', 'to-ulap', 47.3, 24, { w: 0.7, h: 2, to: 'ulap', at: 'from-mountain' }); m.add('point', 'from-ulap', 44.5, 25);
   for (const [x, y] of [[41, 20], [44, 29], [31, 9]]) { m.put(x, y, null); m.add('gather', 'abaca', x + 0.5, y + 0.5); }
   m.add('place', 'terraces', 24, 48); m.add('place', 'hamlet', 20, 24); m.add('place', 'tree', 24, 9);
+  m.put(40, 46, null); m.add('mound', 'mound-mountain', 40.5, 46.5); // two hidden mounds more: in Baryo Ulap and on Shell Island
   m.save('mountain');
 }
 
@@ -490,6 +491,7 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   m.add('point', 'spawn', 3, 18.2); m.add('point', 'from-mountain', 3, 18.2);
   m.add('exit', 'to-mountain', 0, 17, { w: 0.7, h: 2, to: 'mountain', at: 'from-ulap' });
   m.add('npc', 'lola-sinag', 19.2, 16.2); m.add('npc', 'banog', 36.5, 17.8); m.add('npc', 'tala', 24.6, 22.4);
+  m.put(28, 29, null); m.add('mound', 'mound-ulap', 28.5, 29.5);
   m.save('ulap');
 }
 
@@ -667,6 +669,7 @@ const reef = (m, spots) => { for (const [i, [x, y]] of spots.entries()) m.prop([
   for (const [item, spots] of Object.entries({ crab: [[8, 12], [44, 28], [25, 35], [40, 11]], capiz: [[6, 16], [32, 34], [46, 17], [18, 35]], coconut: [[23, 10], [42, 16], [13, 18]], herbs: [[31, 12], [20, 26]] }))
     for (const [x, y] of spots) { m.put(x, y, null); m.fill('ground', x, y, 1, 1, 'sand'); m.add('gather', item, x + 0.5, y + 0.5); }
   m.add('place', 'fishers', 30, 22); m.add('place', 'lagoon', 11, 29); m.add('place', 'coral', 16, 7);
+  m.put(11, 15, null); m.add('mound', 'mound-coast', 11.5, 15.5);
   m.save('coast');
 }
 

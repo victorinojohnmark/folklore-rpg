@@ -282,3 +282,10 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - It never works while the player stands in a pool or on a raft, so the water can never close over them.
 - Two small islands south of Shell Island: the first needs low tide, the second high tide. There is no shell there, so only the song opens the chest. The player can always play it again to go back.
 - Our own invention: the song, and the shell that remembers it.
+
+## The Song of Respect (2026-12-26)
+
+- "Tabi-tabi po" as a melody. The Nuno and Aling Rosa remember it together (*Tabi-Tabi Po*). The player needs the flute and the Nuno's blessing.
+- It opens three sleeping mounds, on the mountain, in Baryo Ulap and on Shell Island: 70 coins, one heart and one star iron. They are visible from the start, and a player without the song learns that someone sleeps inside.
+- In a fight, the nearest Santelmo bows and goes home, once in each fight. The player still gets the coins, because peace should not cost anything. The Lullaby can be used in the same fight.
+- The greeting and the Nuno in his mound are real folklore. The sung greeting, the sleeping cousins and the Santelmo that listens are our own invention.

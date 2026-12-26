@@ -6,10 +6,10 @@ import { makeWorld, type TiledMap } from '../src/systems/worldgen';
 import { AREAS } from '../src/data/areas';
 import { BATTLES } from '../src/data/battles';
 import { ITEMS } from '../src/data/items';
-import { CHESTS, EVENTS, GATES, LEVERS, OUTCOMES, PLACES, TORCHES, VILLAGERS } from '../src/data/text';
+import { CHESTS, EVENTS, GATES, LEVERS, MOUNDS, OUTCOMES, PLACES, TORCHES, VILLAGERS } from '../src/data/text';
 
 interface Thing { type: string; name: string; x: number; y: number; width: number; height: number; properties: { name: string; value: unknown }[] }
-const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, gate: GATES, torch: TORCHES, lever: LEVERS, event: EVENTS, fight: BATTLES, gather: ITEMS };
+const DATA: Record<string, object> = { npc: VILLAGERS, look: PLACES, chest: CHESTS, mound: MOUNDS, gate: GATES, torch: TORCHES, lever: LEVERS, event: EVENTS, fight: BATTLES, gather: ITEMS };
 
 const file = (area: string) => JSON.parse(readFileSync(`public/assets/maps/${area}.tmj`, 'utf8'));
 const read = (area: string, seed = 1) => {
@@ -77,6 +77,12 @@ it('keeps every page of text short enough for the dialogue box', () => {
   const speakers = [...Object.values(VILLAGERS), ...Object.values(PLACES)];
   for (const { pages } of Object.values(OUTCOMES)) for (const page of pages) expect(page.length, page).toBeLessThan(150);
   for (const s of speakers) for (const t of s.talks) for (const page of t.pages) expect(page.length, page).toBeLessThan(150);
+});
+
+it('hides every sleeping mound once, with a text that fits', () => {
+  const found = FIXED.flatMap((area) => read(area).things.filter((t) => t.type === 'mound').map((t) => t.name));
+  expect(found.sort()).toEqual(Object.keys(MOUNDS).sort());
+  for (const { pages } of Object.values(MOUNDS)) for (const page of pages) expect(page.length, page).toBeLessThan(150);
 });
 
 it('has one real Totoy, and every choice leads to a real place', () => {

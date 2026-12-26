@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { CLOTH_HEAL, DIZZY } from '../data/cloths';
 import { ENEMIES } from '../data/enemies';
-import { LULLABY, songFlag, type Song } from '../data/songs';
+import { FIGHT_SONGS, LULLABY, SPIRIT, songFlag, type Song, type SongId } from '../data/songs';
 import { AMULET } from '../data/text';
 import { TILE } from '../data/tiles';
 import { Enemy } from '../entities/Enemy';
@@ -86,7 +86,7 @@ export class BattleScene extends Phaser.Scene {
   private hitThisSwing = new Set<Enemy>();
   /** Not null while the player holds the flute. Everything else waits. */
   private flute: FluteStage | null = null;
-  private sang = false;
+  private sang = new Set<SongId>();
   private nextSnore = 0;
 
   constructor() {
@@ -106,7 +106,7 @@ export class BattleScene extends Phaser.Scene {
     this.swings = 0;
     this.safeUntil = this.leaving = this.nextSnore = 0;
     this.flute = null;
-    this.sang = false;
+    this.sang.clear();
     this.hitThisSwing.clear();
 
     this.drawArena();
@@ -187,7 +187,7 @@ export class BattleScene extends Phaser.Scene {
     const ms = Math.min(delta, 50); // a slow frame must not skip a whole warning
     const action = this.controls.actionPressed();
     const dodge = this.controls.dodgePressed();
-    const flute = this.controls.flutePressed() && session.state.has(songFlag('lullaby'));
+    const flute = this.controls.flutePressed() && FIGHT_SONGS.some((id) => session.state.has(songFlag(id)));
     if (this.ui.talking) {
       if (action) this.ui.advance();
       this.player.move({ x: 0, y: 0 });
@@ -222,7 +222,7 @@ export class BattleScene extends Phaser.Scene {
   // ---- The flute ----
 
   private takeFlute() {
-    if (this.sang) return this.ui.showAreaName('They know that song now');
+    if (FIGHT_SONGS.every((id) => this.sang.has(id) || !session.state.has(songFlag(id)))) return this.ui.showAreaName('They know that song now');
     this.hold(true); // the next update after the flute lets everything go on
     this.flute = new FluteStage(this.ui, {
       title: 'Bamboo flute', songs: songsKnown(session.state), onNote: () => {},
@@ -231,12 +231,25 @@ export class BattleScene extends Phaser.Scene {
     });
   }
   private sing({ id }: Song) {
-    if (id !== 'lullaby') return this.ui.showAreaName('Not in a fight!');
+    if (!FIGHT_SONGS.includes(id)) return this.ui.showAreaName('Not in a fight!');
+    if (this.sang.has(id)) return this.ui.showAreaName('They know that song now');
+    if (id === 'respect') return this.greetSpirit();
     const babies = this.enemies.filter((enemy) => enemy.config.sprite === LULLABY.sprite);
     if (!babies.length) return this.ui.showAreaName('Only a Tiyanak listens');
-    this.sang = true;
+    this.sang.add('lullaby');
     for (const { brain } of babies) brain.sleep(LULLABY.sleepMs);
     this.ui.showAreaName('It falls asleep...');
+  }
+  /** The nearest Santelmo stops fighting and goes home. */
+  private greetSpirit() {
+    const { x, y } = this.player, far = (e: Enemy) => Math.hypot(e.x - x, e.y - y);
+    const [spirit] = this.enemies.filter((enemy) => enemy.config.sprite === SPIRIT).sort((a, b) => far(a) - far(b));
+    if (!spirit) return this.ui.showAreaName('Only a Santelmo listens');
+    this.sang.add('respect');
+    this.ui.showAreaName('It bows, and goes home');
+    spirit.setFrame(0);
+    this.tweens.add({ targets: spirit, scaleY: { from: 0.7, to: 1 }, duration: 500 });
+    this.sendOff(spirit, 70, 1500);
   }
   private snore() {
     if (this.now < this.nextSnore) return;
@@ -527,11 +540,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private driveAway(enemy: Enemy) {
+    enemy.setFrame(3);
+    this.sendOff(enemy, 20, 500);
+    if (enemy.config.legs && this.legs) this.tweens.add({ targets: this.legs, alpha: 0, duration: 500 });
+  }
+  /** Out of the fight. The last one ends it. */
+  private sendOff(enemy: Enemy, up: number, duration: number) {
     Phaser.Utils.Array.Remove(this.enemies, enemy);
     enemy.disableBody(false, false);
-    enemy.setFrame(3);
-    this.tweens.add({ targets: enemy, alpha: 0, y: enemy.y - 20, duration: 500, onComplete: () => enemy.destroy() });
-    if (enemy.config.legs && this.legs) this.tweens.add({ targets: this.legs, alpha: 0, duration: 500 });
+    this.tweens.add({ targets: enemy, alpha: 0, y: enemy.y - up, duration, onComplete: () => enemy.destroy() });
     if (this.enemies.length === 0) this.finish('win');
   }
 

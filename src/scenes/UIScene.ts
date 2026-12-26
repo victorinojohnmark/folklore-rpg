@@ -5,7 +5,7 @@ import { keysHeld, roomFlag, type Dungeon, type Link } from '../data/dungeon';
 import { GOALS } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { WEAPONS } from '../data/weapons';
-import { NOTES, songFlag, type Note, type Song } from '../data/songs';
+import { FIGHT_SONGS, NOTES, songFlag, type Note, type Song } from '../data/songs';
 import { AMULET, CHESTS, GATES } from '../data/text';
 import { audio } from '../systems/audio';
 import { timeLeft } from '../systems/clock';
@@ -195,7 +195,7 @@ export class UIScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     this.pauseButton.setVisible(!this.talking && !this.menuOpen && !this.fluteOpen);
-    touch.showFlute(session.state.has(songFlag(this.scene.isActive('Battle') ? 'lullaby' : 'road')));
+    touch.showFlute((this.scene.isActive('Battle') ? FIGHT_SONGS : ['road' as const]).some((id) => session.state.has(songFlag(id))));
     touch.setMode(this.talking || this.mapOpen ? 'none' : this.fluteOpen ? 'flute' : this.menu ? 'menu' : this.scene.isActive('Battle') ? 'fight' : 'walk');
     this.drawHearts();
     this.drawGear();

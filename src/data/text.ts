@@ -632,6 +632,17 @@ export const TIDE_TEXT = {
   cave: 'The water in here does not listen to a flute. It only knows the giant shells.',
   inWater: 'The sand is wet under your feet. Better not call the sea while you stand in its bed!',
 };
+/** Hidden mounds. Each one opens once, for the Song of Respect. */
+export const MOUND_TEXT = {
+  asleep: 'You bow your head and say, "Tabi-tabi po." Nothing moves. Someone sleeps in this small mound, very deeply.',
+  open: '"Tabi-tabi po." Two small eyes blink at you from the warm light, and close again, happy.',
+  nobody: 'The song bows, down and up again. The wind is polite, and waits until you finish. But no sleeping mound is near.',
+};
+export const MOUNDS: Record<string, { pages: string[]; coins?: number; item?: ItemId; heart?: boolean }> = {
+  'mound-mountain': { coins: 70, pages: ['A small door opens in the earth. "Who sings? Is the smoke gone? Did I miss the harvest?"', '"I sat on these for a hundred years, and they are not even soft. Take them!" You got 70 coins!'] },
+  'mound-ulap': { heart: true, pages: ['A small door opens in the earth. "That song... The weavers sang it when they built the first house here."', '"You remembered us. So now we will remember you." You gained one more heart!'] },
+  'mound-coast': { item: 'star-iron', pages: ['A small door opens, and sand falls out. "Quietly, please! I came to the sea to sleep. ...But you sang it well."', '"This fell from the sky and nearly broke my roof. You can have it." You got STAR IRON!'] },
+};
 export const CHESTS: Record<string, { pages: string[]; gives: string; /** Goes in the bag, or home if the bag is full. */ item?: ItemId; smallKey?: boolean; heart?: boolean; coins?: number }> = {
   'burrow-bamboo-chest': { gives: 'burrow-bamboo-done', item: 'star-iron', pages: ['Under the last plate, something hums. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
   'burrow-cogon-chest': { gives: 'burrow-cogon-done', item: 'star-iron', pages: ['They kept it because it shines. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },

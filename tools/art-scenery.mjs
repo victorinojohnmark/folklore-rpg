@@ -420,6 +420,12 @@ export function drawScenery(out) {
     for (const [y, color, light] of [[13, 'ffe08a', 'fffbe0'], [22, '8ff0ff', 'ffffff'], [31, 'f58a72', 'ffd0c0'], [40, '9ad84c', 'eaff9c']]) part(c, W, H, (t) => { t.oval(17, y, 3.6, 3.4, color); t.oval(16.4, y - 0.8, 1.4, 1.2, light); }, STONE[0]);
     for (const [x, y, rx, ry] of [[6, 51, 5, 3.6], [28, 52, 5, 3.4]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, LEAF, rand), LEAF_INK);
   });
+  for (const open of [false, true]) prop(open ? 'small-mound-open' : 'small-mound', 34, 28, (c, _r, W, H) => { // a home of earth with a tiny door
+    const rand = seeded(12), EARTH = ['4e3228', '74503a', '9c7450'];
+    part(c, W, H, (t) => t.ball(17, 23, 15, 5, EARTH)); part(c, W, H, (t) => { t.ball(17, 15, 12, 11, EARTH); for (let i = 0; i < 9; i++) t.dot(9 + rand() * 16, 8 + rand() * 14, rand() < 0.5 ? EARTH[0] : 'bd9468'); });
+    part(c, W, H, (t) => { t.oval(17, 18, 4.6, 5, open ? 'ffb347' : WOOD[2]); t.rect(13, 18, 9, 7, open ? 'ffb347' : WOOD[2]); if (open) { t.oval(17, 20, 3, 4, 'fff0a8'); t.rect(15, 19, 1, 2, DARK); t.rect(18, 19, 1, 2, DARK); } else { t.rect(15, 15, 1, 10, WOOD[1]); t.rect(19, 15, 1, 10, WOOD[1]); } });
+    for (const [x, y, rx, ry] of [[11, 6, 6, 3.4], [21, 5, 7, 3.6], [4, 23, 4, 3], [30, 24, 4, 3]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, LEAF, rand), LEAF_INK);
+  });
   prop('omen-tree', 72, 88, (c, _r, W, H) => { // old and bare, at the edge of the clouds
     const bark = [WOOD[1], WOOD[3], WOOD[4]];
     part(c, W, H, (t) => { trunk(t, 34, 42, H - 1, 12, 17); for (const [x0, y0, x1, y1, a, b] of [[34, 48, 15, 28, 4, 2.4], [15, 28, 6, 12, 2.4, 1], [16, 30, 3, 31, 1.8, 0.8], [34, 46, 42, 20, 4.4, 2.6], [42, 20, 36, 4, 2.4, 1], [41, 27, 60, 21, 2.6, 1.8], [60, 21, 68, 10, 1.8, 0.9]]) t.limb(x0, y0, x1, y1, a, b, bark); });
