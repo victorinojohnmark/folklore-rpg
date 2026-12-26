@@ -479,8 +479,13 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   for (let x = 0; x < 40; x += 2) m.put(x + (x % 4 ? 1 : 0), 2 + (x % 6 ? 0 : 1), 'pine');
   for (let x = 0; x < 42; x++) m.put(x, 0, 'pine');
   for (let y = 3; y < 31; y++) if (![17, 18, 23, 24].includes(y)) m.put(0, y, 'pine');
-  for (const [x, y] of [[4, 6], [12, 7], [15, 10], [17, 6], [27, 6], [30, 5], [37, 7], [3, 10], [38, 10], [18, 22]]) m.put(x, y, 'pine');
-  for (const [x, y] of [[6, 8], [14, 5], [19, 8], [25, 4], [33, 7], [36, 5], [2, 27], [39, 28]]) { m.put(x, y, null); m.add('gather', 'abaca', x + 0.5, y + 0.5); }
+  for (const [x, y] of [[13, 7], [15, 10], [17, 6], [27, 6], [30, 5], [37, 7], [38, 10], [18, 22]]) m.put(x, y, 'pine');
+  // A corner closed by bushes and rocks. The stone next to it opens it.
+  for (let x = 1; x < 7; x++) { m.put(x, 5, 'bush'); m.put(x, 9, 'bush'); }
+  for (const y of [6, 8]) m.put(6, y, 'bush');
+  m.add('gate', 'echo-rocks', 6, 7, { w: 1, h: 1 }); m.add('chest', 'echo-chest', 2.5, 7.5);
+  m.prop('echo-stone', 9, 5.8, [8, 5, 2, 1]); m.add('look', 'echo-stone', 9, 5.5);
+  for (const [x, y] of [[12, 9], [14, 5], [19, 8], [25, 4], [33, 7], [36, 5], [2, 27], [39, 28]]) { m.put(x, y, null); m.add('gather', 'abaca', x + 0.5, y + 0.5); }
   for (const [item, x, y] of [['rice', 7, 28], ['rice', 14, 27], ['rice', 31, 28], ['herbs', 20, 26], ['herbs', 38, 26]]) m.add('gather', item, x + 0.5, y + 0.5);
   m.add('point', 'spawn', 3, 18.2); m.add('point', 'from-mountain', 3, 18.2);
   m.add('exit', 'to-mountain', 0, 17, { w: 0.7, h: 2, to: 'mountain', at: 'from-ulap' });

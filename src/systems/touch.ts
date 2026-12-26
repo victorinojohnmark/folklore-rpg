@@ -2,9 +2,9 @@ import { audio } from './audio';
 import { keepFullscreen } from './fullscreen';
 import type { Direction } from './movement';
 
-export type TouchKey = 'action' | 'dodge' | 'bag' | 'map' | 'pause' | 'escape' | 'up' | 'down' | 'left' | 'right';
+export type TouchKey = 'action' | 'dodge' | 'bag' | 'map' | 'pause' | 'escape' | 'flute' | 'up' | 'down' | 'left' | 'right';
 /** Which buttons make sense now. In `none`, the player taps the game itself. */
-export type TouchMode = 'none' | 'title' | 'walk' | 'fight' | 'menu';
+export type TouchMode = 'none' | 'title' | 'walk' | 'fight' | 'menu' | 'flute';
 
 /** A tap that no scene reads in this time is forgotten, so it cannot do something later. */
 const KEEP_MS = 250;
@@ -19,7 +19,7 @@ export function stickDirection(dx: number, dy: number): Direction {
 
 /** Names the buttons on the screen instead of the keys. */
 export const touchWords = (text: string) => text
-  .replace(/\bPress B\b/g, 'Tap BAG').replace(/\b([Pp])ress SPACE\b/g, (_, p) => (p === 'P' ? 'Tap A' : 'tap A'))
+  .replace(/\bPress B\b/g, 'Tap BAG').replace(/\bPress F\b/g, 'Tap FLUTE').replace(/\b([Pp])ress SPACE\b/g, (_, p) => (p === 'P' ? 'Tap A' : 'tap A'))
   .replace(/\bPress Space\b/g, 'Tap').replace(/\bSPACE\b/g, 'A').replace(/\bSHIFT\b/g, 'B').replace(/\bTAB\b/g, 'MAP');
 
 class Touch {
@@ -50,6 +50,11 @@ class Touch {
     this.mode = mode;
     if (mode !== 'walk' && mode !== 'fight') this.letGo();
     if (this.root) this.root.dataset.mode = mode;
+  }
+
+  /** The flute button is there only when the player has a flute. */
+  showFlute(has: boolean) {
+    this.root?.toggleAttribute('data-has-flute', has);
   }
 
   /** Puts the controls on the page. They stay hidden until the player uses a touch screen. */

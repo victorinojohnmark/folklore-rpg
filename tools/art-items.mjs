@@ -138,6 +138,12 @@ export const ITEM_ART = {
   terraceCloth(c) { // green steps, like the rice fields
     folded(c, (x, y) => { const step = (y + (Math.floor(x / 4) % 2) * 2) % 9; return step < 1 ? 'ffe08a' : step < 5 ? '469a45' : step < 6 ? '185643' : '7cc04b'; }, 'd89b4a');
   },
+  fluteItem(c) { // a bamboo flute with a red thread
+    part(c, (t) => { t.limb(5, 27, 27, 5, 3, 2.6, ['8a6a2c', 'd8b45c', 'ffe9a4']); });
+    for (const [x, y] of [[12, 20], [15, 17], [18, 14], [21, 11]]) { c.oval(x, y, 1.6, 1.6, '4a2a18'); c.dot(x - 1, y - 1, '6e4030'); }
+    c.line(7, 23, 10, 26, 1, '6e8a3c'); c.line(23, 7, 26, 10, 1, '6e8a3c');
+    part(c, (t) => { t.line(8, 22, 12, 26, 2, 'd8393f'); t.line(11, 26, 13, 30, 1, 'd8393f'); t.line(10, 26, 9, 30, 1, 'f58a72'); });
+  },
   kalamay(c) { // sticky brown cake on a banana leaf
     leaf(c, 2, 25, 30, 21, 6);
     part(c, (t) => { t.oval(16, 19, 11, 6.4, '6e3418'); t.oval(16, 15, 11, 6.4, '9c5224'); t.oval(15, 14, 9, 4.8, 'c4783a'); t.oval(13, 12.6, 4, 1.6, 'f0b46a'); });

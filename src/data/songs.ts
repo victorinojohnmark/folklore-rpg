@@ -1,0 +1,25 @@
+/** The four holes of the bamboo flute, one for each arrow. All of them sound good together. */
+export type Note = 'down' | 'left' | 'right' | 'up';
+export const NOTES: Record<Note, { hz: number; color: number }> = {
+  down: { hz: 392, color: 0x9ad84c }, // G4
+  left: { hz: 440, color: 0xf58a72 }, // A4
+  right: { hz: 523.25, color: 0x8ff0ff }, // C5
+  up: { hz: 659.25, color: 0xffe08a }, // E5
+};
+
+export type SongId = 'road' | 'moon';
+export interface Song { id: SongId; name: string; notes: Note[] }
+/** No song may be the end of another one, or the shorter one would start too early. */
+export const SONGS: Record<SongId, Song> = {
+  road: { id: 'road', name: 'Song of the Road', notes: ['down', 'left', 'right', 'up', 'right'] },
+  moon: { id: 'moon', name: 'Song of the Moon', notes: ['up', 'right', 'left', 'up', 'left'] },
+};
+/** Set when the player learned a song. The first song comes with the flute. */
+export const songFlag = (id: SongId) => `song-${id}`;
+
+/** What the echo stone in Baryo Ulap hums. Each round is longer. */
+export const ECHO: Note[][] = [
+  ['left', 'right', 'up'],
+  ['up', 'up', 'left', 'down'],
+  ['down', 'right', 'left', 'right', 'up'],
+];

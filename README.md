@@ -30,6 +30,7 @@ Seven moons once kept every name, song and promise. The Bakunawa ate six of them
 | Dodge | Shift | B |
 | Bag | B | BAG |
 | Map | Tab | MAP |
+| Flute (after Apo Ines makes it) | F, then the arrow keys | FLUTE, then the arrow buttons |
 | Pause, volume | Esc or P | The button next to the hearts |
 | Mute | M | SOUND |
 

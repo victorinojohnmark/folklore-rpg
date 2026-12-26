@@ -31,6 +31,9 @@
       #touch .small { width: 52px; height: 36px; border-radius: 10px; }
       #touch .bag { right: calc(12px + env(safe-area-inset-right)); bottom: calc(148px + env(safe-area-inset-bottom)); }
       #touch .map { right: calc(70px + env(safe-area-inset-right)); bottom: calc(148px + env(safe-area-inset-bottom)); }
+      #touch .flute { right: calc(128px + env(safe-area-inset-right)); bottom: calc(148px + env(safe-area-inset-bottom)); }
+      #touch .note { width: 62px; height: 62px; right: calc(var(--x) + env(safe-area-inset-right)); bottom: calc(var(--y) + env(safe-area-inset-bottom)); }
+      #touch .note::after { content: ''; position: absolute; inset: 17px; background: var(--color); clip-path: polygon(50% 0, 100% 60%, 68% 60%, 68% 100%, 32% 100%, 32% 60%, 0 60%); transform: rotate(var(--turn)); }
       #touch .close { right: calc(12px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 84px; height: 44px; }
       #touch .full, #touch .sound { width: 64px; height: 34px; bottom: calc(10px + env(safe-area-inset-bottom)); }
       #touch .sound { left: calc(10px + env(safe-area-inset-left)); }
@@ -42,6 +45,8 @@
       #touch .turn,
       #touch[data-mode='walk'] :is(.stick, .a, .b, .bag, .map),
       #touch[data-mode='fight'] :is(.stick, .a, .b),
+      #touch[data-has-flute][data-mode='walk'] .flute,
+      #touch[data-mode='flute'] :is(.note, .close),
       #touch[data-mode='menu'] :is(.close, .sound, .full),
       #touch[data-mode='title'] :is(.sound, .full, .install) { visibility: visible; }
 
@@ -88,6 +93,11 @@
       <button class="b" data-key="dodge" aria-label="Dodge">B</button>
       <button class="small bag" data-key="bag">BAG</button>
       <button class="small map" data-key="map">MAP</button>
+      <button class="small flute" data-key="flute">FLUTE</button>
+      <button class="note" data-key="up" aria-label="High note" style="--x: 72px; --y: 200px; --color: #ffe08a; --turn: 0deg"></button>
+      <button class="note" data-key="left" aria-label="Second note" style="--x: 132px; --y: 140px; --color: #f58a72; --turn: -90deg"></button>
+      <button class="note" data-key="right" aria-label="Third note" style="--x: 12px; --y: 140px; --color: #8ff0ff; --turn: 90deg"></button>
+      <button class="note" data-key="down" aria-label="Low note" style="--x: 72px; --y: 80px; --color: #9ad84c; --turn: 180deg"></button>
       <button class="small close" data-key="escape">CLOSE</button>
       <button class="small sound" aria-label="Sound on or off">SOUND</button>
       <button class="small full" aria-label="Full screen">FULL</button>

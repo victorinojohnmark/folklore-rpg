@@ -1,4 +1,5 @@
 import { PROMISES, type PromiseQuest, type Step } from '../data/promises';
+import { songFlag } from '../data/songs';
 import { takeOne } from './bag';
 import type { GameState } from './GameState';
 
@@ -28,6 +29,7 @@ export function finish(state: GameState, { quest, step, number }: Turn): boolean
   state.set(flag(quest.id, number + 1));
   state.data.coins += step.coins ?? 0;
   if (step.heart) state.addHeart();
+  if (step.teaches) state.set(songFlag(step.teaches));
   return true;
 }
 

@@ -16,7 +16,7 @@ import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { addToBag, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
-import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
+import { addTime, darknessAt, isNight, MORNING, NIGHTFALL } from '../systems/clock';
 import { addAir, addDarkness, addFire, addFog, addGlow, addNightLight, addSky, addSmoke, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { EmberPuzzle } from '../systems/EmberPuzzle';
@@ -31,6 +31,9 @@ import { noteWin, pagesKnown } from '../systems/notebook';
 import { greeting, nowKnows, turnBack } from '../systems/memory';
 import { CHAPTERS, TURNED_BACK } from '../data/story';
 import { RUMOR } from '../data/burrows';
+import { ECHO, NOTES, SONGS, type Note, type SongId } from '../data/songs';
+import { songsKnown } from '../systems/flute';
+import { FluteStage } from './FluteStage';
 import { ALL_FIXED, REPAIRS, type RepairId } from '../data/repairs';
 import { isFixed, repair, ridesFor } from '../systems/repairs';
 import { finish, promisesMade, turnFor, type Turn } from '../systems/promises';
@@ -143,6 +146,8 @@ export class ExplorationScene extends Phaser.Scene {
   private solidLayer!: Phaser.Tilemaps.TilemapLayer;
   private pushed = 0;
   private lostPath = new LostPath(LOST_ORDER);
+  /** Not null while the player holds the flute. */
+  private flute: FluteStage | null = null;
 
   constructor() {
     super('Exploration');
@@ -184,6 +189,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.tides = [];
     this.posts = [];
     this.moon = null;
+    this.flute = null;
     if (area !== 'cave-lost') this.lostPath = new LostPath(LOST_ORDER);
     if (area === 'forest') this.prepareWorld(at === 'from-village');
     if (isLand(area)) state.data[area] ??= newWorld();
@@ -303,10 +309,17 @@ export class ExplorationScene extends Phaser.Scene {
       this.prompt.setVisible(false);
       return this.ui.menuInput(this.controls.verticalPressed(), action, this.controls.cancelPressed(), this.controls.horizontalPressed());
     }
+    if (this.flute) {
+      this.player.move({ x: 0, y: 0 });
+      this.prompt.setVisible(false);
+      const [note, put, cancel] = [this.controls.notePressed(), this.controls.flutePressed(), this.controls.cancelPressed()];
+      return this.flute.update(Math.min(delta, 100), note, action, put || cancel);
+    }
     if (this.startChapter()) return;
     if (this.controls.pausePressed()) return this.openPause();
     if (this.controls.bagPressed()) return this.openBag();
     if (this.controls.mapPressed()) return this.openMap();
+    if (this.controls.flutePressed() && songsKnown(session.state).length) return this.playFlute();
 
     if (this.passTime(Math.min(delta, 100))) return;
     const direction = this.controls.direction();
@@ -357,8 +370,12 @@ export class ExplorationScene extends Phaser.Scene {
     const before = isNight(state.data.time);
     state.data.time = addTime(state.data.time, ms);
     this.drawTime();
-    const night = isNight(state.data.time);
-    if (night === before) return false;
+    return isNight(state.data.time) !== before && this.skyChanged();
+  }
+
+  /** Day became night, or night became day. Returns true if something opened. */
+  private skyChanged(): boolean {
+    const { state } = session, night = isNight(state.data.time);
     this.encounters.reset(); // some safe steps to get home
     this.playMusic();
     this.ui.showAreaName(night ? 'Night falls' : 'Morning');
@@ -474,6 +491,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.floatText(turn.step.hint ? 'New promise note' : 'Promise kept!');
     this.showPromises();
     this.saveNow();
+    if (turn.step.teaches) this.learnSong(turn.step.teaches);
   }
 
   private choose(title: string, choices: NonNullable<Talk['choices']>) {
@@ -495,6 +513,7 @@ export class ExplorationScene extends Phaser.Scene {
   private usePlace(name: string) {
     const place = PLACES[name], turn = turnFor(session.state, name);
     if (turn) return this.ui.say(place.name, turn.step.pages, { onDone: () => this.finishTurn(turn) });
+    if (name === 'echo-stone' && songsKnown(session.state).length && !session.state.has('echo-open')) return this.playEcho();
     if (place.effect === 'home') return this.openHome();
     if (name === 'village-board') return this.openBoard();
     if (isFixed(session.state, 'kalesa')) {
@@ -766,6 +785,7 @@ export class ExplorationScene extends Phaser.Scene {
       })),
       ...(data.charms.length ? [{ label: 'Charms', icon: CHARMS[data.charm ?? data.charms[0]].icon, about: data.charm ? `You wear: ${CHARMS[data.charm].name}.` : 'You wear none.', run: () => this.openCharms() }] : []),
       ...(data.cloths.length ? [{ label: 'Cloths', icon: CLOTHS[data.cloth ?? data.cloths[0]].icon, about: data.cloth ? `You wear: ${CLOTHS[data.cloth].name}.` : 'You wear none.', run: () => this.openCloths() }] : []),
+      ...(songsKnown(session.state).length ? [{ label: 'Flute', icon: 31, about: 'A bamboo flute from Apo Ines. Play a song you know.', run: () => { this.ui.closeMenu(); this.playFlute(); } }] : []),
       { label: 'Journal', icon: 18, about: `Now: ${session.state.pick(GOALS).text || 'Enjoy the new morning.'}`, run: () => this.openJournal() },
       ...(promisesMade(session.state).length ? [{ label: 'Promises', icon: 18, about: 'Small things you said you would do for people.', run: () => this.openPromises() }] : []),
     ], { grid: true });
@@ -1645,8 +1665,76 @@ export class ExplorationScene extends Phaser.Scene {
     }), { label: 'A rumor', about: RUMOR, run: () => audio.sfx.blip() }]);
   }
 
-  private openRides() {
-    const rides = ridesFor(session.state);
+  // ---- The flute ----
+
+  private takeFlute(options: Omit<ConstructorParameters<typeof FluteStage>[1], 'songs' | 'onNote' | 'onClose'>, other?: Direction) {
+    this.player.move({ x: 0, y: 0 });
+    this.flute = new FluteStage(this.ui, {
+      ...options, songs: songsKnown(session.state),
+      onNote: (note, mine) => this.floatNote(note, mine || !other ? { x: this.player.x, y: this.player.y - 26 } : other),
+      onClose: () => { this.flute = null; this.playMusic(); },
+    });
+  }
+  private playFlute() {
+    this.takeFlute({ title: 'Bamboo flute', onSong: ({ id }) => (id === 'road' ? this.songOfTheRoad() : this.songOfTheMoon()) });
+  }
+  private learnSong(id: SongId) {
+    this.takeFlute({ title: '', echo: [SONGS[id].notes], onEcho: () => this.floatText(`Learned: ${SONGS[id].name}`) });
+  }
+  private playEcho() {
+    const { feet } = this.player, stone = this.usables.filter((u) => Math.hypot(u.x - feet.x, u.y - feet.y) < 48).sort((a, b) => Math.hypot(a.x - feet.x, a.y - feet.y) - Math.hypot(b.x - feet.x, b.y - feet.y))[0];
+    this.takeFlute({ title: '', echo: ECHO, onEcho: () => {
+      session.state.set('echo-open');
+      this.cameras.main.shake(250, 0.004);
+      this.openGates();
+      this.saveNow();
+      this.ui.say('Echo stone', ['The stone hums your melody back, louder and louder. Next to it, the rocks roll away!']);
+    } }, stone && { x: stone.x, y: stone.y - 40 });
+  }
+  /** A small light in the color of the note floats up. */
+  private floatNote(note: Note, { x, y }: Direction) {
+    const light = this.add.image(Math.round(x), Math.round(y), 'glow').setScale(0.3).setTint(NOTES[note].color).setBlendMode(Phaser.BlendModes.ADD).setDepth(31);
+    this.tweens.add({ targets: light, x: x + Phaser.Math.Between(-14, 14), y: y - 26, alpha: 0, duration: 1000, onComplete: () => light.destroy() });
+  }
+
+  /** Songs only work under the open sky. */
+  private get openSky() {
+    const { dungeon, timeless, boat } = AREAS[this.zone];
+    return !dungeon && !timeless && !boat;
+  }
+  private songOfTheRoad() {
+    if (!this.openSky) return this.ui.say('Song of the Road', ['The song sounds small here. No horse can hear it.']);
+    if (!isFixed(session.state, 'kalesa')) return this.ui.say('Song of the Road', ['Far away, a little horse answers! But its kalesa is still broken. The village board says what it needs.']);
+    this.openRides(session.state.data.area !== 'village');
+  }
+  /** The moon runs over the sky, and night becomes day, or day becomes night. */
+  private songOfTheMoon() {
+    const { state } = session;
+    if (!this.openSky) return this.ui.say('Song of the Moon', ['The song sounds small here. The moon cannot hear it.']);
+    this.leaving = true;
+    const night = isNight(state.data.time);
+    const shade = this.add.rectangle(-4, -4, 490, 282, 0x0a1030).setOrigin(0).setScrollFactor(0).setDepth(60).setAlpha(0);
+    const moon = this.add.image(240, night ? 80 : 320, 'big-moon').setScrollFactor(0).setDepth(61);
+    if (night) moon.setAlpha(0);
+    this.tweens.add({ targets: shade, alpha: 0.85, duration: 600, yoyo: true, hold: 900 });
+    this.tweens.add({ targets: moon, y: night ? 320 : 80, alpha: { from: 1, to: 1 }, angle: night ? 90 : -90, delay: 300, duration: 1300, ease: 'Sine.easeInOut' });
+    this.time.delayedCall(1200, () => {
+      state.data.time = night ? MORNING : NIGHTFALL;
+      this.drawTime();
+    });
+    this.time.delayedCall(2100, () => {
+      shade.destroy();
+      moon.destroy();
+      this.leaving = false;
+      this.skyChanged();
+      this.saveNow();
+    });
+  }
+
+  /** `home`: the player is somewhere else, so the village is on the list too. */
+  private openRides(home = false) {
+    const village = { label: 'Home', about: 'Ride home to the village.', to: 'village' as AreaId, at: session.state.data.area === 'coast' ? 'from-sea' : 'kalesa' };
+    const rides = [...(home ? [village] : []), ...ridesFor(session.state)];
     if (!rides.length) return this.ui.say('Kalesa', ['Kidlat shakes his head. He only goes to places you already reached.']);
     this.ui.openMenu('Where to?', () => rides.map(({ label, about, to, at }): MenuItem => ({
       label, about,

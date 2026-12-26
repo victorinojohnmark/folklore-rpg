@@ -397,6 +397,7 @@ export const VILLAGERS: Record<string, Speaker> = {
     talks: [
       { pages: ['If you drop something over the edge, it falls into the clouds. I dropped a spoon. I am still waiting for the sound.'] },
       { when: 'won-siyokoy', pages: ['On a clear day you can see the sea from here! It looks like a blue cloth that somebody shakes.'] },
+      { when: 'song-road', pages: ['You have a flute! There is a tall stone behind the first house. When I shout at it, it hums back.', 'I think it wants to talk, but I do not know its words. Maybe your flute does.'] },
       { when: 'the-end', pages: ['The moon came so close that I could count its spots! I waved, and something under the clouds waved back.'] },
     ],
   },
@@ -571,6 +572,13 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
     ],
   },
   'ulap-sign': { name: 'Sign', talks: [{ pages: ['EAST: Baryo Ulap, the weavers. "Come in, sit down, do not cut the thread."'] }] },
+  'echo-stone': {
+    name: 'Echo stone',
+    talks: [
+      { pages: ['A tall stone with four colored marks. It hums three notes, and then it waits.', 'You hum back, but it only waits. Maybe it wants a real instrument.'] },
+      { when: 'echo-open', pages: ['The stone hums the whole melody by itself now. It sounds happy.'] },
+    ],
+  },
   'old-loom': { name: 'Old loom', talks: [{ pages: ['A very old loom. The cloth on it was never finished, but there is no dust on the threads.'] }, { when: 'promise-dream-3', pages: ['Lola Sinag works here again. Seven moons, and one small person. It is almost done.'] }] },
   'omen-tree': { name: 'Old tree', talks: [{ pages: ['An old tree at the edge of the clouds, with a red cloth around it. You say "tabi-tabi po", just in case.'] }] },
   'cloud-view': { name: 'The edge', talks: [{ pages: ['White clouds, as far as you can see. Somewhere below are the forest, the baryo and the sea.', 'It is so quiet that you can hear the looms.'] }] },
@@ -625,6 +633,7 @@ export const CHESTS: Record<string, { pages: string[]; gives: string; /** Goes i
   'burrow-cogon-chest': { gives: 'burrow-cogon-done', item: 'star-iron', pages: ['They kept it because it shines. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
   'burrow-palms-chest': { gives: 'burrow-palms-done', item: 'star-iron', pages: ['The smoke left black marks on everything but this. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
   'burrow-deep-chest': { gives: 'burrow-deep-done', item: 'star-iron', pages: ['So it was not empty at all. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
+  'echo-chest': { gives: 'echo-coins', coins: 120, pages: ['Someone hid this where only music could find it. You found 120 coins!', 'There is a small paper, too: "If you can read this, come and play with us." It is very, very old.'] },
   'mirror-chest': { gives: MIRROR, pages: ['You found the MOON MIRROR! Even in the dark, it shows a small, bright moon.', 'Stand next to an old mirror and press SPACE to turn it. Bend the moonlight until it reaches a stone eye.'] },
   'lens-chest': { gives: 'lens-key', smallKey: true, pages: ['You found a SMALL KEY! It is as pale as bone, but it is only silver.'] },
   'eyes-chest': { gives: 'eyes-key', smallKey: true, pages: ['You found a SMALL KEY! It is still warm from the light.'] },
@@ -680,6 +689,7 @@ interface GateText {
   opened: string;
 }
 export const GATES: Record<string, GateText> = {
+  'echo-rocks': { needs: 'echo-open', rocks: true, locked: 'Heavy rocks. They shake a little when the stone next to them hums.', opened: '' },
   'burrow-stones': { needs: 'burrow-stones-set', locked: 'No keyhole. There are two plates on the floor of this room...', opened: '' },
   'burrow-smoke': { needs: 'burrow-smoke-gone', key: FAN, smoke: true, locked: 'Old smoke fills this corner. It smells sweet, like tobacco. Only a strong wind could clear it.', opened: 'You wave the fan. The smoke rolls away!' },
   'burrow-crack': { needs: 'burrow-wall-broken', crack: true, locked: '', opened: 'The old wall falls down. There is something behind it!' },

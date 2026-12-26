@@ -3,6 +3,8 @@ export const HOUR_MS = 20_000;
 export const MORNING = 6;
 const NIGHT_START = 19;
 const NIGHT_END = 5;
+/** Fully dark. The Song of the Moon brings the player here. */
+export const NIGHTFALL = 19.5;
 
 export const isNight = (hour: number) => hour >= NIGHT_START || hour < NIGHT_END;
 

@@ -254,3 +254,12 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 
 - A tap makes the game full screen, and any tap brings it back after the phone was asleep (`src/systems/fullscreen.ts`). Browsers do not allow it without a tap. The FULL button turns it off, and the browser remembers that.
 - The installed game has no FULL button, so there it always comes back. iPhones cannot do this in the browser, only in the installed game.
+
+## The bamboo flute (2026-12-26)
+
+- After the Kapre, Apo Ines makes a flute from one bamboo. It has four notes, one for each arrow (G, A, C, E, so they always fit together). F takes it out; phones have a FLUTE button and four note buttons. The rest of the game waits meanwhile.
+- **Song of the Road** (Apo Ines) calls the kalesa from anywhere under the open sky. **Song of the Moon** (the White Lady, at night) turns day to night or night to day, so nobody has to wait for an hour in a promise. The day stays the same: the morning only comes back when the player falls. In dungeons, on the boat and in timeless places the songs do nothing.
+- The **echo stone** in Baryo Ulap plays three melodies, each longer than the one before. A mistake only repeats the round. Behind its rocks is a chest.
+- There is no timing. Notes are also colors and arrows, so everything works without sound. Learned songs are always written on the flute panel.
+- Data is in `src/data/songs.ts`. A test makes sure that no song starts another one too early.
+- Our own invention: the songs, the four-hole flute and the echo stone. We do not say that it is a flute of any real group.

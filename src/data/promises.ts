@@ -1,4 +1,5 @@
 import type { ItemId } from './items';
+import type { SongId } from './songs';
 
 /**
  * Side quests. The player can keep a promise because they know how this morning goes.
@@ -16,6 +17,8 @@ export interface Step {
   hint?: string;
   coins?: number;
   heart?: boolean;
+  /** The player learns this song. */
+  teaches?: SongId;
 }
 export interface PromiseQuest {
   id: string;
@@ -69,6 +72,32 @@ export const PROMISES: PromiseQuest[] = [
       {
         who: 'aling-rosa', needs: 'puto-bumbong', heart: true,
         pages: ['For me? But my birthday is tomorrow, anak. It feels like it has been tomorrow for a very long time.', '(She eats slowly, and says nothing for a while. Then she holds your hand.)', 'Then today is the day. Thank you for not waiting. You gain one more heart!'],
+      },
+    ],
+  },
+  {
+    id: 'flute', name: 'A Quiet Mountain', when: 'kapre-done',
+    steps: [
+      {
+        who: 'apo-ines', hint: 'Bring one bamboo to Apo Ines on the mountain. She wants to make something with it.',
+        pages: ['You walk so far, child, and always so quietly. When I was young, nobody walked this mountain without a song.', 'Bring me one good piece of bamboo. My hands are old, but they still know how to make a flute.'],
+      },
+      {
+        who: 'apo-ines', needs: 'bamboo', teaches: 'road',
+        pages: ['(She cuts, and burns small holes with a hot wire. It takes a long time, and no time at all.)', 'Seven holes are for people who practice. You are busy, so I made four. You received the BAMBOO FLUTE!', 'Press F to play it. My father called his horse with this song, from three hills away. Listen, then play it back to me.'],
+      },
+    ],
+  },
+  {
+    id: 'moonsong', name: 'What He Whistled', when: 'song-road',
+    steps: [
+      {
+        who: 'white-lady', hint: 'The White Lady remembers a song about the moon, but only at night. Visit her after dark.',
+        pages: ['You carry a flute. He used to whistle when he rowed home, so that I would know his boat in the dark.', 'He said that the moon listened, too. I want to remember how it went... It only comes back to me at night.'],
+      },
+      {
+        who: 'white-lady', hours: [19, 24], teaches: 'moon',
+        pages: ['There. Do you hear the water? He always started high, like a gull, and then came down to the waves.', 'When he whistled it, the evening came sooner, or the morning did. Listen, and play it back to me.'],
       },
     ],
   },

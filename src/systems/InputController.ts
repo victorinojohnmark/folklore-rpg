@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import type { Note } from '../data/songs';
 import type { Direction } from './movement';
 import { touch, type TouchKey } from './touch';
 
@@ -12,6 +13,7 @@ export class InputController {
   private readonly bag: Key[];
   private readonly map: Key[];
   private readonly escape: Key[];
+  private readonly flute: Key[];
   private readonly keyboard: Phaser.Input.Keyboard.KeyboardPlugin;
 
   constructor(scene: Phaser.Scene) {
@@ -27,6 +29,7 @@ export class InputController {
     this.bag = keys('B', 'I');
     this.map = keys('TAB');
     this.escape = keys('ESC', 'P');
+    this.flute = keys('F');
   }
 
   direction(): Direction {
@@ -55,6 +58,14 @@ export class InputController {
   /** Closes a menu. */
   cancelPressed() {
     return pressed([...this.escape, ...this.dodge, ...this.bag, ...this.map], 'escape');
+  }
+  /** Takes the flute out, and puts it away. */
+  flutePressed() {
+    return pressed(this.flute, 'flute');
+  }
+  /** One note for the flute. Every arrow is checked, so none is left waiting. */
+  notePressed(): Note | null {
+    return (['up', 'down', 'left', 'right'] as const).filter((way) => pressed(this.held[way], way))[0] ?? null;
   }
   /** Forgets held keys. Needed after a scene sleeps, because it misses key releases. */
   reset() {

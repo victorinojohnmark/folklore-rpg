@@ -413,6 +413,13 @@ export function drawScenery(out) {
     const puffs = [[20, 30, 17, 9], [84, 31, 16, 8], [38, 23, 18, 13], [66, 24, 18, 12], [52, 18, 17, 14], [52, 33, 34, 8]];
     for (const [dy, color, k] of [[2, 'b9cbe8', 1], [0, 'dbe6f6', 0.97], [-2, 'f0f5fd', 0.84], [-4, 'ffffff', 0.62]]) for (const [x, y, rx, ry] of puffs) c.oval(x, y + dy, rx * k, ry * k, color);
   });
+  prop('echo-stone', 34, 58, (c, _r, W, H) => { // a tall stone with four marks: one for each note
+    const rand = seeded(9);
+    part(c, W, H, (t) => t.ball(17, 52, 15, 5, [STONE[1], STONE[2], STONE[3]]));
+    part(c, W, H, (t) => { t.poly([[7, 52], [6, 20], [10, 8], [18, 3], [25, 8], [28, 22], [27, 52]], STONE[3]); t.poly([[7, 52], [6, 20], [10, 8], [18, 3], [13, 14], [12, 52]], STONE[4]); t.poly([[23, 52], [24, 16], [25, 8], [28, 22], [27, 52]], STONE[2]); for (let i = 0; i < 26; i++) t.dot(9 + rand() * 17, 10 + rand() * 40, STONE[rand() < 0.5 ? 2 : 5]); });
+    for (const [y, color, light] of [[13, 'ffe08a', 'fffbe0'], [22, '8ff0ff', 'ffffff'], [31, 'f58a72', 'ffd0c0'], [40, '9ad84c', 'eaff9c']]) part(c, W, H, (t) => { t.oval(17, y, 3.6, 3.4, color); t.oval(16.4, y - 0.8, 1.4, 1.2, light); }, STONE[0]);
+    for (const [x, y, rx, ry] of [[6, 51, 5, 3.6], [28, 52, 5, 3.4]]) part(c, W, H, (t) => clump(t, x, y, rx, ry, LEAF, rand), LEAF_INK);
+  });
   prop('omen-tree', 72, 88, (c, _r, W, H) => { // old and bare, at the edge of the clouds
     const bark = [WOOD[1], WOOD[3], WOOD[4]];
     part(c, W, H, (t) => { trunk(t, 34, 42, H - 1, 12, 17); for (const [x0, y0, x1, y1, a, b] of [[34, 48, 15, 28, 4, 2.4], [15, 28, 6, 12, 2.4, 1], [16, 30, 3, 31, 1.8, 0.8], [34, 46, 42, 20, 4.4, 2.6], [42, 20, 36, 4, 2.4, 1], [41, 27, 60, 21, 2.6, 1.8], [60, 21, 68, 10, 1.8, 0.9]]) t.limb(x0, y0, x1, y1, a, b, bark); });

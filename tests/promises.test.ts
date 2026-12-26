@@ -9,7 +9,7 @@ const open = (more = {}) => new GameState({ ...newGame(), flags: PROMISES.map((p
 
 describe('promises', () => {
   it('can all be kept, and stay kept when the moon turns back', () => {
-    const state = open({ bag: { 'puto-bumbong': 1, abaca: 1 } });
+    const state = open({ bag: { 'puto-bumbong': 1, abaca: 1, bamboo: 1 } });
     for (const quest of PROMISES) for (const step of quest.steps) {
       state.data.time = step.hours?.[0] ?? 12;
       const turn = turnFor(state, step.who)!;
@@ -38,7 +38,7 @@ describe('promises', () => {
   });
   it('has real people and texts that fit', () => {
     for (const { when, steps, name } of PROMISES) {
-      expect(when === 'won-first-fight' || GOALS.some((g) => g.when === when), when).toBe(true);
+      expect(when === 'won-first-fight' || when === 'song-road' || GOALS.some((g) => g.when === when), when).toBe(true);
       expect(name.length).toBeLessThan(18);
       steps.forEach(({ who, pages, hint }, i) => {
         if (who !== 'find') expect({ ...VILLAGERS, ...PLACES }).toHaveProperty([who]);

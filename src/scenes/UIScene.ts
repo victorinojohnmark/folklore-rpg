@@ -5,6 +5,7 @@ import { keysHeld, roomFlag, type Dungeon, type Link } from '../data/dungeon';
 import { GOALS } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { WEAPONS } from '../data/weapons';
+import { NOTES, songFlag, type Note, type Song } from '../data/songs';
 import { AMULET, CHESTS, GATES } from '../data/text';
 import { audio } from '../systems/audio';
 import { timeLeft } from '../systems/clock';
@@ -47,6 +48,9 @@ const SCROLL = { y: 222, h: 26 };
 const GRID = { columns: 4, rows: 4, slot: 38 };
 /** The pause button, next to the hearts. Taps a little outside it count too. */
 const PAUSE = { x: 170, y: 7, size: 20, around: 9 };
+/** The flute panel. It leaves room on the right for the four buttons of a touch screen. */
+const FLUTE = { x: 8, w: 270, bottom: 264, slots: 8 };
+const TURN: Record<Note, number> = { up: 0, right: 90, down: 180, left: -90 };
 const BOX = { x: 8, y: 188, w: 464, h: 76 };
 
 /** Drawn on top of the other scenes: hearts, goal, area name and dialogue. */
@@ -81,6 +85,8 @@ export class UIScene extends Phaser.Scene {
   private keys!: Phaser.GameObjects.Container;
   private keyCount!: Phaser.GameObjects.Text;
   private menuParts!: Phaser.GameObjects.Container;
+  private fluteParts!: Phaser.GameObjects.Container;
+  private fluteOpen = false;
   private pauseButton!: Phaser.GameObjects.Graphics;
   private chapter: Phaser.GameObjects.GameObject[] = [];
 
@@ -94,6 +100,8 @@ export class UIScene extends Phaser.Scene {
     this.chapter = [];
     this.menu = null;
     this.mapOpen = false;
+    this.fluteOpen = false;
+    this.fluteParts = this.add.container(0, 0);
     this.menuParts = this.add.container(0, 0);
     addPanel(this, 4, 6, 142, 36, { inner: false });
     this.add.image(7, 39, 'hud-head').setOrigin(0, 1);
@@ -139,7 +147,7 @@ export class UIScene extends Phaser.Scene {
 
   /** A tap on the game: turns the page, closes the map, or picks from a menu. The second tap on the same row chooses it. */
   private tap({ x, y }: Phaser.Input.Pointer) {
-    if (this.talking || this.mapOpen) return touch.press('action');
+    if (this.talking || this.mapOpen || this.fluteOpen) return touch.press('action');
     if (!this.menu) {
       const near = (at: number, from: number) => at > from - PAUSE.around && at < from + PAUSE.size + PAUSE.around;
       if (near(x, PAUSE.x) && near(y, PAUSE.y)) touch.press('pause');
@@ -186,8 +194,9 @@ export class UIScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    this.pauseButton.setVisible(!this.talking && !this.menuOpen);
-    touch.setMode(this.talking || this.mapOpen ? 'none' : this.menu ? 'menu' : this.scene.isActive('Battle') ? 'fight' : 'walk');
+    this.pauseButton.setVisible(!this.talking && !this.menuOpen && !this.fluteOpen);
+    touch.showFlute(session.state.has(songFlag('road')));
+    touch.setMode(this.talking || this.mapOpen ? 'none' : this.fluteOpen ? 'flute' : this.menu ? 'menu' : this.scene.isActive('Battle') ? 'fight' : 'walk');
     this.drawHearts();
     this.drawGear();
     this.keys.setVisible(!!this.dungeon && !this.menuOpen && !this.scene.isActive('Battle'));
@@ -232,6 +241,40 @@ export class UIScene extends Phaser.Scene {
     this.dialogue = null;
     this.box.setVisible(false);
     this.onDone?.();
+  }
+
+  /** Draws the notes that were played, and the songs the player knows. */
+  showFlute({ title, notes, songs, mode }: { title: string; notes: Note[]; songs: Song[]; mode: 'free' | 'listen' | 'turn' }) {
+    this.hideBanner();
+    this.fluteOpen = true;
+    this.fluteParts.removeAll(true);
+    const { x, w, bottom, slots } = FLUTE, h = 68 + songs.length * 16, y = bottom - h;
+    const g = this.add.graphics();
+    drawPanel(g, x, y, w, h);
+    const heading = addText(this, x + 14, y - 10, title, '#ffe08a');
+    drawPanel(g, x + 4, y - 18, heading.width + 20, 24, { inner: false });
+    this.fluteParts.add([g, heading]);
+    for (let i = 0; i < slots; i++) {
+      const left = x + 13 + i * 31, last = i === notes.length - 1;
+      g.fillStyle(last ? 0xffe08a : 0x4c628f).fillRect(left, y + 12, 27, 27).fillStyle(last ? 0x33466e : 0x14213d).fillRect(left + 1, y + 13, 25, 25);
+      if (notes[i]) this.arrow(g, notes[i], left + 13.5, y + 25.5, 8);
+    }
+    songs.forEach((song, row) => {
+      const top = y + 49 + row * 16;
+      this.fluteParts.add(addText(this, x + 14, top, song.name, '#c9d3ea'));
+      song.notes.forEach((note, i) => this.arrow(g, note, x + 162 + i * 15, top + 4, 5));
+    });
+    const hint = mode === 'turn' ? (touch.on ? 'Tap here: listen again' : 'Space: listen again') : mode === 'free' && !touch.on ? 'Arrows: play   Esc: stop' : '';
+    this.fluteParts.add(addText(this, x + 14, bottom - 19, hint, '#7f92b8'));
+  }
+  hideFlute() {
+    this.fluteOpen = false;
+    this.fluteParts.removeAll(true);
+  }
+  private arrow(g: Phaser.GameObjects.Graphics, note: Note, x: number, y: number, size: number) {
+    const turn = Phaser.Math.DegToRad(TURN[note]), [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const at = ([dx, dy]: number[]) => new Phaser.Math.Vector2(x + (dx * cos - dy * sin) * size, y + (dx * sin + dy * cos) * size);
+    g.fillStyle(NOTES[note].color).fillPoints([[0, -1], [1, 0.1], [0.4, 0.1], [0.4, 1], [-0.4, 1], [-0.4, 0.1], [-1, 0.1]].map(at), true);
   }
 
   get menuOpen() {

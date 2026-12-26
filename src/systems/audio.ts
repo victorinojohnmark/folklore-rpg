@@ -266,6 +266,10 @@ class AudioManager {
     source.connect(filter).connect(gain).connect(this.buses!.sounds);
     source.start(now, Math.random() * 1.5, seconds + 0.05);
   }
+  /** One long note, for the flute and for the stones that answer it. */
+  note(instrument: Instrument, hz: number) {
+    if (this.context) play(this.context, instrument, hz, this.context.currentTime, 0.5, 0.32, this.buses!.sounds);
+  }
   private strike(instrument: Instrument, hz: number, volume: number) {
     if (this.context) play(this.context, instrument, hz, this.context.currentTime, 0.2, volume, this.buses!.sounds);
   }
