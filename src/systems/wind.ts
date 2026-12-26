@@ -7,7 +7,7 @@ const TREE = { stiff: 0.34, reach: 1.5 }, PALM = { stiff: 0.3, reach: 2.2 }, SMA
 const PLANTS: Record<string, Plant> = {
   tree1: TREE, tree2: TREE, tree3: TREE, 'tree-small': TREE, balete: { stiff: 0.45, reach: 1 }, 'silver-tree': TREE, 'giant-tree': { stiff: 0.55, reach: 1 },
   mangrove1: { stiff: 0.45, reach: 1.1 }, mangrove2: { stiff: 0.45, reach: 1.1 },
-  'big-palm': PALM, 'small-palm': PALM, banana: PALM, bamboo: PALM, bush: SMALL, 'garden-bush': { stiff: 0.4, reach: 1 }, 'leaf-pot': { stiff: 0.5, reach: 1.2 },
+  pine: TREE, pine2: TREE, 'big-palm': PALM, 'small-palm': PALM, banana: PALM, bamboo: PALM, bush: SMALL, 'garden-bush': { stiff: 0.4, reach: 1 }, 'leaf-pot': { stiff: 0.5, reach: 1.2 },
   fern: SMALL, fern2: SMALL, leafy: SMALL, spiky: SMALL, 'flowers-red': SMALL, 'flowers-orange': SMALL, 'flowers-blue': SMALL, 'flowers-mix': SMALL,
 };
 /** Plants that are part of the ground. They all move together. */

@@ -1,6 +1,6 @@
 export type ItemId =
   | 'bamboo' | 'coconut' | 'herbs' | 'tamarind' | 'rice' | 'iron' | 'capiz' | 'crab'
-  | 'star-iron' | 'wild-honey' | 'kalamay'
+  | 'abaca' | 'star-iron' | 'wild-honey' | 'kalamay'
   | 'crab-gata' | 'pandesal' | 'sinigang' | 'puto-bumbong';
 
 export interface ItemConfig {
@@ -26,6 +26,7 @@ export const ITEMS: Record<ItemId, ItemConfig> = {
   iron: { name: 'Iron Ore', icon: 8, about: 'Heavy stone from the cave. Good for blades.' },
   capiz: { name: 'Capiz Shell', icon: 13, about: 'Thin and shiny. Used for windows and fine handles.' },
   crab: { name: 'Mud Crab', icon: 14, about: 'Alimango from the bakawan. Mind the claws!' },
+  abaca: { name: 'Abaca', icon: 27, about: 'Strong thread from a plant like the banana. Lola Sinag weaves with it.' },
   'star-iron': { name: 'Star Iron', icon: 24, about: 'A piece of a fallen star. Still a little warm. Mang Berting would love to see this.' },
   'wild-honey': { name: 'Wild Honey', icon: 25, about: 'Pukyutan. From small, quiet bees that live under the ground.' },
   'crab-gata': { name: 'Crab in Gata', icon: 15, about: 'Crab in coconut milk. Heals 5 hearts.', food: { heal: 10 } },

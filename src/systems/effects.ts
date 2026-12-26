@@ -182,7 +182,7 @@ export function addNightLight(scene: Phaser.Scene, x: number, y: number, scale: 
   return scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(26).setScale(scale).setAlpha(0);
 }
 
-export type Mood = 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree' | 'sea' | 'coast' | 'coral' | 'roots' | 'temple';
+export type Mood = 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'cloud' | 'tree' | 'sea' | 'coast' | 'coral' | 'roots' | 'temple';
 
 /** Small things floating in the air: petals, leaves and fireflies, or cave dust. */
 export function addAir(scene: Phaser.Scene, mood: Mood) {
@@ -199,6 +199,7 @@ export function addAir(scene: Phaser.Scene, mood: Mood) {
   if (mood === 'swamp') drift([0x7fffd4, 0xb8ffe0], { speedX: { min: -5, max: 5 }, speedY: { min: -10, max: -3 }, lifespan: 4000, frequency: 260 });
   if (mood === 'hidden') drift([0xffe9a0, 0xe2c8ff, 0xffffff], { speedX: { min: -5, max: 5 }, speedY: { min: -12, max: -4 }, lifespan: 4500, frequency: 150 });
   if (mood === 'mountain') drift([0xd8d4e0, 0xb8b0c4], { speedX: { min: -12, max: -4 }, speedY: { min: -8, max: 2 }, frequency: 300 });
+  if (mood === 'cloud') drift([0xffffff, 0xe4eefa], { speedX: { min: 6, max: 18 }, speedY: { min: -3, max: 3 }, frequency: 260 });
   if (mood === 'tree') {
     drift([0xffb43c, 0xff7a3c], { speedX: { min: -6, max: 6 }, speedY: { min: -14, max: -4 }, lifespan: 4200, frequency: 260 });
     drift([0xe6ff9a], { speedX: { min: -8, max: 8 }, speedY: { min: -5, max: 5 }, frequency: 700 });

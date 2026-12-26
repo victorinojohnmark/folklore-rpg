@@ -416,7 +416,7 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
     m.fill('solid', 0, y, 48, 2, 'terrace');
     m.fill('solid', stairs, y, 2, 2, null); m.fill('ground', stairs, y, 2, 2, 'stairs');
   }
-  for (const [x, y, w, h] of [[23, 54, 2, 10], [10, 47, 15, 2], [23, 47, 2, 5], [10, 44, 2, 5], [10, 38, 2, 4], [10, 38, 28, 2], [36, 36, 2, 4], [36, 25, 2, 9], [8, 24, 30, 2], [23, 18, 2, 8], [23, 8, 2, 8]]) m.fill('ground', x, y, w, h, 'path');
+  for (const [x, y, w, h] of [[23, 54, 2, 10], [10, 47, 15, 2], [23, 47, 2, 5], [10, 44, 2, 5], [10, 38, 2, 4], [10, 38, 28, 2], [36, 36, 2, 4], [36, 25, 2, 9], [8, 24, 40, 2], [23, 18, 2, 8], [23, 8, 2, 8]]) m.fill('ground', x, y, w, h, 'path');
   for (const [x, y, w, h] of [[3, 55, 17, 6], [28, 55, 17, 6], [27, 45, 18, 6], [2, 45, 6, 6], [13, 44, 8, 2], [13, 50, 9, 2], [2, 37, 6, 4], [13, 40, 32, 2], [13, 36, 21, 2], [40, 36, 6, 4]]) m.fill('ground', x, y, w, h, 'rice');
   // The houses.
   m.prop('long-hut', 9.5, 23.5, [7, 18, 6, 5]); m.prop('long-hut', 32.5, 23.5, [30, 18, 6, 5]); m.prop('kubo', 41, 31.5, [38, 27, 6, 4]);
@@ -436,7 +436,7 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   for (let x = 0; x < 48; x += 2) { m.tree(x, 1); if (x < 22 || x > 25) { m.tree(x, 63); m.put(x + 1, 63, 'wall'); } m.put(x + 1, 1, 'wall'); }
   for (let y = 2; y < 63; y += 2) for (const x of [0, 47]) if (![16, 34, 42, 52].includes(y)) { m.tree(x, y); m.put(x, y + 1, 'wall'); }
   for (const [x, y] of [[12, 4], [15, 7], [12, 11], [16, 13], [33, 5], [37, 8], [41, 5], [34, 12], [40, 12], [44, 9], [5, 5], [30, 14]]) m.tree(x, y);
-  for (const [x, y] of [[3, 20], [44, 20], [43, 24], [3, 31], [15, 32], [27, 32]]) m.put(x, y, 'palmTrunk');
+  for (const [x, y] of [[3, 20], [44, 20], [3, 31], [15, 32], [27, 32]]) m.put(x, y, 'palmTrunk');
   for (const [x, y] of [[5, 47 + 6], [44, 53]]) if (m.isFree(x, y)) m.tree(x, y);
   m.add('point', 'spawn', 24, 60.5); m.add('point', 'from-village', 24, 60.5); m.add('point', 'from-tree-roots', 24, 10.5);
   m.add('exit', 'to-village', 23, 63.2, { w: 2, h: 0.8, to: 'village', at: 'from-mountain' });
@@ -445,8 +445,47 @@ function room(openings, { w = 30, h = 17, closed = [], look = CAVE } = {}) {
   m.add('look', 'mountain-sign', 26.5, 60.5); m.add('look', 'campfire', 20.5, 27.5); m.add('point', 'kalesa-stop', 22.5, 28.5);
   for (const [item, spots] of Object.entries({ rice: [[6, 57], [16, 59], [32, 57], [41, 59], [31, 47], [40, 49], [4, 47], [20, 41], [33, 41], [26, 37]], herbs: [[13, 14], [38, 14], [43, 31]], tamarind: [[36, 5], [10, 30]], bamboo: [[31, 11], [44, 14]] }))
     for (const [x, y] of spots) { m.put(x, y, null); m.add('gather', item, x + 0.5, y + 0.5); }
+  // The east road to the cloud village, behind the last of the smoke.
+  m.fill('solid', 47, 24, 1, 2, null); m.put(46, 23, 'bush'); m.put(46, 26, 'bush'); m.put(44, 22, 'sign'); m.add('look', 'ulap-sign', 44.5, 22.5);
+  m.add('gate', 'ulap-smoke', 46, 24, { w: 1, h: 2 }); m.add('exit', 'to-ulap', 47.3, 24, { w: 0.7, h: 2, to: 'ulap', at: 'from-mountain' }); m.add('point', 'from-ulap', 44.5, 25);
+  for (const [x, y] of [[41, 20], [44, 29], [31, 9]]) { m.put(x, y, null); m.add('gather', 'abaca', x + 0.5, y + 0.5); }
   m.add('place', 'terraces', 24, 48); m.add('place', 'hamlet', 20, 24); m.add('place', 'tree', 24, 9);
   m.save('mountain');
+}
+
+// ---- Baryo Ulap: the weaving village above the clouds ----
+{
+  const m = new MapBuilder(44, 36, 'grass');
+  for (let i = 0; i < 44 * 36; i++) if ((i * 7919) % 21 === 0) m.ground[i] = T.flowers; else if ((i * 31) % 7 < 2) m.ground[i] = T.grass2;
+  // The land ends in the east and in the south. Only clouds are below.
+  for (let y = 0; y < 36; y++) { const x = 41 - [0, 0, 1, 1, 0, 0, -1, -1][Math.floor(y / 2) % 8]; m.fill('ground', x, y, 44 - x, 1, 'cloud'); }
+  m.fill('ground', 0, 33, 44, 3, 'cloud'); m.fill('solid', 0, 31, 44, 2, 'terrace'); m.fill('solid', 40, 31, 4, 2, null); m.fill('ground', 40, 31, 4, 2, 'cloud');
+  // Roads, the plaza and the terraces below it.
+  for (const [x, y, w, h] of [[0, 17, 38, 2], [16, 15, 13, 6], [21, 21, 2, 10], [8, 14, 2, 3], [34, 13, 2, 4], [21, 12, 2, 3]]) m.fill('ground', x, y, w, h, 'path');
+  m.fill('solid', 0, 23, 42, 2, 'terrace'); m.fill('solid', 21, 23, 2, 2, null); m.fill('ground', 21, 23, 2, 2, 'stairs');
+  for (const [x, y, w, h] of [[3, 26, 16, 4], [25, 26, 13, 4]]) m.fill('ground', x, y, w, h, 'rice');
+  // Houses on four posts.
+  for (const [x, y] of [[9, 14], [22, 12], [35, 13]]) m.prop('sky-house', x, y, [x - 3, y - 3, 6, 3]);
+  m.prop('old-loom', 22, 15.4, [20, 14, 4, 1]); m.add('look', 'old-loom', 22, 15); m.add('guest', 'loom-light', 22, 14.4, { who: 'old-loom', up: 14, glows: true });
+  m.prop('cloth-line', 13, 21.6, [10, 21, 1, 1], [15, 21, 1, 1]); m.prop('cloth-line', 30.5, 21.6, [27, 21, 1, 1], [33, 21, 1, 1]); m.prop('cloth-line', 28.5, 10.6, [25, 10, 1, 1], [31, 10, 1, 1]);
+  m.prop('leaf-pot', 5.5, 14, [5, 13, 1, 1]); m.prop('leaf-pot', 18.5, 12, [18, 11, 1, 1]); m.prop('leaf-pot', 31.5, 13, [31, 12, 1, 1]);
+  m.prop('stone-well', 6.5, 21.4, [5, 20, 3, 1]); m.add('look', 'well', 6.5, 20.6);
+  m.prop('omen-tree', 23.5, 30.2, [23, 29, 1, 1]); m.add('look', 'omen-tree', 23.5, 29.5); m.add('guest', 'omen-bird', 23.6, 29.5, { who: 'omen-tree', up: 84 });
+  for (const [x, y] of [[42, 9], [43, 16.5], [42.5, 24], [5, 35.4], [14, 36.2], [24, 35.5], [33, 36.1], [41, 34.6]]) m.prop('cloud-bank', x, y);
+  m.put(26, 19, 'campfire'); m.add('look', 'campfire', 26.5, 19.5); m.add('point', 'kalesa-stop', 24.5, 19.8);
+  m.add('look', 'cloud-view', 39.2, 17.5);
+  for (const [x, y] of [[36, 19.6], [38, 19.6]]) m.prop('wood-fence', x, y, [x - 1, 19, 2, 1]);
+  // Pines around the village.
+  for (let x = 0; x < 40; x += 2) m.put(x + (x % 4 ? 1 : 0), 2 + (x % 6 ? 0 : 1), 'pine');
+  for (let x = 0; x < 42; x++) m.put(x, 0, 'pine');
+  for (let y = 3; y < 31; y++) if (![17, 18, 23, 24].includes(y)) m.put(0, y, 'pine');
+  for (const [x, y] of [[4, 6], [12, 7], [15, 10], [17, 6], [27, 6], [30, 5], [37, 7], [3, 10], [38, 10], [18, 22]]) m.put(x, y, 'pine');
+  for (const [x, y] of [[6, 8], [14, 5], [19, 8], [25, 4], [33, 7], [36, 5], [2, 27], [39, 28]]) { m.put(x, y, null); m.add('gather', 'abaca', x + 0.5, y + 0.5); }
+  for (const [item, x, y] of [['rice', 7, 28], ['rice', 14, 27], ['rice', 31, 28], ['herbs', 20, 26], ['herbs', 38, 26]]) m.add('gather', item, x + 0.5, y + 0.5);
+  m.add('point', 'spawn', 3, 18.2); m.add('point', 'from-mountain', 3, 18.2);
+  m.add('exit', 'to-mountain', 0, 17, { w: 0.7, h: 2, to: 'mountain', at: 'from-ulap' });
+  m.add('npc', 'lola-sinag', 19.2, 16.2); m.add('npc', 'banog', 36.5, 17.8); m.add('npc', 'tala', 24.6, 22.4);
+  m.save('ulap');
 }
 
 // ---- The giant balete, from the roots up to the crown ----

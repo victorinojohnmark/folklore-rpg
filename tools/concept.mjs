@@ -130,6 +130,10 @@ export const VILLAGERS = {
   // The engkanto of the night market: one has a taro leaf for a hat, the other silver hair.
   ambo: { size: 56, hair: ['4a3a2a', '7c6446', 'b89a6c'], face: ['5c7a4c', '9cbc78', 'd0e4a8'], scarf: ['8a4a18', 'd8862c', 'ffc860'], shirt: ['5a2c4c', '8c4a78', 'c47cac'], pants: ['3a2c24', '64503c', '94795a'], leaf: true },
   lira: { size: 74, hair: ['6c7494', 'b4bedc', 'f2f6ff'], face: ['8a84b4', 'd4cdec', 'fbf6ff'], scarf: ['1f5a5a', '3fa89c', '9ce8d4'], shirt: ['3a3470', '6a5cac', 'a89ce0'], skirt: ['1f3a58', '3a6a90', '7cb4d0'], tail: true },
+  // The cloud village: indigo, white and red stripes.
+  'lola-sinag': { size: 74, hair: ['8a8894', 'cfceda', 'fbfaff'], scarf: ['1f3a68', '2f6aa8', 'a8dcf6'], shirt: ['8f9bb0', 'dfe4ee', 'ffffff'], skirt: ['1c2850', '34508c', '6a8cc8'], bun: true, band: true },
+  banog: { size: 82, hair: ['17101e', '33243a', '5e4465'], skin: 0.8, scarf: ['7a1f2c', 'c23a44', 'f08a72'], shirt: ['1c2438', '34405e', '5c6c92'], pants: ['5a1c28', '96293b', 'c8505a'], band: true },
+  tala: { size: 62, hair: ['17101e', '33243a', '5e4465'], skin: 0.88, scarf: ['8f9bb0', 'dfe4ee', 'ffffff'], shirt: ['7a1f2c', 'c23a44', 'f08a72'], skirt: ['1c2850', '34508c', '6a8cc8'], tail: true },
   totoy: { size: 64, hair: ['2a1a10', '54371f', '84603a'], skin: 0.88, scarf: ['1d4f86', '3a86c8', '7dbdf0'], shirt: ['1d4f86', '3a86c8', '8accf6'], pants: ['6c3018', 'a04a28', 'cc7446'] },
 };
 /** They share the hero's build too, with long hair and a gown. Their large faces come from the concept. */

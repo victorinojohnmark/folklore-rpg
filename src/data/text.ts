@@ -34,7 +34,7 @@ export interface Speaker {
   remembers?: string;
   recalls?: string[];
   /** Opens this shop after talking. */
-  shop?: 'store' | 'forge' | 'charms' | 'weaver';
+  shop?: 'store' | 'forge' | 'charms' | 'weaver' | 'loom' | 'trade';
 }
 
 /** One of the three children. Only one of them is real. */
@@ -357,6 +357,49 @@ export const VILLAGERS: Record<string, Speaker> = {
       { when: 'the-end', pages: ['They say a small one stood before the Bakunawa, with a blade from MY forge. I cried into the fire. Sssss!'] },
     ],
   },
+  'lola-sinag': {
+    name: 'Lola Sinag',
+    forgets: [
+      ['A visitor, up here? The road is long, child. Sit down. Your feet must be... hm. Your feet know where the mat is.', '(The mutya glows.) "...I see. Then this is not the first time."'],
+    ],
+    remembers: 'won-siyokoy',
+    recalls: ['Oh! I counted wrong all this time. I thought I met seven travelers. It was you, seven times!'],
+    night: ['The threads are asleep, and I should be too. But I can still open the chest for you.'],
+    shop: 'loom',
+    talks: [
+      { pages: ['Welcome to Baryo Ulap, child. Below us there are only clouds. We are weavers, all of us.', 'Bring me abaca, and I will weave for you. It grows around the village. A good cloth is worth more than armor.'] },
+      { when: 'promise-dream-3', pages: ['I dreamed again last night! Goats, only goats. But what a pattern they made!'] },
+      { when: 'the-end', pages: ['I am weaving the big one now. The serpent, the moon, and a very small person with a very loud pot.'] },
+    ],
+  },
+  banog: {
+    name: 'Banog',
+    forgets: [
+      ['Halt! Who goes... why is my goat so happy to see you? He hates strangers. He hates ME.', '(The mutya glows.) "...Fine. The goat is never wrong."'],
+    ],
+    remembers: 'won-siyokoy',
+    recalls: ['The goat was right! I do know you! Do not tell him, please.'],
+    shop: 'trade',
+    night: ['Listen. No monsters here at night. It is the big cloth on the line. They look at the pattern, get dizzy, and go home.'],
+    talks: [
+      { pages: ['Do you see the black and white cloth on the line? That is binakol. The squares turn and turn.', 'Spirits with bad plans look at it and forget what they came for. We hang one where we sleep.', 'I also trade. Up here, nobody has a sea. Bring me shells and crabs, and I will pay well.'] },
+      { when: 'promise-bird-3', pages: ['I walked to the next mountain and back. Nothing happened at all. The best trip of my life!'] },
+    ],
+  },
+  tala: {
+    name: 'Tala',
+    forgets: [
+      ['Hello! I am Tala! I know every person in the whole world. All eleven! You are number twelve!'],
+    ],
+    remembers: 'won-siyokoy',
+    recalls: ['You are not number twelve! You were ALWAYS number twelve! ...That sounds the same, but it is different.'],
+    night: ['Lola says that a star is a hole in the big cloth. Who is holding the lamp behind it?'],
+    talks: [
+      { pages: ['If you drop something over the edge, it falls into the clouds. I dropped a spoon. I am still waiting for the sound.'] },
+      { when: 'won-siyokoy', pages: ['On a clear day you can see the sea from here! It looks like a blue cloth that somebody shakes.'] },
+      { when: 'the-end', pages: ['The moon came so close that I could count its spots! I waved, and something under the clouds waved back.'] },
+    ],
+  },
   'ambo': {
     name: 'Ambo the Duwende', shop: 'charms',
     talks: [{ pages: ['Psst! Down here. Welcome to the night market. It is always night enough, in this city.', 'I sell charms. Old words, small stones. Wear one at a time, or they will argue.'] }],
@@ -527,6 +570,10 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
       { when: 'nuno-blessing', pages: ['"Tabi-tabi po." The mound hums softly. You are fully healed.'] },
     ],
   },
+  'ulap-sign': { name: 'Sign', talks: [{ pages: ['EAST: Baryo Ulap, the weavers. "Come in, sit down, do not cut the thread."'] }] },
+  'old-loom': { name: 'Old loom', talks: [{ pages: ['A very old loom. The cloth on it was never finished, but there is no dust on the threads.'] }, { when: 'promise-dream-3', pages: ['Lola Sinag works here again. Seven moons, and one small person. It is almost done.'] }] },
+  'omen-tree': { name: 'Old tree', talks: [{ pages: ['An old tree at the edge of the clouds, with a red cloth around it. You say "tabi-tabi po", just in case.'] }] },
+  'cloud-view': { name: 'The edge', talks: [{ pages: ['White clouds, as far as you can see. Somewhere below are the forest, the baryo and the sea.', 'It is so quiet that you can hear the looms.'] }] },
   'mountain-sign': { name: 'Sign', talks: [{ pages: ['UP: Terraces, and the house of Apo Ines.  DOWN: Baryo.', 'Someone wrote below: "Cover your nose!"'] }] },
   'tree-sign': { name: 'Rice cakes', talks: [{ pages: ['Small rice cakes on a leaf. A big thumb print is on one of them.'] }] },
   'tree-carving': { name: 'Carving', talks: [{ pages: ['Seven circles are carved into the wood. Six of them are scratched out.', 'Under the last one, very large letters: "NOT THIS ONE."'] }] },
@@ -659,6 +706,7 @@ export const GATES: Record<string, GateText> = {
   'throne-lock': { needs: 'throne-lock-open', smallKey: true, locked: 'A door with a small lock. Something behind it is laughing in bubbles. You need a SMALL KEY.', opened: 'The small key turns, and breaks. The laughing stops...' },
   'current-gate': { needs: 'lever-deep', locked: 'Water rushes behind these bars. They only open from the other side.', opened: '' },
   'throne-gate': { needs: 'won-siyokoy', locked: 'You hear waves behind this gate, but it will not move.', opened: '' },
+  'ulap-smoke': { needs: 'ulap-road-open', key: FAN, smoke: true, locked: 'Smoke from the giant tree fills the east road. You hear a soft, wooden sound behind it: tok, tok, tok.', opened: 'You wave the fan. The smoke rolls down the mountain, and there is a road above the clouds!' },
   'terrace-smoke': { needs: 'terrace-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke. You cannot breathe in there. If only you had a strong wind...', opened: 'You wave the fan. The smoke rolls away!' },
   'ash-smoke': { needs: 'ash-smoke-gone', key: FAN, smoke: true, locked: 'Old smoke that does not move. It smells sweet, like tobacco. Only a strong wind could clear it.', opened: 'You wave the fan. The old smoke rolls away!' },
   'heart-smoke': { needs: 'heart-smoke-gone', key: FAN, smoke: true, locked: 'Thick smoke fills the way up. You need a strong wind.', opened: 'You wave the fan. The smoke rolls away!' },

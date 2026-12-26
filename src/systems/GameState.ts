@@ -1,5 +1,6 @@
 import type { AreaId } from '../data/areas';
 import type { CharmId } from '../data/charms';
+import type { ClothId } from '../data/cloths';
 import type { WeaponId } from '../data/weapons';
 import type { Items } from './bag';
 import type { WorldData } from './exploration';
@@ -31,6 +32,9 @@ export interface SaveData {
   charms: CharmId[];
   /** The charm being worn. */
   charm: CharmId | null;
+  cloths: ClothId[];
+  /** The cloth being worn. */
+  cloth: ClothId | null;
   /** Which bag, from BAGS in data/charms.ts. */
   bagSize: number;
   /** The wild land of this trip, or null before the first one. */
@@ -48,7 +52,7 @@ export interface SaveData {
 export const newGame = (): SaveData => ({
   version: 1, area: 'village', position: null, hp: 10, maxHp: 10, flags: [],
   bag: {}, storage: {}, picked: [], strong: false,
-  coins: 0, time: 8, weapon: 'sword', weapons: {}, forged: {}, charms: [], charm: null, bagSize: 0, world: null, mountain: null, sea: null, coast: null, loops: 0, chapter: 0,
+  coins: 0, time: 8, weapon: 'sword', weapons: {}, forged: {}, charms: [], charm: null, cloths: [], cloth: null, bagSize: 0, world: null, mountain: null, sea: null, coast: null, loops: 0, chapter: 0,
 });
 
 /** The current game: health, story flags and place. */

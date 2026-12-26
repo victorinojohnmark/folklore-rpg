@@ -9,7 +9,8 @@ import {
 } from '../data/text';
 import { TILE as T } from '../data/tiles';
 import { BAGS, CHARMS, FIREFLY_MAP, FIREFLY_PRICE, FORGE, type CharmId } from '../data/charms';
-import { PRICES, sellPrice } from '../data/shop';
+import { CLOTH_HEAL, CLOTHS, type ClothId } from '../data/cloths';
+import { STORES, type StoreId } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
@@ -19,19 +20,20 @@ import { addTime, darknessAt, isNight, MORNING } from '../systems/clock';
 import { addAir, addDarkness, addFire, addFog, addGlow, addNightLight, addSky, addSmoke, type Sky } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { EmberPuzzle } from '../systems/EmberPuzzle';
-import { bagSlots, buyBag, buyCharm, equip, forge, hitsLeft, ownedWeapons, repairAll, repairPrice, useWorkbench, weaponOf, wearCharm } from '../systems/gear';
+import { bagSlots, buyBag, buyCharm, equip, forge, hitsLeft, ownedWeapons, repairAll, repairPrice, useWorkbench, weaponOf, wearCharm, wearCloth, weaveCloth } from '../systems/gear';
 import { directionTo, look, newWorld } from '../systems/exploration';
 import { hookLanding } from '../systems/HookLine';
 import { InputController } from '../systems/InputController';
 import { targetInFront } from '../systems/interaction';
 import { LostPath, type Side } from '../systems/LostPath';
 import type { Direction } from '../systems/movement';
+import { noteWin, pagesKnown } from '../systems/notebook';
 import { greeting, nowKnows, turnBack } from '../systems/memory';
 import { CHAPTERS, TURNED_BACK } from '../data/story';
 import { RUMOR } from '../data/burrows';
 import { ALL_FIXED, REPAIRS, type RepairId } from '../data/repairs';
 import { isFixed, repair, ridesFor } from '../systems/repairs';
-import { finish, promisesMade, turnFor } from '../systems/promises';
+import { finish, promisesMade, turnFor, type Turn } from '../systems/promises';
 import { touch } from '../systems/touch';
 import { readMoonPuzzle, type MoonPuzzle } from '../systems/MoonPuzzle';
 import { session } from '../systems/SaveManager';
@@ -71,6 +73,8 @@ const PUSH_MS = 180;
 const SLIDE_MS = 220;
 /** Shown on the map of the village, in pixels. */
 const VILLAGE_PLACES = ([['Mountain', 23.5, 2], ['Dock', 3, 21], ['Board', 26, 17], ['Kalesa', 41, 25], ['Home', 15, 16], ['Rosa', 38.5, 18], ['Store', 31.5, 16], ['Forest', 46.5, 21]] as const)
+  .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
+const ULAP_PLACES = ([['Mountain', 4, 17], ['Loom', 22, 15], ['Fields', 10, 28], ['Old tree', 23.5, 30]] as const)
   .map(([label, x, y]) => ({ label, x: x * 16, y: y * 16, goal: false }));
 /** How close the player must be to find a place, in pixels. */
 const FIND_DISTANCE = 130;
@@ -112,6 +116,8 @@ export class ExplorationScene extends Phaser.Scene {
   private covers: { gate: string; rock: Phaser.GameObjects.Image }[] = [];
   /** The dog with the tsinelas. It is only there in the morning. */
   private thief: { usable: Usable; dog: Phaser.GameObjects.Sprite } | null = null;
+  /** Things that only show while they have something for a promise. */
+  private guests: { who: string; image: Phaser.GameObjects.Image }[] = [];
   private dogs: Phaser.GameObjects.Sprite[] = [];
   /** Lights of the repaired road lamps. */
   private roadLights: Phaser.GameObjects.Image[] = [];
@@ -164,6 +170,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.marks = [];
     this.covers = [];
     this.dogs = [];
+    this.guests = [];
     this.thief = null;
     this.landmarks.clear();
     this.regions = [];
@@ -230,7 +237,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.addMoonlight(objects, solid);
     if (AREAS[area].dungeon) state.set(roomFlag(area));
     this.ui.setDungeon(dungeonOf(area) ?? null, area);
-    const hasMap = area === 'village' || this.land;
+    const hasMap = area === 'village' || area === 'ulap' || this.land;
     this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: this.land } : null);
     if (this.regions.length) this.setFog = addFog(this, 0);
     else if (AREAS[area].fog) addFog(this, this.fogOf(area), 0xd6cfe2); // gray smoke
@@ -262,6 +269,7 @@ export class ExplorationScene extends Phaser.Scene {
     for (const { x, y } of AREAS[area].dogs ?? []) this.dogs.push(this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog'));
     this.showPromises();
     if (area === 'cave-entrance') state.set('found-cave');
+    if (area === 'ulap') state.set('found-ulap');
     this.saveNow();
     this.time.addEvent({ delay: SAVE_EVERY_MS, loop: true, callback: () => this.saveNow() });
   }
@@ -392,6 +400,10 @@ export class ExplorationScene extends Phaser.Scene {
     } else if (type === 'find') {
       const dog = this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog').setVisible(false);
       this.thief = { dog, usable: { x, y, use: () => this.takeTsinelas() } };
+    } else if (type === 'guest') {
+      const image = this.add.image(x, y - prop<number>('up')!, name).setDepth(10 + (y + 16) * 0.001).setVisible(false);
+      if (prop<boolean>('glows')) image.setDepth(26).setBlendMode(Phaser.BlendModes.ADD); // over the dark of the night
+      this.guests.push({ who: prop<string>('who')!, image });
     } else if (type === 'repair') {
       this.addRepair(prop<RepairId>('repair')!, name, x, y);
     } else if (type === 'fight') {
@@ -440,11 +452,7 @@ export class ExplorationScene extends Phaser.Scene {
       portrait: portrait ?? speaker.portrait,
       onDone: () => {
         if (villager) nowKnows(session.state, villager, speaker);
-        if (turn && finish(session.state, turn)) {
-          (turn.step.hint ? audio.sfx.pick : audio.sfx.find)();
-          this.floatText(turn.step.hint ? 'New promise note' : 'Promise kept!');
-          this.showPromises();
-        }
+        if (turn) this.finishTurn(turn);
         if (talk.sets === 'quest-done' || talk.sets === AMULET) audio.sfx.find();
         if (talk.sets) {
           session.state.set(talk.sets);
@@ -457,6 +465,15 @@ export class ExplorationScene extends Phaser.Scene {
         if (talk.ending) this.end();
       },
     });
+  }
+
+  /** One more step of a promise is done. */
+  private finishTurn(turn: Turn) {
+    if (!finish(session.state, turn)) return;
+    (turn.step.hint ? audio.sfx.pick : audio.sfx.find)();
+    this.floatText(turn.step.hint ? 'New promise note' : 'Promise kept!');
+    this.showPromises();
+    this.saveNow();
   }
 
   private choose(title: string, choices: NonNullable<Talk['choices']>) {
@@ -476,7 +493,8 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private usePlace(name: string) {
-    const place = PLACES[name];
+    const place = PLACES[name], turn = turnFor(session.state, name);
+    if (turn) return this.ui.say(place.name, turn.step.pages, { onDone: () => this.finishTurn(turn) });
     if (place.effect === 'home') return this.openHome();
     if (name === 'village-board') return this.openBoard();
     if (isFixed(session.state, 'kalesa')) {
@@ -572,6 +590,7 @@ export class ExplorationScene extends Phaser.Scene {
     const { area } = state.data, world = this.land;
     if (dungeonOf(area)) return this.ui.openDungeonMap();
     if (area === 'village') return this.ui.openMap({ player: this.player.feet, places: VILLAGE_PLACES });
+    if (area === 'ulap') return this.ui.openMap({ player: this.player.feet, places: ULAP_PLACES });
     if (!world) return this.ui.say('Map', ['You have no map of this place.']);
     const goal = state.pick(GOALS).at;
     // The golden hair of the Tikbalang shows the way, even to places not found yet.
@@ -643,6 +662,8 @@ export class ExplorationScene extends Phaser.Scene {
   private floatText(text: string) {
     const label = addText(this, Math.round(this.player.x), Math.round(this.player.y) - 28, text)
       .setOrigin(0.5, 1).setStroke('#14141f', 4).setDepth(31);
+    const half = label.width / 2 + 2; // never cut off at the edge of the map
+    label.setX(Math.round(Math.max(half, Math.min(this.physics.world.bounds.width - half, label.x))));
     this.tweens.add({ targets: label, y: label.y - 16, alpha: 0, duration: 1100, onComplete: () => label.destroy() });
   }
 
@@ -695,10 +716,19 @@ export class ExplorationScene extends Phaser.Scene {
     this.ui.openMenu('Promises', () => made.map(({ name, kept, hint }) => ({ label: `${name}${kept ? ': kept' : ''}`, about: kept ? 'You kept this promise.' : hint, run: () => {} })));
   }
 
+  /** Creatures the player met: how to handle them, and what people tell about them. */
+  private openNotebook(selected = 0) {
+    this.ui.openMenu('Creatures', () => pagesKnown(session.state).map(({ name, tip, tale, portrait }, i): MenuItem => ({
+      label: name, about: `${tip}\n\nChoose to read.`,
+      run: () => { this.ui.closeMenu(); this.ui.say(name, tale, { portrait, onDone: () => this.openNotebook(i) }); },
+    })), { selected });
+  }
+
   private openPause() {
     this.ui.openPause([
       { label: 'Your story', about: 'Read the chapters so far.', run: () => this.openJournal() },
       ...(promisesMade(session.state).length ? [{ label: 'Promises', about: 'Small things you said you would do for people.', run: () => this.openPromises() }] : []),
+      ...(pagesKnown(session.state).length ? [{ label: 'Creatures', about: 'Who you met, and what people tell about them.', run: () => this.openNotebook() }] : []),
       { label: 'Save and quit', about: 'Back to the title. You continue from here.', run: () => this.quit() },
     ]);
   }
@@ -735,6 +765,7 @@ export class ExplorationScene extends Phaser.Scene {
         run: () => this.eat(id),
       })),
       ...(data.charms.length ? [{ label: 'Charms', icon: CHARMS[data.charm ?? data.charms[0]].icon, about: data.charm ? `You wear: ${CHARMS[data.charm].name}.` : 'You wear none.', run: () => this.openCharms() }] : []),
+      ...(data.cloths.length ? [{ label: 'Cloths', icon: CLOTHS[data.cloth ?? data.cloths[0]].icon, about: data.cloth ? `You wear: ${CLOTHS[data.cloth].name}.` : 'You wear none.', run: () => this.openCloths() }] : []),
       { label: 'Journal', icon: 18, about: `Now: ${session.state.pick(GOALS).text || 'Enjoy the new morning.'}`, run: () => this.openJournal() },
       ...(promisesMade(session.state).length ? [{ label: 'Promises', icon: 18, about: 'Small things you said you would do for people.', run: () => this.openPromises() }] : []),
     ], { grid: true });
@@ -787,8 +818,9 @@ export class ExplorationScene extends Phaser.Scene {
   private openShop(shop: NonNullable<Speaker['shop']>) {
     if (shop === 'forge') this.openForge();
     else if (shop === 'charms') this.openCharmShop();
+    else if (shop === 'loom') this.openLoom();
     else if (shop === 'weaver') this.openWeaver();
-    else this.openStore();
+    else this.openStore(shop === 'trade' ? 'ulap' : 'baryo');
   }
 
   /** The blacksmith: better weapons that stay better, and repairs for coins. */
@@ -834,6 +866,24 @@ export class ExplorationScene extends Phaser.Scene {
     });
   }
 
+  /** Lola Sinag: cloths that help in fights and in dungeons. */
+  private openLoom() {
+    const { data } = session.state;
+    this.ui.openMenu(() => `Loom  (${data.coins} coins)`, () => (Object.keys(CLOTHS) as ClothId[]).map((id): MenuItem => {
+      const { name, icon, coins, needs, about } = CLOTHS[id];
+      if (data.cloths.includes(id)) return { label: `${name}: yours`, icon, about: `${about}\nWear it from your bag.`, run: () => audio.sfx.wrong() };
+      return { label: `${name}: ${coins}`, icon, about: `${this.needsText(needs)}\n${about}`, run: () => this.trade(weaveCloth(data, id), audio.sfx.find) };
+    }));
+  }
+
+  private openCloths() {
+    const { data } = session.state;
+    this.ui.openMenu('Wear one cloth', () => data.cloths.map((id): MenuItem => ({
+      label: `${CLOTHS[id].name}${data.cloth === id ? ' - worn' : ''}`, icon: CLOTHS[id].icon, about: CLOTHS[id].about,
+      run: () => { wearCloth(data, id); this.trade(true); },
+    })));
+  }
+
   /** In the bag: choose the one charm to wear. */
   private openCharms() {
     const { data } = session.state;
@@ -843,21 +893,21 @@ export class ExplorationScene extends Phaser.Scene {
     })));
   }
 
-  private openStore() {
-    const { data } = session.state;
+  private openStore(id: StoreId) {
+    const { data } = session.state, { title, hint, sells, buys } = STORES[id];
     const trade = (ok: boolean) => this.trade(ok);
     const sell = () => this.ui.openMenu(() => `Sell  (${data.coins} coins)`, () =>
-      entries(data.bag).filter(([id]) => PRICES[id]).map(([id, count]) => ({
-        label: `${ITEMS[id].name} x${count}: +${sellPrice(id)}`, icon: ITEMS[id].icon, about: 'Sell one.',
+      entries(data.bag).filter(([id]) => buys[id]).map(([id, count]) => ({
+        label: `${ITEMS[id].name} x${count}: +${buys[id]}`, icon: ITEMS[id].icon, about: 'Sell one.',
         run: () => {
           takeOne(data.bag, id);
-          data.coins += sellPrice(id);
+          data.coins += buys[id]!;
           trade(true);
         },
       })));
-    this.ui.openMenu(() => `Aling Nena's store  (${data.coins} coins)`, () => [
-      { label: 'Sell materials', about: 'Aling Nena pays half the normal price.', run: sell },
-      ...entries(PRICES).map(([id, price]): MenuItem => ({
+    this.ui.openMenu(() => `${title}  (${data.coins} coins)`, () => [
+      { label: 'Sell materials', about: hint, run: sell },
+      ...entries(sells).map(([id, price]): MenuItem => ({
         label: `${ITEMS[id].name}: ${price}`, icon: ITEMS[id].icon, about: `${ITEMS[id].about}\nYou have ${countOf(id, data.bag, data.storage)}.`,
         run: () => {
           const ok = data.coins >= price && addToBag(data.bag, id, bagSlots(data));
@@ -877,7 +927,7 @@ export class ExplorationScene extends Phaser.Scene {
     const helps = data.hp < data.maxHp || (food.strong && !data.strong);
     if (!helps) return this.ui.say(name, ['You are not hungry right now.']);
     takeOne(data.bag, id);
-    session.state.heal(food.heal);
+    session.state.heal(food.heal + (data.cloth === 'terrace' ? CLOTH_HEAL : 0));
     if (food.strong) data.strong = true;
     audio.sfx.rest();
     this.saveNow();
@@ -1520,6 +1570,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.cameras.main.fadeIn(250);
     this.playMusic();
     const fight = this.fights.get(id);
+    if (outcome === 'win' && noteWin(session.state, id).length) this.floatText('New page: Creatures');
     if (outcome === 'win' && fight) {
       this.fights.delete(id);
       Phaser.Utils.Array.Remove(this.triggers, fight);
@@ -1543,6 +1594,7 @@ export class ExplorationScene extends Phaser.Scene {
   private showPromises() {
     const { state } = session;
     for (const { who, mark } of this.marks) mark.setVisible(!!turnFor(state, who));
+    for (const { who, image } of this.guests) image.setVisible(!!turnFor(state, who));
     if (!this.thief) return;
     const { dog, usable } = this.thief, here = !!turnFor(state, 'find');
     for (const other of this.dogs) other.setVisible(!here); // there is only one dog
@@ -1555,15 +1607,7 @@ export class ExplorationScene extends Phaser.Scene {
   private takeTsinelas() {
     const turn = turnFor(session.state, 'find');
     if (!turn) return;
-    this.ui.say('Dog', turn.step.pages, {
-      onDone: () => {
-        finish(session.state, turn);
-        audio.sfx.find();
-        this.floatText('New promise note');
-        this.showPromises();
-        this.saveNow();
-      },
-    });
+    this.ui.say('Dog', turn.step.pages, { onDone: () => this.finishTurn(turn) });
   }
 
   /** The same as falling, but by choice. Nobody has to lose a fight to see the morning again. */

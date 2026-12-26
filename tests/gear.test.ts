@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/data/items';
-import { PRICES, sellPrice } from '../src/data/shop';
+import { STORES } from '../src/data/shop';
 import { WEAPONS } from '../src/data/weapons';
 import { entries } from '../src/systems/bag';
 import { equip, useWorkbench, wear } from '../src/systems/gear';
@@ -32,8 +32,9 @@ describe('weapons', () => {
 });
 
 it('trading never makes free money', () => {
-  for (const [id, price] of entries(PRICES)) {
-    expect(sellPrice(id), ITEMS[id].name).toBeLessThan(price);
+  const stores = Object.values(STORES);
+  for (const { sells } of stores) for (const [id, price] of entries(sells)) {
+    for (const { buys } of stores) expect(buys[id] ?? 0, ITEMS[id].name).toBeLessThan(price); // also between the villages
     expect(ITEMS[id].food).toBeUndefined();
   }
 });

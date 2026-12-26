@@ -32,6 +32,7 @@ export const RIDES: { label: string; about: string; when: string; to: AreaId; at
   { label: 'Sleeping Bakawan', about: 'To the edge of the swamp.', when: 'lady-met', to: 'forest', at: 'swamp-edge' },
   { label: 'The Old Balete', about: 'To the door of the hidden city.', when: 'entered-city', to: 'forest', at: 'from-balete' },
   { label: 'House of Apo Ines', about: 'Up the mountain road.', when: 'mountain-started', to: 'mountain', at: 'kalesa-stop' },
+  { label: 'Baryo Ulap', about: 'To the weaving village above the clouds.', when: 'found-ulap', to: 'ulap', at: 'kalesa-stop' },
   { label: 'Shell Island', about: 'To the dock. Mang Tomas takes you over the sea.', when: 'coast-started', to: 'coast', at: 'from-sea' },
   { label: 'Stone Circle', about: 'To the stones in the forest.', when: 'room-temple-gate', to: 'forest', at: 'from-ruins' },
 ];

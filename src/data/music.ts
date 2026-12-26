@@ -43,7 +43,7 @@ const WALK = '0 1 2 3 4 3 2 1', SLOW = '0:2 1:2 3:4';
 
 // The village melody opens with a small motif: G A C E. Other tracks reuse it in their own mood.
 const VILLAGE = 'C Am F G C Am F C', FOREST = 'Am G F Em', NIGHT = 'Am F Dm E Am F E Am', SWAMP = 'Dm Dm A# C Dm F A# C';
-const MOUNTAIN = 'G Em C D', COAST = 'C Am F G', SEA = 'D Bm G A D Bm G D', CORAL = 'Dm A# F Am Dm A# C Dm', ROOTS = 'Cm A# G# G Cm D# G# G';
+const ULAP = 'Em G Am D G Em Am G', MOUNTAIN = 'G Em C D', COAST = 'C Am F G', SEA = 'D Bm G A D Bm G D', CORAL = 'Dm A# F Am Dm A# C Dm', ROOTS = 'Cm A# G# G Cm D# G# G';
 const TREE = 'Em G Am Em C G D Em', CAVE = 'Dm Dm A# A Dm Gm A# A', TEMPLE = 'Em D C Bm Em G D Em', HIDDEN = 'C Am F D';
 
 export const MUSIC: Record<string, Track> = {
@@ -107,6 +107,17 @@ export const MUSIC: Record<string, Track> = {
       // Flat gongs, as in the northern mountains.
       { play: 'agung', volume: 0.14, pan: -0.3, notes: 'G3:3 G3:1 D3:2 G3:2 | E3:3 E3:1 B3:2 E3:2 | G3:3 G3:1 E3:2 G3:2 | D3:3 D3:1 A3:2 D3:2' },
       { play: 'drum', volume: 0.2, hits: 'x..x..x.' },
+    ],
+  },
+  // High, calm and wide, like threads on a loom.
+  ulap: {
+    bpm: 76, space: 0.45,
+    voices: [
+      { play: 'flute', volume: 0.13, notes: 'E5:3 D5:1 B4:4 | D5:2 B4:1 A4:1 G4:4 | A4:2 C5:2 E5:4 | D5:6 -:2 | B4:2 D5:2 G5:4 | E5:2 D5:1 B4:1 G4:4 | A4:2 B4:2 C5:2 A4:2 | G4:6 -:2' },
+      { play: 'guitar', volume: 0.13, pan: 0.2, notes: pick(ULAP, '0 1 2 4 3 4 2 1') },
+      { play: 'agung', volume: 0.09, pan: -0.3, notes: pick(ULAP, '0:6 1:2') },
+      { play: 'pad', volume: 0.05, notes: pad(ULAP) },
+      { play: 'tap', volume: 0.07, pan: 0.35, hits: 'x..xx...' }, // the loom
     ],
   },
   coast: {
@@ -303,6 +314,7 @@ export const AMBIENCE: Record<string, { day: Ambience; night?: Ambience }> = {
   forest: { day: { air: { hz: 600, volume: 0.028, swell: 8 }, calls: [{ sound: 'bird', every: 4, volume: 0.04 }] }, night: { air: { hz: 400, volume: 0.028, swell: 10 }, calls: [CRICKETS, { sound: 'creak', every: 15, volume: 0.04 }] } },
   swamp: { day: { air: { hz: 350, volume: 0.022, swell: 12 }, calls: [{ sound: 'frog', every: 4, volume: 0.05 }, { sound: 'drip', every: 5, volume: 0.03 }] }, night: { air: { hz: 300, volume: 0.022, swell: 12 }, calls: [CRICKETS, { sound: 'frog', every: 2.6, volume: 0.05 }] } },
   mountain: { day: { air: { hz: 750, volume: 0.045, swell: 6 }, calls: [{ sound: 'bird', every: 10, volume: 0.025 }] }, night: { air: { hz: 500, volume: 0.045, swell: 8 }, calls: [CRICKETS] } },
+  cloud: { day: { air: { hz: 820, volume: 0.05, swell: 9 }, calls: [{ sound: 'bird', every: 8, volume: 0.03 }] }, night: { air: { hz: 520, volume: 0.05, swell: 11 }, calls: [CRICKETS] } },
   coast: { day: { air: { hz: 900, volume: 0.075, swell: 6 }, calls: [{ sound: 'gull', every: 9, volume: 0.03 }] }, night: { air: { hz: 700, volume: 0.075, swell: 7 }, calls: [CRICKETS] } },
   sea: { day: { air: { hz: 800, volume: 0.085, swell: 5 }, calls: [{ sound: 'gull', every: 8, volume: 0.03 }] }, night: { air: { hz: 600, volume: 0.08, swell: 7 } } },
   cave: { day: { air: { hz: 200, volume: 0.04, swell: 14 }, calls: [{ sound: 'drip', every: 3, volume: 0.05 }] } },

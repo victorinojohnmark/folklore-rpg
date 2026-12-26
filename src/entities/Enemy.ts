@@ -15,12 +15,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private knockedFor = 0;
   private age = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, id: string) {
+  constructor(scene: Phaser.Scene, x: number, y: number, id: string, patience = 1) {
     const config = ENEMIES[id];
     super(scene, x, y, config.sprite, 0);
     this.config = config;
     this.hp = config.hp;
-    this.brain = new EnemyBrain(config);
+    this.brain = new EnemyBrain(config, Math.random, patience);
     scene.add.existing(this);
     this.showColor();
     scene.physics.add.existing(this);

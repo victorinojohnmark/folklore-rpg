@@ -1,4 +1,5 @@
 import { BAGS, CHARMS, FORGE, HITS_PER_COIN, type CharmId } from '../data/charms';
+import { CLOTHS, type ClothId } from '../data/cloths';
 import { WEAPONS, type WeaponConfig, type WeaponId } from '../data/weapons';
 import { pay } from './bag';
 import type { SaveData } from './GameState';
@@ -83,6 +84,19 @@ export function buyCharm(data: SaveData, id: CharmId): boolean {
 /** Puts the charm on, or takes it off. */
 export function wearCharm(data: SaveData, id: CharmId) {
   data.charm = data.charm === id ? null : id;
+}
+
+/** Lola Sinag weaves each cloth once. Takes nothing unless it works. */
+export function weaveCloth(data: SaveData, id: ClothId): boolean {
+  const { coins, needs } = CLOTHS[id];
+  if (data.cloths.includes(id) || data.coins < coins || !pay(needs, data.bag, data.storage)) return false;
+  data.coins -= coins;
+  data.cloths.push(id);
+  data.cloth = id;
+  return true;
+}
+export function wearCloth(data: SaveData, id: ClothId) {
+  data.cloth = data.cloth === id ? null : id;
 }
 
 export const bagSlots = (data: SaveData) => BAGS[data.bagSize].slots;

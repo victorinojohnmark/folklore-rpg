@@ -26,7 +26,8 @@ export class EnemyBrain {
   private dashesLeft = 0;
   private turn = 1;
 
-  constructor(private readonly config: EnemyConfig, private readonly random: () => number = Math.random) {
+  /** `patience` above 1 makes it wait longer between attacks. */
+  constructor(private readonly config: EnemyConfig, private readonly random: () => number = Math.random, private readonly patience = 1) {
     this.attack = config;
     this.wait = this.nextWait();
     if (random() < 0.5) this.turn = -1;
@@ -102,7 +103,7 @@ export class EnemyBrain {
     return velocityFor({ x: nx * pull - ny * this.turn, y: ny * pull + nx * this.turn }, this.attack.speed);
   }
   private nextWait() {
-    return this.config.approachMs * (1 + this.random() * 0.5);
+    return this.config.approachMs * this.patience * (1 + this.random() * 0.5);
   }
   private setMode(mode: EnemyMode) {
     this.mode = mode;

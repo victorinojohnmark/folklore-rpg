@@ -5,7 +5,7 @@ import type { ItemId } from './items';
  * Nothing is ever missed: when the hour is wrong, the next morning is the same.
  */
 export interface Step {
-  /** Who to talk to, or 'find' for a thing on the ground. */
+  /** Who to talk to, a place from PLACES, or 'find' for a thing on the ground. */
   who: string;
   /** Only from the first hour until the second one. */
   hours?: [from: number, until: number];
@@ -69,6 +69,40 @@ export const PROMISES: PromiseQuest[] = [
       {
         who: 'aling-rosa', needs: 'puto-bumbong', heart: true,
         pages: ['For me? But my birthday is tomorrow, anak. It feels like it has been tomorrow for a very long time.', '(She eats slowly, and says nothing for a while. Then she holds your hand.)', 'Then today is the day. Thank you for not waiting. You gain one more heart!'],
+      },
+    ],
+  },
+  {
+    id: 'dream', name: 'A Dream to Weave', when: 'won-kapre',
+    steps: [
+      {
+        who: 'lola-sinag', hint: 'Someone works at the old loom in Baryo Ulap at night. Look at it after dark.',
+        pages: ['My patterns come to me in dreams. One night, long ago, the dreams stopped. I still have thread, but nothing to weave.', 'And now the old loom moves at night, when we are all asleep. I am too old to be afraid, but also too old to stay awake.'],
+      },
+      {
+        who: 'old-loom', hours: [19, 24], hint: 'Tell Lola Sinag about the pattern of light. Bring one abaca from the bushes near her village.',
+        pages: ['(Nobody sits here. But threads of moonlight run through the loom, over and under, over and under.)', '(It is a pattern: seven round moons, and one small person under them. You look until you know it by heart.)', '"...tell her... I kept it warm for her..." The light is gone.'],
+      },
+      {
+        who: 'lola-sinag', needs: 'abaca', heart: true,
+        pages: ['Seven moons, and one small person? Wait. Wait! That was my last dream! The Bakunawa took it before I woke up!', '(She takes the abaca. Her hands move fast now, as if they never stopped.)', 'My grandmother worked at that loom. So she kept my dream warm for me... Here, this thread is for you. You gain one more heart!'],
+      },
+    ],
+  },
+  {
+    id: 'bird', name: 'The Blue Omen', when: 'won-kapre',
+    steps: [
+      {
+        who: 'banog', hint: 'The omen bird sings on the old tree in Baryo Ulap before sunset, from four to seven.',
+        pages: ['Before a long road, we ask the blue bird. My father taught me that. But I waited all morning, and no bird!', 'I cannot leave without a sign. And I cannot stay at the tree all day, my goats eat the laundry.'],
+      },
+      {
+        who: 'omen-tree', hours: [16, 19], hint: 'The bird sang, then flew over the clouds. Tell Banog.',
+        pages: ['A small blue bird sits on the highest branch. It looks at you with one eye, then with the other one.', 'It sings three notes, flies one round over your head, and disappears over the sea of clouds.'],
+      },
+      {
+        who: 'banog', coins: 100,
+        pages: ['It sang? And it flew AROUND you? My father says one side is lucky. My uncle says the other side. Nobody ever said "around"!', 'Hah! Then I choose. I go tomorrow, and I will come home again. That is my sign.', 'Hunters pay for good news. Take these 100 coins, friend of birds!'],
       },
     ],
   },

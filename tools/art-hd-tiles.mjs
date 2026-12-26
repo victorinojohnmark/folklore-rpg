@@ -124,6 +124,12 @@ export function drawHdGround(sheet) {
   tile('leafFloor', lawn(['2c6242', '3c7c48', '4b9150', '60a858', '94cc6e'], 19, 12));
   tile('sky', (c) => { const rand = seeded(8), put = wrap(c); c.rect(0, 0, 32, 32, '8cc4e6'); for (let i = 0; i < 16; i++) put(Math.floor(rand() * 32), Math.floor(rand() * 32), 6 + Math.floor(rand() * 10), rand() < 0.6 ? '9bcfec' : 'b4dff4'); });
   // Terraces: a wall of fitted stones with grass on top, and stone steps.
+  // The sea of clouds below the mountain village: soft round tops, blue in the shadows.
+  tile('cloud', (c) => {
+    c.rect(0, 0, 32, 32, 'd6e2f4');
+    for (const [x, y, rx, ry] of [[7, 8, 14, 4], [22, 19, 13, 4], [5, 28, 10, 3]]) for (const [dy, color, k] of [[1, 'dde7f6', 1], [0, 'e4ecf9', 0.8]])
+      for (const ox of [-32, 0, 32]) for (const oy of [-32, 0, 32]) c.oval(x + ox, y + oy + dy, rx * k, ry * k, color);
+  });
   tile('terrace', (c) => {
     const rand = seeded(29); c.rect(0, 0, 32, 32, '4a4238');
     for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) { const x = i * 10 + (j % 2) * 5 + rand() * 2, y = j * 8 + 1; c.rect(x, y, 9, 7, '8a7c66'); c.rect(x, y, 9, 2, 'b0a288'); c.rect(x + 1, y + 1, 4, 1, 'cfc3a6'); c.rect(x, y + 6, 9, 1, '655a4a'); }

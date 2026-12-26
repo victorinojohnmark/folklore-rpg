@@ -13,6 +13,7 @@ export const SCENERY_IMAGES = [
   'mirror-a', 'mirror-b', 'moon-eye', 'moon-window', 'gong', 'pillar', 'broken-pillar', 'moon-altar', 'moon-temple', 'big-moon', 'moon-stone',
   'hook-post', 'dry-fish', 'old-roots', 'water-wheel', 'root-door', 'campfire', 'mangrove1', 'mangrove2', 'sign', 'cave-mouth', 'cave-hill', 'forge', 'stall-charms', 'stall-weaver',
   'burrow', 'road-lamp', 'road-lamp-old', 'garden-bed', 'garden-bed-old', 'kalesa', 'kalesa-old', 'banderitas', 'banderitas-old',
+  'sky-house', 'pine', 'pine2', 'cloth-line', 'old-loom', 'loom-light', 'omen-tree', 'omen-bird', 'cloud-bank',
   'balete', 'silver-tree', 'lamp', 'feast', 'palace',
 ];
 
@@ -29,6 +30,7 @@ interface Piece {
 // Maps are drawn with simple tiles in Tiled. The game hides those and shows these pictures instead.
 const PIECES: Record<number, Piece> = {
   [T.trunk]: { images: ['tree1', 'tree2', 'tree1', 'tree3', 'tree2'] },
+  [T.pine]: { images: ['pine', 'pine2'] },
   [T.mangrove]: { images: ['mangrove1', 'mangrove2'], dy: 3 },
   [T.bamboo]: { images: ['bamboo'] },
   [T.palmTrunk]: { images: ['big-palm', 'small-palm'] },
@@ -53,7 +55,7 @@ const HIDDEN = new Set<number>([
 
 /** Warm light at night: x and y from the bottom middle of the picture, and size. */
 const WINDOWS: Record<string, [number, number, number][]> = {
-  'long-hut': [[2, -46, 0.6]], forge: [[-20, -20, 0.9]], 'stall-charms': [[-20, -36, 0.5], [19, -36, 0.5]], 'stall-weaver': [[-20, -36, 0.5], [19, -36, 0.5]], kubo: [[2, -34, 0.7]], store: [[6, -26, 1]],
+  'long-hut': [[2, -46, 0.6]], 'sky-house': [[0, -40, 0.7]], forge: [[-20, -20, 0.9]], 'stall-charms': [[-20, -36, 0.5], [19, -36, 0.5]], 'stall-weaver': [[-20, -36, 0.5], [19, -36, 0.5]], kubo: [[2, -34, 0.7]], store: [[6, -26, 1]],
 };
 
 const GRASS = new Set<number>([T.grass, T.grass2, T.flowers]);
@@ -64,7 +66,7 @@ const WATER = new Map<number, number>([
   [T.water, T.water2], [T.water2, T.water3], [T.water3, T.water], [T.bog, T.bog2], [T.bog2, T.bog3], [T.bog3, T.bog],
   [T.sea, T.sea2], [T.sea2, T.sea3], [T.sea3, T.sea],
 ]);
-const SOFT = new Set<number>([T.path, T.path2, T.sand, T.rice]);
+const SOFT = new Set<number>([T.path, T.path2, T.sand, T.rice, T.cloud]);
 /** The cave is entered from outside only where the door meets grass or a path. */
 const isOutside = (index: number) => FOREST.has(index) || index === T.path || index === T.path2;
 const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];

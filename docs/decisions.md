@@ -231,3 +231,21 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - If the bag is full, star iron goes to the storage at home, so it can never be lost.
 - The village board has a rumor that says where to look.
 - Map objects of type `cover` paint rock over a secret room until its gate opens.
+
+## Baryo Ulap: the weaving village (2026-12-26)
+
+- A second village east of Apo Ines, above the clouds. Old smoke blocks its road, so the player needs the fan from the giant tree. It is not needed for the story, and it is always safe there. The kalesa can go there after the first visit.
+- **Lola Sinag** weaves three cloths from abaca and coins (`src/data/cloths.ts`): food heals more, monsters wait longer, or fights heal more. One cloth is worn at a time, together with one charm.
+- Two new promises. *A Dream to Weave* needs the night, and *The Blue Omen* needs the late afternoon. A promise step can now also happen at a place, not only with a person. Map objects of type `guest` show a picture while that step is open.
+- The tile sheet is full now (96 tiles). Add a row in `tools/tiles.mjs` before adding more.
+- Folklore used: *binakol*, the whirlwind pattern of the Itneg and Ilocano weavers, which was said to confuse bad spirits; patterns that come to weavers in dreams, as the T'boli tell of their *t'nalak*; asking an omen bird before a journey, as with the Tagalog *tigmamanukan*.
+- Our own invention: the village, its people, the other two cloths, the loom that works at night, and what the cloths do in the game. The village mixes regions, so we do not use the name of any real group or of the spirit Fu Dalu. Real binakol blankets were also used at funerals; the game does not show that.
+- Our sources do not agree on which direction of the bird is lucky, so Banog's father and uncle do not agree either.
+- Sources, read as search summaries: Cleveland Museum of Art and Asian Art Museum (binakol); Whitechampa (binakol); Wikipedia (T'nalak, Tigmamanukan); mythlok.com (Tigmamanukan).
+
+## Notebook and trading between villages (2026-12-26)
+
+- The pause menu has a **Creatures** page. A creature gets a page after the first win against it, or after meeting it if it is not an enemy. Each page has a short fighting tip and what people tell about it (`src/data/notebook.ts`). Older saves already have pages for the fixed fights they won. The pages stay when the moon turns back.
+- The notebook says where stories differ between regions, and names a region only where our sources do. The texts come from the notes above and from search summaries (Wikipedia: Manananggal, Tikbalang, Tiyanak, List of Philippine mythological creatures; USC Digital Folklore Archives: the manananggal and "tabi-tabi po"). Nobody checked them with an expert.
+- Banog in Baryo Ulap trades too. Each village pays more for what the other one has (`src/data/shop.ts`). A test makes sure that nothing can be bought in one village and sold for the same or more in the other.
+- Menus longer than nine rows scroll. On a touch screen they get Up and Down buttons.

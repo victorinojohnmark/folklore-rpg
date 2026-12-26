@@ -14,6 +14,7 @@ const names = [
   'woodFloor', 'woodFloor2', 'barkWall', 'barkTop', 'leafFloor', 'sky', 'terrace', 'stairs',
   'sea', 'sea2', 'sea3', 'wetSand', 'coralFloor', 'coralFloor2', 'coralWall', 'coralTop',
   'dryMud', 'shallow', 'moonFloor', 'moonFloor2', 'moonWall', 'moonTop', // shallow: swamp water the player can walk in
+  'cloud', 'pine', // the sheet is full now: add a row before adding more
 ];
 export const T = Object.fromEntries(names.map((name, i) => [name, i + 1]));
 export const SOLID = [
@@ -21,5 +22,5 @@ export const SOLID = [
   'window', 'mound', 'sign', 'pot', 'bush', 'banana', 'roofL', 'roofR', 'boatL', 'boatR',
   'campfire', 'goods', 'bamboo', 'caveWall', 'caveTop', 'crystal', 'mural', 'rock',
   'water2', 'water3', 'bog', 'bog2', 'bog3', 'mangrove',
-  'silverTree', 'balete', 'palace', 'lamp', 'feast', 'barkWall', 'barkTop', 'sky', 'terrace', 'coralWall', 'coralTop', 'moonWall', 'moonTop',
+  'silverTree', 'balete', 'palace', 'lamp', 'feast', 'barkWall', 'barkTop', 'sky', 'terrace', 'coralWall', 'coralTop', 'moonWall', 'moonTop', 'cloud', 'pine',
 ].map((name) => T[name]);

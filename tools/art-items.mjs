@@ -20,6 +20,12 @@ const leaf = (c, x0, y0, x1, y1, wide) => part(c, (t) => {
   }
 }, '16402f');
 
+/** A folded cloth with a fringe. `color` paints each spot of the pattern. */
+function folded(c, color, edge) {
+  part(c, (t) => { for (let x = 5; x < 28; x += 2) t.rect(x, 26, 1, 4, edge); });
+  part(c, (t) => { for (let y = 5; y < 27; y++) for (let x = 4; x < 28; x++) t.dot(x, y, color(x, y)); t.rect(4, 5, 24, 2, edge); t.rect(4, 25, 24, 2, edge); });
+}
+
 export const ITEM_ART = {
   bamboo(c) {
     const stalk = (x0, y0, x1, y1, r) => part(c, (t) => {
@@ -112,6 +118,25 @@ export const ITEM_ART = {
   },
   wildHoney(c) { // honeycomb with a slow drop
     for (const [x, y] of [[10, 9], [21, 9], [5, 18], [15.5, 18], [26, 18], [10, 27], [21, 27]]) part(c, (t) => { t.poly([[x - 4.6, y - 2.4], [x, y - 5.4], [x + 4.6, y - 2.4], [x + 4.6, y + 2.6], [x, y + 5.2], [x - 4.6, y + 2.6]], 'e8962c'); t.oval(x, y, 2.8, 3, y > 20 ? 'b45f1c' : 'ffcf4a'); t.dot(x - 1, y - 2, 'fff3b0'); }, '6a3412');
+  },
+  // ---- From the cloud village ----
+  abaca(c) { // long pale fiber
+    part(c, (t) => { // two loops of thread, tied in the middle
+      for (const side of [-1, 1]) for (let i = 0; i < 6; i++) for (let k = 0; k <= 60; k++) {
+        const a = (k / 60) * Math.PI * 2, wide = 6.6 - i * 0.75, tall = 9 - i * 1.15;
+        t.dot(15.5 + side * (6.6 - Math.cos(a) * wide), 16 + Math.sin(a) * tall, ['c9a865', 'fff4cf', 'dcc080', 'ecd9a0', 'b08c4c', 'f6e6b4'][i]);
+      }
+    });
+    part(c, (t) => { t.rect(13, 12, 6, 9, '2f6aa8'); t.rect(13, 12, 6, 1, 'a8dcf6'); t.rect(13, 16, 6, 1, '1f3a68'); });
+  },
+  binakol(c) { // black and white squares that seem to turn
+    folded(c, (x, y) => { const far = (v) => Math.sign(v) * Math.sqrt(Math.abs(v)) * 2.1; return (Math.floor(far(x - 15.5)) + Math.floor(far(y - 16))) & 1 ? 'f4f0ea' : '252a4c'; }, 'b43240');
+  },
+  cloudCloth(c) { // soft white and sky blue
+    folded(c, (x, y) => { const at = (y + Math.round(Math.sin(x / 2.6) * 1.6)) % 8; return at < 3 ? 'ffffff' : at < 5 ? 'a8dcf6' : at < 6 ? '57a6dc' : 'e4eefa'; }, '2f6aa8');
+  },
+  terraceCloth(c) { // green steps, like the rice fields
+    folded(c, (x, y) => { const step = (y + (Math.floor(x / 4) % 2) * 2) % 9; return step < 1 ? 'ffe08a' : step < 5 ? '469a45' : step < 6 ? '185643' : '7cc04b'; }, 'd89b4a');
   },
   kalamay(c) { // sticky brown cake on a banana leaf
     leaf(c, 2, 25, 30, 21, 6);

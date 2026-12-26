@@ -3,7 +3,7 @@ export type AreaId =
   | 'cave-entrance' | 'cave-hall' | 'cave-puzzle' | 'cave-treasure' | 'cave-boss'
   | 'roots-door' | 'roots-hub' | 'roots-well' | 'roots-pond' | 'roots-sluice' | 'roots-posts' | 'roots-moss' | 'roots-spring' | 'roots-deep' | 'roots-den'
   | 'ruins' | 'temple-gate' | 'temple-hall' | 'temple-mirror' | 'temple-lens' | 'temple-eyes' | 'temple-trial' | 'temple-pools' | 'temple-secret' | 'temple-stair' | 'temple-top'
-  | 'mountain' | 'sea' | 'coast'
+  | 'mountain' | 'ulap' | 'sea' | 'coast'
   | 'coral-mouth' | 'coral-hall' | 'coral-nets' | 'coral-shell' | 'coral-cross' | 'coral-wreck' | 'coral-garden' | 'coral-pearl' | 'coral-deep' | 'coral-throne'
   | 'tree-roots' | 'tree-heart' | 'tree-hollow' | 'tree-store' | 'tree-lamps' | 'tree-wind' | 'tree-fireflies' | 'tree-branch' | 'tree-crown'
   | 'lungga-bamboo' | 'lungga-cogon' | 'lungga-palms' | 'lungga-deep'
@@ -20,7 +20,7 @@ export interface EncounterConfig {
 
 export interface AreaConfig {
   title: string;
-  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'tree' | 'sea' | 'coast' | 'coral' | 'roots' | 'temple';
+  mood: 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountain' | 'cloud' | 'tree' | 'sea' | 'coast' | 'coral' | 'roots' | 'temple';
   /** From 0 to 1. */
   fog?: number;
   /** The fog is almost gone once this flag is set. */
@@ -67,6 +67,8 @@ export const AREAS: Record<AreaId, AreaConfig> = {
     encounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-sigbin', 'mountain-mixed'] },
     nightEncounters: { graceSteps: 80, chance: 0.01, battles: ['mountain-pair', 'mountain-mixed', 'night-manananggal'] },
   },
+  /** The weaving village above the clouds. Always safe. */
+  ulap: { title: 'Baryo Ulap', mood: 'cloud', music: 'ulap', fog: 0.4 },
   sea: { title: 'Open Sea', mood: 'sea', music: 'sea', boat: true },
   coast: {
     title: 'Shell Island', mood: 'coast', music: 'coast',

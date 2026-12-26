@@ -66,13 +66,13 @@ describe('night market', () => {
     forge(data, 'sword'); buyCharm(data, 'kabal'); buyBag(data);
     save(store, data);
     expect(load(store)).toEqual(data);
-    const { forged, charms, charm, bagSize, ...old } = newGame();
+    const { forged, charms, charm, cloths, cloth, bagSize, ...old } = newGame();
     text = JSON.stringify(old);
-    expect(load(store)).toMatchObject({ forged: {}, charms: [], charm: null, bagSize: 0 });
+    expect(load(store)).toMatchObject({ forged: {}, charms: [], charm: null, cloths: [], cloth: null, bagSize: 0 });
     text = JSON.stringify({ ...newGame(), bagSize: 9 });
     expect(load(store)).toBe(null);
   });
   it('has a seller for every shop', () => {
-    expect(Object.values(VILLAGERS).map((v) => v.shop).filter(Boolean).sort()).toEqual(['charms', 'forge', 'store', 'weaver']);
+    expect(Object.values(VILLAGERS).map((v) => v.shop).filter(Boolean).sort()).toEqual(['charms', 'forge', 'loom', 'store', 'trade', 'weaver']);
   });
 });

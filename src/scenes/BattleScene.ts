@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { BATTLES, type BattleConfig } from '../data/battles';
+import { CLOTH_HEAL, DIZZY } from '../data/cloths';
 import { ENEMIES } from '../data/enemies';
 import { AMULET } from '../data/text';
 import { TILE } from '../data/tiles';
@@ -120,7 +121,7 @@ export class BattleScene extends Phaser.Scene {
     this.gongs = !this.config.gongs ? [] : [[84, 108], [396, 108], [84, 222], [396, 222]].map(([x, y]) => ({ image: this.add.image(x, y, 'gong').setOrigin(0.5, 1).setDepth(10 + y * 0.001), readyAt: 0 }));
     const count = this.config.enemies.length;
     this.enemies = this.config.enemies.map((enemy, i) =>
-      new Enemy(this, 240 + (i - (count - 1) / 2) * 110, 100, enemy));
+      new Enemy(this, 240 + (i - (count - 1) / 2) * 110, 100, enemy, session.state.data.cloth === 'binakol' ? DIZZY : 1));
 
     this.cameras.main.fadeIn(200);
     audio.music(this.config.music);
@@ -593,7 +594,7 @@ export class BattleScene extends Phaser.Scene {
     if (outcome === 'win') {
       const coins = this.config.enemies.reduce((sum, id) => sum + ENEMIES[id].coins, 0);
       session.state.data.coins += coins;
-      session.state.heal(2);
+      session.state.heal(2 + (session.state.data.cloth === 'cloud' ? CLOTH_HEAL : 0));
       audio.music('');
       audio.sfx.win();
       this.ui.showAreaName(`Victory! +${coins} coins`);

@@ -364,6 +364,66 @@ export function drawScenery(out) {
     for (const [x, long] of [[45, 13], [52, 8], [61, 15], [67, 9]]) part(c, W, H, (t) => { for (let i = 0; i < long; i++) { t.dot(x + Math.sin(i * 0.6), 38 + i, DEEP[3]); if (i % 3 === 0) t.dot(x + 1 + Math.sin(i * 0.6), 38 + i, DEEP[4]); } }, null);
   });
 
+  // ---- The cloud village ----
+  prop('sky-house', 112, 122, (c, r, W, H) => { // one tall straw roof on four strong posts, with round boards that stop rats
+    const mid = 56, floor = 92, eaves = 70;
+    r(28, floor, 57, 22, DARK);
+    for (const x of [24, 46, 62, 84]) { post(c, W, H, x, floor - 2, 5, 28); part(c, W, H, (t) => { t.oval(x + 2, floor + 6, 6.4, 2.6, WOOD[2]); t.oval(x + 2, floor + 5, 6.4, 2, WOOD[4]); }); }
+    part(c, W, H, (_t, rr) => boards(rr, 24, eaves - 4, 65, 28, 41, 6));
+    beam(c, W, H, 20, floor - 3, 73, 6);
+    doorway(c, W, H, 47, eaves - 1, 19, 23);
+    for (const x of [30, 74]) part(c, W, H, (_t, rr) => { rr(x, 80, 9, 6, DARK); rr(x, 80, 9, 1, WOOD[5]); rr(x + 4, 80, 1, 6, WOOD[3]); });
+    part(c, W, H, (t) => { for (const x of [49, 62]) t.line(x, 91, x - 2, 119, 2, WOOD[4]); for (let y = 95; y < 118; y += 5) t.rect(48, y, 14, 2, WOOD[5]); }); // ladder
+    part(c, W, H, (t) => straw(t, 10, eaves + 6, 13, (y) => { const k = ((y - 10) / 66) ** 1.15; return [mid - 6 - k * 45, mid + 6 + k * 45]; }, 77, { fringe: 5 }));
+    part(c, W, H, (_t, rr) => { rr(mid - 8, 6, 17, 6, WOOD[3]); rr(mid - 8, 6, 17, 1, WOOD[5]); });
+    for (const s of [-1, 1]) part(c, W, H, (t) => t.line(mid + s * 6, 9, mid + s * 12, 1, 2, WOOD[4]));
+  });
+  const pine = (name, seed, lean) => prop(name, 58, 92, (c, _r, W, H) => { // a mountain pine: layers of needles, wide below
+    const rand = seeded(seed), P = ['0c2a30', '12403c', '1b5a48', '2f7a50', '58a05a', '94c46c'];
+    part(c, W, H, (t) => trunk(t, 29, 40, H - 1, 7, seed));
+    for (let i = 0; i < 6; i++) {
+      const k = 5 - i, y = 12 + k * 11.5, half = 7 + k * 3.9, x = 29 + lean * i * 0.7;
+      part(c, W, H, (t) => { for (let dx = -half; dx <= half; dx++) { const a = Math.abs(dx) / half, top = y - 9 + a * 11, low = y + 4 + a * 4 - ((Math.round(dx) + 60) % 4) * 1.3; for (let yy = Math.round(top); yy <= low; yy++) t.dot(x + dx, yy, pick(P, 3.7 - ((yy - top) / (low - top + 1)) * 2.5 - (dx / half) * 0.9 + (rand() - 0.5) * 1.5)); } }, LEAF_INK);
+    }
+  });
+  pine('pine', 5, 0); pine('pine2', 23, 1);
+  /** Three patterns: turning squares, clouds and steps. The same ones that Lola Sinag sells. */
+  const WEAVES = [
+    (x, y) => { const far = (v) => Math.sign(v) * Math.sqrt(Math.abs(v)) * 1.9; return (Math.floor(far(x - 9)) + Math.floor(far(y - 11))) & 1 ? CREAM[3] : '252a4c'; },
+    (x, y) => { const at = (y + Math.round(Math.sin(x / 2.4) * 1.4) + 8) % 7; return at < 3 ? 'ffffff' : at < 5 ? BLUE[3] : BLUE[2]; },
+    (x, y) => { const at = (y + (Math.floor(x / 4) % 2) * 2) % 8; return at < 1 ? CREAM[2] : at < 4 ? LEAF[3] : at < 5 ? LEAF[1] : LEAF[4]; },
+  ];
+  prop('cloth-line', 88, 54, (c, _r, W, H) => { // cloths hung to dry between two poles
+    for (const x of [4, 80]) post(c, W, H, x, 6, 4, 47);
+    part(c, W, H, (t) => t.limb(3, 11, 85, 11, 1.4, 1.4, [STRAW[1], STRAW[3], STRAW[5]]));
+    WEAVES.forEach((weave, i) => part(c, W, H, (_t, r) => { const x0 = 11 + i * 23; for (let y = 0; y < 29 + (i % 2) * 4; y++) for (let x = 0; x < 20; x++) r(x0 + x, 11 + y, 1, 1, weave(x, y)); r(x0, 11, 20, 1, RED[3]); r(x0, 38 + (i % 2) * 4, 20, 2, RED[1]); }));
+  });
+  prop('old-loom', 62, 58, (c, _r, W, H) => { // an upright loom with a cloth that was never finished
+    for (const x of [6, 51]) post(c, W, H, x, 4, 5, 52);
+    part(c, W, H, (_t, r) => { r(12, 10, 38, 38, '1c1838'); for (let x = 13; x < 49; x += 2) r(x, 10, 1, 38, x % 4 === 1 ? CREAM[2] : CREAM[1]); });
+    part(c, W, H, (_t, r) => { for (let y = 0; y < 17; y++) for (let x = 0; x < 38; x++) r(12 + x, 31 + y, 1, 1, y % 6 < 2 ? RED[2] : WEAVES[1](x, y)); r(12, 30, 38, 1, 'ffffff'); });
+    beam(c, W, H, 3, 6, 56, 5); beam(c, W, H, 3, 47, 56, 5); beam(c, W, H, 9, 22, 44, 3);
+    part(c, W, H, (t) => { t.oval(41, 28, 5, 2, WOOD[4]); t.oval(40, 27.6, 2.4, 0.8, RED[2]); }); // shuttle
+    for (const [x, p] of [[14, RED], [21, BLUE], [45, CREAM]]) part(c, W, H, (t) => t.ball(x, 54, 3.4, 2.8, p.slice(0, 3)));
+  });
+  prop('loom-light', 54, 46, (c) => { // threads of light that weave alone at night
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 90; k++) { const s = k / 90, x = 4 + s * 46, y = 22 + Math.sin(s * 7 + i * 2.1) * (13 - i * 2), color = ['a8f0ff', 'ffffff', 'c8d8ff'][i]; c.dot(x, y, color); if (k % 3 === 0) c.dot(x, y + 1, color); if (k % 22 === i * 6) c.oval(x, y, 1.8, 1.8, 'ffffff'); }
+  });
+  prop('cloud-bank', 104, 44, (c) => { // a round, bright cloud in the sea of clouds
+    const puffs = [[20, 30, 17, 9], [84, 31, 16, 8], [38, 23, 18, 13], [66, 24, 18, 12], [52, 18, 17, 14], [52, 33, 34, 8]];
+    for (const [dy, color, k] of [[2, 'b9cbe8', 1], [0, 'dbe6f6', 0.97], [-2, 'f0f5fd', 0.84], [-4, 'ffffff', 0.62]]) for (const [x, y, rx, ry] of puffs) c.oval(x, y + dy, rx * k, ry * k, color);
+  });
+  prop('omen-tree', 72, 88, (c, _r, W, H) => { // old and bare, at the edge of the clouds
+    const bark = [WOOD[1], WOOD[3], WOOD[4]];
+    part(c, W, H, (t) => { trunk(t, 34, 42, H - 1, 12, 17); for (const [x0, y0, x1, y1, a, b] of [[34, 48, 15, 28, 4, 2.4], [15, 28, 6, 12, 2.4, 1], [16, 30, 3, 31, 1.8, 0.8], [34, 46, 42, 20, 4.4, 2.6], [42, 20, 36, 4, 2.4, 1], [41, 27, 60, 21, 2.6, 1.8], [60, 21, 68, 10, 1.8, 0.9]]) t.limb(x0, y0, x1, y1, a, b, bark); });
+    const rand = seeded(6); for (const [x, y] of [[8, 13], [36, 6], [67, 11]]) part(c, W, H, (t) => clump(t, x, y, 5, 3.6, DEEP, rand, 3), LEAF_INK);
+    part(c, W, H, (_t, r) => { r(28, 66, 13, 4, RED[1]); r(28, 66, 13, 1, RED[3]); r(38, 69, 3, 9, RED[2]); }); // a red cloth, tied for respect
+  });
+  prop('omen-bird', 24, 20, (c, _r, W, H) => { // small and very blue
+    part(c, W, H, (t) => { t.poly([[14, 11], [23, 15], [21, 18], [12, 14]], BLUE[0]); t.ball(11, 11, 6, 5, [BLUE[0], BLUE[1], BLUE[2]]); t.ball(6, 6, 4, 3.8, [BLUE[1], BLUE[2], BLUE[3]]); t.poly([[9, 8], [19, 11], [12, 15]], '17223f'); });
+    c.dot(5, 5, DARK); c.rect(0, 6, 3, 1, 'f2b63d'); c.rect(9, 16, 1, 3, 'c9a24a'); c.rect(12, 16, 1, 3, 'c9a24a');
+  });
+
   // ---- Things to fix in the village: a picture before, and one after ----
   const lampPost = (name, whole) => prop(name, 28, 56, (c, _r, W, H) => {
     if (whole) post(c, W, H, 12, 14, 4, 41); else part(c, W, H, (t) => t.limb(14, 54, 9, 20, 2.4, 2, [WOOD[1], WOOD[2], WOOD[4]]));

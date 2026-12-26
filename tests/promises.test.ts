@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROMISES } from '../src/data/promises';
-import { GOALS, VILLAGERS } from '../src/data/text';
+import { GOALS, PLACES, VILLAGERS } from '../src/data/text';
 import { GameState, newGame } from '../src/systems/GameState';
 import { turnBack } from '../src/systems/memory';
 import { finish, promisesMade, turnFor } from '../src/systems/promises';
@@ -9,7 +9,7 @@ const open = (more = {}) => new GameState({ ...newGame(), flags: PROMISES.map((p
 
 describe('promises', () => {
   it('can all be kept, and stay kept when the moon turns back', () => {
-    const state = open({ bag: { 'puto-bumbong': 1 } });
+    const state = open({ bag: { 'puto-bumbong': 1, abaca: 1 } });
     for (const quest of PROMISES) for (const step of quest.steps) {
       state.data.time = step.hours?.[0] ?? 12;
       const turn = turnFor(state, step.who)!;
@@ -19,7 +19,7 @@ describe('promises', () => {
       turnBack(state);
     }
     expect(promisesMade(state).map((p) => p.kept)).toEqual(PROMISES.map(() => true));
-    expect(state.data).toMatchObject({ coins: 210, maxHp: newGame().maxHp + 2 });
+    expect(state.data).toMatchObject({ coins: 310, maxHp: newGame().maxHp + 4 });
     expect(state.data.bag['puto-bumbong'] ?? 0).toBe(0);
   });
   it('waits for the right hour and the right food', () => {
@@ -41,7 +41,7 @@ describe('promises', () => {
       expect(when === 'won-first-fight' || GOALS.some((g) => g.when === when), when).toBe(true);
       expect(name.length).toBeLessThan(18);
       steps.forEach(({ who, pages, hint }, i) => {
-        if (who !== 'find') expect(VILLAGERS).toHaveProperty([who]);
+        if (who !== 'find') expect({ ...VILLAGERS, ...PLACES }).toHaveProperty([who]);
         for (const page of pages) expect(page.length, page).toBeLessThan(150);
         if (i < steps.length - 1) expect(hint, name).toBeTruthy();
         expect((hint ?? '').length, hint).toBeLessThan(110);

@@ -40,8 +40,10 @@ export interface MapMarks {
 }
 /** The small map under the clock: one pixel for each tile. */
 const MINI = { x: 414, y: 64, w: 56, h: 40 };
-const MENU = { x: 12, y: 66, w: 250, row: 18 };
+/** Longer lists scroll. `most` is how many rows fit on the screen. */
+const MENU = { x: 12, y: 66, w: 250, row: 18, most: 9 };
 const CARD = { x: 268, w: 200, h: 132 };
+const SCROLL = { y: 222, h: 26 };
 const GRID = { columns: 4, rows: 4, slot: 38 };
 /** The pause button, next to the hearts. Taps a little outside it count too. */
 const PAUSE = { x: 170, y: 7, size: 20, around: 9 };
@@ -67,7 +69,7 @@ export class UIScene extends Phaser.Scene {
   private portraitFrame!: Phaser.GameObjects.Rectangle;
   private dialogue: DialogueSession | null = null;
   private onDone?: () => void;
-  private menu: { title: string | (() => string); items: () => MenuItem[]; selected: number; grid: boolean } | null = null;
+  private menu: { title: string | (() => string); items: () => MenuItem[]; selected: number; grid: boolean; top: number } | null = null;
   private mapOpen = false;
   private mapSource: MapSource | null = null;
   private mini!: Phaser.GameObjects.Image;
@@ -143,6 +145,7 @@ export class UIScene extends Phaser.Scene {
       if (near(x, PAUSE.x) && near(y, PAUSE.y)) touch.press('pause');
       return;
     }
+    if (this.tapScroll(x, y)) return;
     const index = this.itemAt(x, y);
     if (index < 0 || index >= this.menu.items().length) return;
     const { adjust } = this.menu.items()[index];
@@ -156,8 +159,28 @@ export class UIScene extends Phaser.Scene {
     audio.sfx.blip();
     this.drawMenu();
   }
+  /** The first row that is shown. It only moves when it must, so a second tap on a row hits the same row. */
+  private firstRow() {
+    const menu = this.menu!, last = Math.max(0, menu.items().length - MENU.most);
+    menu.top = Math.max(0, Math.min(last, Math.max(menu.selected - MENU.most + 1, Math.min(menu.selected, menu.top))));
+    return menu.top;
+  }
+  /** On a touch screen, long lists have two buttons under the card. Returns true if one was tapped. */
+  private tapScroll(x: number, y: number) {
+    const menu = this.menu!, count = menu.items().length;
+    if (menu.grid || count <= MENU.most || y < SCROLL.y || y > SCROLL.y + SCROLL.h || x < CARD.x || x > CARD.x + CARD.w) return false;
+    const down = x > CARD.x + CARD.w / 2;
+    menu.top = Math.max(0, Math.min(count - MENU.most, menu.top + (down ? 1 : -1) * (MENU.most - 1)));
+    menu.selected = down ? menu.top + MENU.most - 1 : menu.top;
+    audio.sfx.blip();
+    this.drawMenu();
+    return true;
+  }
   private itemAt(x: number, y: number) {
-    if (!this.menu!.grid) return x < MENU.x || x > MENU.x + MENU.w ? -1 : Math.floor((y - MENU.y - 13) / MENU.row);
+    if (!this.menu!.grid) {
+      const row = Math.floor((y - MENU.y - 13) / MENU.row);
+      return x < MENU.x || x > MENU.x + MENU.w || row < 0 || row >= MENU.most ? -1 : row + this.firstRow();
+    }
     const [column, row] = [Math.floor((x - MENU.x - 8) / GRID.slot), Math.floor((y - MENU.y - 10) / GRID.slot)];
     return column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows ? -1 : row * GRID.columns + column;
   }
@@ -216,9 +239,9 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** Opens a list. `items` is asked again after every choice, so the numbers stay correct. */
-  openMenu(title: string | (() => string), items: () => MenuItem[], { grid = false } = {}) {
+  openMenu(title: string | (() => string), items: () => MenuItem[], { grid = false, selected = 0 } = {}) {
     this.hideBanner();
-    this.menu = { title, items, selected: 0, grid };
+    this.menu = { title, items, selected, grid, top: 0 };
     this.drawMenu();
   }
   /** Stops the game for a moment. `extra` rows come after the volume. */
@@ -424,7 +447,7 @@ export class UIScene extends Phaser.Scene {
     const { grid } = this.menu;
     const slots = GRID.slot * GRID.columns;
     const w = grid ? slots + 16 : MENU.w;
-    const h = grid ? GRID.slot * GRID.rows + 42 : 26 + Math.max(1, items.length) * row;
+    const h = grid ? GRID.slot * GRID.rows + 42 : 26 + Math.max(1, Math.min(MENU.most, items.length)) * row;
     const title = typeof this.menu.title === 'string' ? this.menu.title : this.menu.title();
     const g = this.add.graphics();
     this.menuParts.add([this.add.rectangle(0, 0, 480, 270, 0x080c18, 0.45).setOrigin(0), g]);
@@ -433,8 +456,18 @@ export class UIScene extends Phaser.Scene {
     drawPanel(g, x + 4, y - 18, heading.width + 20, 24, { inner: false }); // the tab with the title
     this.menuParts.add(heading);
     if (grid) this.drawSlots(g, items, x + 8, y + 10);
-    else items.forEach((item, i) => {
-      const on = i === this.menu!.selected, top = y + 14 + i * row;
+    const first = grid ? 0 : this.firstRow();
+    if (!grid && items.length > MENU.most) { // how far down the list is
+      const tall = h - 28, bar = Math.round((tall * MENU.most) / items.length);
+      if (touch.on) ['Up', 'Down'].forEach((label, i) => {
+        const half = CARD.w / 2, left = CARD.x + i * half;
+        drawPanel(g, left, SCROLL.y, half - 6, SCROLL.h, { inner: false });
+        this.menuParts.add(addText(this, left + half / 2 - 3, SCROLL.y + SCROLL.h / 2, label, '#ffe08a').setOrigin(0.5));
+      });
+      g.fillStyle(0x0b1020).fillRect(x + w - 5, y + 14, 2, tall).fillStyle(0xe6c37c).fillRect(x + w - 5, y + 14 + Math.round(((tall - bar) * first) / (items.length - MENU.most)), 2, bar);
+    }
+    if (!grid) items.slice(first, first + MENU.most).forEach((item, i) => {
+      const on = i + first === this.menu!.selected, top = y + 14 + i * row;
       if (on) g.fillStyle(0x33466e).fillRect(x + 6, top - 1, w - 12, row - 1);
       if (item.icon !== undefined) this.menuParts.add(this.add.image(x + 20, top + 7, 'items', item.icon));
       this.menuParts.add(addText(this, x + (item.icon === undefined ? 14 : 34), top + 4, item.label, on ? '#ffe08a' : '#ffffff'));
@@ -556,5 +589,5 @@ const MAP_COLORS = new Map<number, number>([
   ...colors('#3579b8', T.sea, T.sea2, T.sea3), ...colors('#b8a27a', T.wetSand, T.dryMud),
   ...colors('#9a8c72', T.terrace), ...colors('#e0d3b4', T.stairs), ...colors('#5a3524', T.woodFloor),
   ...colors('#2c5c38', T.trunk, T.wall, T.bush, T.palmTrunk), ...colors('#7fa83c', T.bamboo), ...colors('#23513f', T.mangrove),
-  ...colors('#5d5470', T.caveWall, T.rock), ...colors('#40394f', T.caveTop), ...colors('#17131f', T.caveDoor),
+  ...colors('#1f5246', T.pine), ...colors('#dfe8f6', T.cloud), ...colors('#5d5470', T.caveWall, T.rock), ...colors('#40394f', T.caveTop), ...colors('#17131f', T.caveDoor),
 ]);
