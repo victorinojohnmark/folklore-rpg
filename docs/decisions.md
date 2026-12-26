@@ -263,3 +263,8 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - There is no timing. Notes are also colors and arrows, so everything works without sound. Learned songs are always written on the flute panel.
 - Data is in `src/data/songs.ts`. A test makes sure that no song starts another one too early.
 - Our own invention: the songs, the four-hole flute and the echo stone. We do not say that it is a flute of any real group.
+
+## New look for the Sigbin (2026-12-26)
+
+- The owner found the old one too much like a rat. It is now a hairless, pale green, bony creature with high hips, a ridge of bone on its back, red eyes and a long snout full of teeth. The owner's reference picture (a stock image) only gave the idea; the pose and the drawing are our own (`tools/art-monsters.mjs`).
+- It still walks backwards with a low head, and raises its ears before it jumps. It is a little bigger, so its body for hits grew from 13 to 15.

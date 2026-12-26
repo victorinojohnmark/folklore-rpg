@@ -377,28 +377,6 @@ export function drawMonsters(out) {
     if (f !== TIRED) c.rect(X - 2, 43 + y, 5, 1, INK); else for (const x of [-3, 1]) c.oval(X + x, 45 + y, 1.6, 1.6, 'cfeef4');
   });
 
-  // ---- Sigbin: like a dark goat with a low head and big ears. It walks backwards. It faces right ----
-  creature('sigbin', 64, (c, f, step) => {
-    const COAT = ['17121c', '2a2230', '42374a', '5d5066', '80728a'], SKIN_S = ['5a3a44', '7c5260', 'a0707c', 'c0929a', 'dcb8ba'];
-    const y = [0, 2, -3, 4][f] + step, stretch = f === ATTACK ? 4 : 0;
-    // A long tail like a whip, held over the back.
-    body(c, [[[17 - stretch, 36 + y, 3], [8 - stretch, 26 + y, 2], [12, 12 + y + step, 1.6], [24 + step * 2, 9 + y, 0.8]]], COAT);
-    const leg = (x, top, knee, foot, ramp) => { body(c, [[[x, top + y, 4.4], [knee, 49 + y / 2, 2.8], [foot, 56, 2]]], ramp); part(c, (t) => t.rect(Math.round(foot) - 2, 57, 5, 3, 'c8b48a')); };
-    leg(24 - stretch, 42, 19 - stretch, 23 - stretch * 1.6, COAT); leg(43, 44, 45, 43 + stretch * 1.6, COAT);
-    body(c, [[[19 - stretch, 36 + y, 9.4], [31, 38 + y, 8.4], [42 + stretch, 42 + y, 7]]], COAT, 0.3); // the back legs are taller
-    leg(18 - stretch, 42, 13 - stretch, 17 - stretch * 1.6, COAT); leg(38, 46, 40, 37 + stretch * 1.6, COAT);
-    for (let i = 0; i < 6; i++) c.line(16 + i * 5, 28 + y + i * 1.2, 14 + i * 5, 24 + y + i * 1.4, 1, COAT[3]); // rough fur on the spine
-    const hx = 49 + stretch, hy = [46, 43, 38, 49][f] + y;
-    // Big ears that open wide as a warning.
-    const ear = f === WARN ? [[-8, -20], [6, -22]] : f === ATTACK ? [[-16, -8], [-13, -13]] : [[-12, 4], [-2, 10]];
-    for (const [ex, ey] of ear) { body(c, [[[hx - 3, hy - 4, 2.6], [hx + ex * 0.6, hy + ey * 0.6, 4.4], [hx + ex, hy + ey, 1.4]]], COAT); c.line(hx + ex * 0.4, hy + ey * 0.45, hx + ex * 0.85, hy + ey * 0.85, 2, SKIN_S[2]); }
-    body(c, [[[hx - 2, hy, 6.4], [hx + 5, hy + 3, 4.6], [hx + 8, hy + 4, 3.4]]], COAT);
-    body(c, [[[hx + 8, hy + 4, 2.8]]], SKIN_S);
-    if (f === TIRED) c.rect(hx, hy - 1, 4, 1, WHITE); else { c.rect(hx - 1, hy - 3, 5, 5, INK); c.rect(hx, hy - 2, 4, 3, f === CALM ? '8ee06a' : 'ff4a3a'); c.rect(hx + 2, hy - 2, 1, 3, INK); c.dot(hx, hy - 2, WHITE); }
-    c.rect(hx + 10, hy + 3, 1, 1, INK); c.line(hx + 3, hy + 7, hx + 9, hy + 7, 1, INK);
-    for (const x of [4, 7]) c.rect(hx + x, hy + 7, 1, f === CALM ? 2 : 3, WHITE);
-  });
-
   /** Long bony fingers with dark nails. `angle` is where they point, in degrees. */
   const talons = (c, x, y, angle, long, ramp, nail = 'e8dcc0', spread = 26) => {
     body(c, [[[x, y, 2.3]]], ramp);
@@ -418,6 +396,55 @@ export function drawMonsters(out) {
       if (open > 3) for (let v = 0; v <= Math.min(room * 0.5, teeth - 1 - down * 1.4); v++) c.dot(x + n, low(k) - v, 'cdbf9c');
     }
   };
+
+  // ---- Sigbin: hairless and bony, with high hips, a ridge of bone on its back and a long snout. It walks backwards. It faces right ----
+  const PALE_G = ['2a3424', '566444', '8c9a64', 'bcc688', 'e8ecbc'], DIM_G = ['1c241e', '344034', '556248', '78865c', '9ca676'], WISP = '1a1420';
+  const sigbinHead = (c, X, Y, f, step) => {
+    const p = (x, y, r) => (r === undefined ? [X + x, Y + y] : [X + x, Y + y, r]), gape = [2, 6, 10, 4][f];
+    const ear = [[-21, 0], [-12, -24], [-22, -13], [-17, 13]][f];
+    const flap = (dx, dy, ramp) => part(c, (t) => { // a big pointed ear
+      const [x, y] = [ear[0] + dx, ear[1] + dy], n = Math.hypot(x, y), [u, v] = [-y / n * 6.4, x / n * 6.4];
+      t.poly([p(-4 + u, -3 + v), p(x, y), p(-4 - u, -3 - v)], ramp[3]); t.poly([p(-4 + u * 0.35, -3 + v * 0.35), p(x * 0.78, y * 0.78), p(-4 - u * 0.4, -3 - v * 0.4)], ramp === DIM_G ? '6a3c42' : 'a05a5c');
+    });
+    flap(f === WARN ? 11 : 6, f === WARN ? 1 : -2, DIM_G);
+    // The lower jaw, the dark mouth, then the long snout above it.
+    body(c, [[p(1, 5, 3.6), p(8, 7 + gape * 0.7, 2.5), p(15, 9 + gape, 1.7)]], PALE_G);
+    part(c, (t) => { t.poly([p(3, 4), p(17, 6), p(15, 8 + gape), p(5, 6 + gape * 0.6)], '4a1220'); if (gape > 3) t.poly([p(6, 5 + gape * 0.6), p(13, 6 + gape * 0.8), p(12, 7 + gape), p(7, 6 + gape * 0.7)], 'b8343c'); }, null);
+    for (let i = 0; i < 5; i++) c.rect(Math.round(X + 5 + i * 2.3), Math.round(Y + 5 + gape * (0.45 + i * 0.11)), 1, gape > 3 ? 3 : 1, 'e6d6b0');
+    body(c, [[p(-3, -5, 9), p(1, -3, 8.2), p(8, 1, 5), p(16, 4, 3)]], PALE_G);
+    for (let i = 0; i < 6; i++) c.rect(Math.round(X + 5 + i * 2.4), Math.round(Y + 5.4 + i * 0.2), 1, i % 2 ? 2 : f === CALM ? 3 : 4, WHITE);
+    c.rect(X + 17, Y + 2, 2, 1, INK); for (const d of [0, 3]) c.line(...p(8 + d, -1 + d * 0.4), ...p(9 + d, 1 + d * 0.4), 1, PALE_G[1]); // nostril, wrinkles
+    if (f === TIRED) { c.line(...p(1, -2), ...p(6, -1), 1, INK); part(c, (t) => t.poly([p(9, 9), p(13, 10), p(13, 17), p(10, 16)], 'd8505c')); }
+    else { part(c, (t) => t.poly([p(-1, -6), p(8, -2), p(6, 2), p(0, 1)], f === CALM ? 'e0382c' : 'ff5a34')); c.rect(X + 3, Y - 3, 2, 3, 'ffd766'); c.rect(X + 4, Y - 3, 1, 3, INK); c.line(...p(-2, -8), ...p(9, -3), 2, PALE_G[0]); }
+    c.line(...p(-1, 3), ...p(3, 5), 1, PALE_G[1]); // hollow cheek
+    for (const [x, y, d] of [[-9, -10, 0], [-6, -13, 2], [-2, -14, 4], [2, -13, 5]]) { const blow = f === ATTACK ? 4 : f === TIRED ? -2 : step; c.line(...p(x, y), ...p(x - 4 - blow, y - 2 - d * 0.6), 2, WISP); c.line(...p(x - 4 - blow, y - 2 - d * 0.6), ...p(x - 10 - blow * 1.5, y + 1 - d), 1, WISP); } // thin hair
+    flap(0, 0, PALE_G); // over the hair, because the ears are the warning
+  };
+  creature('sigbin', 80, (c, f, step) => {
+    const low = [0, 3, -3, 5][f] + step, lean = [0, -3, 5, 0][f], stride = step ? 3 : 0;
+    const hip = [25, 37 + low], chest = [45 + lean, 43 + low];
+    // A bony tail in rings, held up behind it.
+    const tail = curve([[15, 40 + low, 3.4], [6, 42 + low, 2.6], [3, 32 + low - step * 2, 2], [7, 20 + low - step * 3, 1.5], [14, 13 + low - step * 3, 0.8]]);
+    part(c, (t) => flesh(t, [tail.filter((_, i) => i % 12 === 0)], PALE_G)); tail.forEach(([x, y, w], i) => { if (i % 9 === 4) c.rect(Math.round(x - w * 0.6), Math.round(y), Math.max(1, Math.round(w * 1.4)), 1, PALE_G[1]); });
+    const hind = (points, ramp) => { // a thick thigh, a thin shin, and a long foot
+      body(c, [points.slice(0, 3)], ramp);
+      const [x, y] = points[2]; body(c, [[[x, y + 1, 2.6], [x + 6, y + 3, 2.4], [x + 10, y + 3, 1.8]]], ramp);
+      for (const d of [6, 9, 12]) c.line(x + d, y + 4, x + d + 2, y + 6, 2, WISP);
+    };
+    const front = (points, angle, ramp) => { body(c, [points], ramp); const [x, y] = points.at(-1); talons(c, x, y, angle, 10, ramp, 'efe4c4', 24); };
+    hind(f === ATTACK ? [[28, 42 + low, 8], [25, 56, 4], [14, 64, 2.6]] : [[30, 43 + low, 8.4], [40, 56 + low / 3, 4.4], [31 - stride, 69, 2.6]], DIM_G);
+    front(f === ATTACK ? [[49, 43 + low, 4.6], [62, 45, 3.2], [69, 53, 2.2]] : f === WARN ? [[47, 45 + low, 4.6], [57, 53, 3.2], [66, 60, 2.2]] : [[48, 46 + low, 4.6], [57, 56 + low / 2, 3], [58 + stride, 67, 2]], f === ATTACK ? 30 : 60, DIM_G);
+    // Bones on its back, then the body: high hips, a thin waist and a narrow chest.
+    const back = curve([[14, 30 + low, 1], [25, 22 + low, 1], [37, 28 + low, 1], [50 + lean, 34 + low, 1]]);
+    back.forEach(([x, y], i) => { if (i % 13 === 6) part(c, (t) => t.poly([[x - 4, y + 5], [x - 4, y - 4.6], [x + 4, y + 5]], PALE_G[4])); });
+    body(c, [[[...hip, 13.4], [36, 39 + low, 10], [...chest, 8.4]]], PALE_G);
+    for (let i = 0; i < 4; i++) c.line(36 + i * 3 + lean * 0.5, 41 + low + i * 0.6, 34 + i * 3 + lean * 0.5, 47 + low, 1, PALE_G[1]); // ribs
+    hind(f === ATTACK ? [[22, 42 + low, 10.4], [18, 57, 4.8], [4, 66, 2.8]] : [[23, 44 + low, 10.8], [33, 58 + low / 3, 5], [19 + stride, 70, 2.8]], PALE_G);
+    const [hx, hy] = [[57, 55, 60, 56][f], Math.round([45, 46, 37, 54][f] + (f === CALM ? step : 0))];
+    body(c, [[[...chest, 6.6], [(chest[0] + hx) / 2, (chest[1] + hy) / 2 - 2, 5], [hx - 2, hy, 5]]], PALE_G); // neck
+    front(f === ATTACK ? [[43 + lean, 47 + low, 5.4], [54, 57, 3.6], [65, 62, 2.4]] : f === WARN ? [[42, 49 + low, 5.4], [46, 60, 3.6], [55, 66, 2.4]] : [[42, 49 + low, 5.4], [39, 60 + low / 3, 3.6], [44 - stride, 69, 2.4]], f === ATTACK ? 25 : 40, PALE_G);
+    sigbinHead(c, hx, hy, f, step);
+  });
 
   // ---- Aswang: tall and bony, with bat ears, burning eyes, claws down to the knees and spikes on its back ----
   creature('aswang', 80, (c, f, step) => {

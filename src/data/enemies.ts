@@ -63,7 +63,7 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     windupMs: 450, dashSpeed: 260, dashMs: 330, dashes: 2, tiredMs: 1300,
   },
   sigbin: {
-    name: 'Sigbin', sprite: 'sigbin', hp: 5, damage: 1, coins: 8, radius: 13, backward: true,
+    name: 'Sigbin', sprite: 'sigbin', hp: 5, damage: 1, coins: 8, radius: 15, backward: true,
     approach: 'circle', speed: 80, approachMs: 1100,
     windupMs: 550, dashSpeed: 260, dashMs: 480, dashes: 2, tiredMs: 1000,
   },
@@ -105,7 +105,7 @@ export const ENEMIES: Record<string, EnemyConfig> = {
     windupMs: 520, dashSpeed: 250, dashMs: 600, dashes: 2, tiredMs: 1100,
   },
   'shadow-sigbin': {
-    name: 'Shadow', sprite: 'sigbin', tint: 0x7868d0, hp: 7, damage: 2, coins: 12, radius: 13, backward: true,
+    name: 'Shadow', sprite: 'sigbin', tint: 0x7868d0, hp: 7, damage: 2, coins: 12, radius: 15, backward: true,
     approach: 'circle', speed: 85, approachMs: 1000,
     windupMs: 500, dashSpeed: 270, dashMs: 480, dashes: 2, tiredMs: 1000,
   },
