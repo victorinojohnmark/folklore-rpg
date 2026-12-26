@@ -620,7 +620,7 @@ const reef = (m, spots) => { for (const [i, [x, y]] of spots.entries()) m.prop([
 
 // ---- Shell Island ----
 {
-  const m = new MapBuilder(54, 42, 'sand');
+  const m = new MapBuilder(54, 50, 'sand');
   for (let y = 7; y < 34; y++) for (let x = 0; x < 54; x++) { // grass in the middle of the island
     const d = ((x - 25) / 19) ** 2 + ((y - 18) / 10) ** 2 + Math.sin(x * 0.7 + y * 0.4) * 0.06;
     if (d < 1) m.ground[y * 54 + x] = (x * 7919 + y * 31) % 19 === 0 ? T.flowers : (x * 31 + y * 7) % 7 < 2 ? T.grass2 : T.grass;
@@ -629,7 +629,7 @@ const reef = (m, spots) => { for (const [i, [x, y]] of spots.entries()) m.prop([
     const west = 3 + Math.round(Math.sin(y * 0.45)), east = 48 + Math.round(Math.sin(y * 0.4 + 1));
     m.fill('ground', 0, y, west, 1, 'water'); m.fill('ground', east, y, 54 - east, 1, 'water');
   }
-  for (let x = 0; x < 54; x++) { const s = 37 + Math.round(Math.sin(x * 0.35)); m.fill('ground', x, s, 1, 42 - s, 'water'); }
+  for (let x = 0; x < 54; x++) { const s = 37 + Math.round(Math.sin(x * 0.35)); m.fill('ground', x, s, 1, 50 - s, 'water'); }
   // Cliffs in the north, with the cave.
   m.fill('ground', 0, 0, 54, 6, 'sand'); m.fill('ground', 0, 0, 54, 4, 'grass'); m.fill('solid', 0, 0, 54, 4, 'wall'); m.fill('solid', 0, 4, 54, 2, 'caveWall');
   for (let x = 1; x < 54; x += 2) m.put(x, x % 4 === 1 ? 1 : 2, 'trunk');
@@ -656,6 +656,13 @@ const reef = (m, spots) => { for (const [i, [x, y]] of spots.entries()) m.prop([
   for (const [x, y] of [[26, 12], [38, 13], [30, 31]]) m.put(x, y, 'banana');
   for (const [x, y] of [[19, 8], [30, 7], [44, 8], [33, 7], [8, 7], [46, 26]]) m.put(x, y, 'rock');
   reef(m, [[12, 7], [20, 7], [23, 7], [38, 7], [45, 11], [29, 35], [22, 36]]);
+  // Two small islands in the south: the first at low tide, the second at high tide. No giant shell, so only the song helps.
+  m.fill('ground', 23, 38, 2, 4, 'wetSand'); m.add('tide', 'low', 23, 38, { w: 2, h: 4 });
+  m.fill('ground', 21, 42, 7, 4, 'sand'); m.fill('ground', 31, 42, 6, 4, 'sand');
+  for (const [x, y] of [[21, 42], [21, 45], [27, 45], [36, 42], [36, 45], [31, 45]]) m.fill('ground', x, y, 1, 1, 'water');
+  m.fill('ground', 28, 43, 3, 2, 'sea'); m.add('tide', 'high', 28, 43, { w: 3, h: 2 });
+  m.put(22, 43, 'sign'); m.add('look', 'tide-sign', 22.5, 43.5); m.put(26, 42, 'palmTrunk'); m.put(33, 42, 'palmTrunk');
+  m.add('chest', 'tide-chest', 34.5, 43.5); reef(m, [[23, 45], [35, 45]]);
   m.add('npc', 'lolo-isko', 29.5, 21.6); m.add('npc', 'maya', 36.5, 26.5);
   for (const [item, spots] of Object.entries({ crab: [[8, 12], [44, 28], [25, 35], [40, 11]], capiz: [[6, 16], [32, 34], [46, 17], [18, 35]], coconut: [[23, 10], [42, 16], [13, 18]], herbs: [[31, 12], [20, 26]] }))
     for (const [x, y] of spots) { m.put(x, y, null); m.fill('ground', x, y, 1, 1, 'sand'); m.add('gather', item, x + 0.5, y + 0.5); }

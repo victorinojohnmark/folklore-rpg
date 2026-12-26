@@ -5,11 +5,11 @@ import { GameState, newGame } from '../src/systems/GameState';
 import { turnBack } from '../src/systems/memory';
 import { finish, promisesMade, turnFor } from '../src/systems/promises';
 
-const open = (more = {}) => new GameState({ ...newGame(), flags: PROMISES.map((p) => p.when), ...more });
+const open = (more = {}) => new GameState({ ...newGame(), flags: PROMISES.flatMap((p) => [p.when, p.also ?? p.when]), ...more });
 
 describe('promises', () => {
   it('can all be kept, and stay kept when the moon turns back', () => {
-    const state = open({ bag: { 'puto-bumbong': 1, abaca: 1, bamboo: 1 } });
+    const state = open({ bag: { 'puto-bumbong': 1, abaca: 1, bamboo: 1, capiz: 1 } });
     for (const quest of PROMISES) for (const step of quest.steps) {
       state.data.time = step.hours?.[0] ?? 12;
       const turn = turnFor(state, step.who)!;
@@ -35,6 +35,12 @@ describe('promises', () => {
   });
   it('is closed at the start of the game', () => {
     for (const who of Object.keys(VILLAGERS)) expect(turnFor(new GameState({ ...newGame(), time: 9 }), who)).toBe(null);
+  });
+  it('teaches the tide only to someone with a flute', () => {
+    const state = new GameState({ ...newGame(), flags: ['siyokoy-done'] });
+    expect(turnFor(state, 'sirena')).toBe(null);
+    state.set('song-road');
+    expect(turnFor(state, 'sirena')?.quest.id).toBe('tide');
   });
   it('has real people and texts that fit', () => {
     for (const { when, steps, name } of PROMISES) {

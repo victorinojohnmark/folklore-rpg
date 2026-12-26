@@ -61,6 +61,27 @@ describe('the tide', () => {
     }
   });
 
+  it('needs the song to reach the second small island, and always lets the player go back', () => {
+    const { free, of, point } = read('coast'), chest = of('chest').find((c) => c.name === 'tide-chest')!;
+    const reach = (from: readonly [number, number], low: boolean) => {
+      const seen = new Set<string>(), todo = [from];
+      while (todo.length) {
+        const [x, y] = todo.pop()!;
+        if (seen.has(`${x},${y}`) || !free(x, y) || of('tide').some((t) => (t.name === 'low') !== low && covers(t, x, y))) continue;
+        seen.add(`${x},${y}`);
+        todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+      return seen;
+    };
+    const beside = `${Math.floor(chest.x / 16) - 1},${Math.floor(chest.y / 16)}`, shore = point('from-sea'), first = [24, 43] as const;
+    for (const low of [true, false]) expect(reach(shore, low).has(beside)).toBe(false);
+    expect(reach(shore, true).has(first.join())).toBe(true);
+    expect(reach(first, false).has(beside)).toBe(true);
+    for (const shell of of('tidestone')) expect(reach(first, false).has(`${Math.floor(shell.x / 16) - 1},${Math.floor(shell.y / 16)}`)).toBe(false);
+    expect(reach([32, 43], false).has(first.join())).toBe(true);
+    expect(reach(first, true).has(shore.join())).toBe(true);
+  });
+
   it.each(Object.entries(TIDAL))('can never trap the player: from everywhere, there is a way to the boss without fainting: %s', { timeout: 120_000 }, (id, { start: door, from: entry, boss, flags: begin, lever }) => {
     const dungeon = DUNGEONS[id];
     const back = new Map<string, Set<string>>(), won = new Set<string>(), done = new Set<string>();

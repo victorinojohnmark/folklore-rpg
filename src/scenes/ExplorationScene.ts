@@ -1312,6 +1312,13 @@ export class ExplorationScene extends Phaser.Scene {
     });
   }
 
+  private turnTide() {
+    const { state } = session, low = !state.has(LOW_TIDE);
+    if (low) state.set(LOW_TIDE);
+    else state.clear(LOW_TIDE);
+    this.moveWater(low ? TIDE_TEXT.low : TIDE_TEXT.high);
+  }
+
   /** A giant shell. The horn wakes it, and the tide turns everywhere. */
   private addTideShell(x: number, y: number) {
     const shell = this.physics.add.staticSprite(x, y - 8, 'tide-shell').setDepth(10 + (y + 8) * 0.001);
@@ -1323,13 +1330,10 @@ export class ExplorationScene extends Phaser.Scene {
       use: () => {
         const { state } = session;
         if (!state.has(HORN)) return this.ui.say('Giant shell', [TIDE_TEXT.noHorn]);
-        const low = !state.has(LOW_TIDE);
-        if (low) state.set(LOW_TIDE);
-        else state.clear(LOW_TIDE);
         audio.sfx.horn();
         const horn = this.add.image(Math.round(this.player.x), Math.round(this.player.y) - 26, 'furniture', 13).setDepth(28);
         this.tweens.add({ targets: horn, scale: 1.25, duration: 200, yoyo: true, repeat: 1, onComplete: () => horn.destroy() });
-        this.moveWater(low ? TIDE_TEXT.low : TIDE_TEXT.high);
+        this.turnTide();
       },
     });
   }
@@ -1679,6 +1683,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.takeFlute({ title: 'Bamboo flute', onSong: ({ id }) => {
       if (id === 'road') return this.songOfTheRoad();
       if (id === 'moon') return this.songOfTheMoon();
+      if (id === 'tide') return this.songOfTheTide();
       this.ui.say('Lullaby', ['Everything around you becomes a little quieter. Somewhere, something yawns.', 'In a fight, a Tiyanak falls asleep when it hears this.']);
     } });
   }
@@ -1733,6 +1738,16 @@ export class ExplorationScene extends Phaser.Scene {
       this.skyChanged();
       this.saveNow();
     });
+  }
+
+  /** Turns the tide without a giant shell. Not in the caves: their puzzles need the shells. */
+  private songOfTheTide() {
+    const { feet } = this.player, no = (page: string) => this.ui.say('Song of the Tide', [page]);
+    if (!this.openSky) return no(TIDE_TEXT.cave);
+    if (!this.tides.length) return no(TIDE_TEXT.far);
+    // A little wider than the water, so it can never close over the player.
+    if (this.tides.some(({ area: a }) => feet.x > a.x - 8 && feet.x < a.right + 8 && feet.y > a.y - 8 && feet.y < a.bottom + 8)) return no(TIDE_TEXT.inWater);
+    this.turnTide();
   }
 
   /** `home`: the player is somewhere else, so the village is on the list too. */

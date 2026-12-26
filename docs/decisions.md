@@ -274,3 +274,11 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - The first song that works in a fight. Lola Sinag and Tala remember it together (*The Crying Pines*). The fight stops while the player holds the flute, so there is still no timing.
 - Every Tiyanak in the fight sleeps for 8 seconds, also one that still pretends to be a baby. A hit wakes it, but it needs a moment. It works once in each fight. Other creatures do not listen. The numbers are in `src/data/songs.ts`.
 - Our own invention: the lullaby, and that a Tiyanak likes it. The stories only say that it cries like a baby.
+
+## The Song of the Tide (2026-12-26)
+
+- The Sirena teaches it for one capiz shell (*Ask the Sea*), after the Siyokoy is beaten and the player has the flute. It turns the tide in places by the sea, without a giant shell.
+- It does not work in caves and temples. Their water puzzles were made for the shells, and the tests check them that way.
+- It never works while the player stands in a pool or on a raft, so the water can never close over them.
+- Two small islands south of Shell Island: the first needs low tide, the second high tide. There is no shell there, so only the song opens the chest. The player can always play it again to go back.
+- Our own invention: the song, and the shell that remembers it.

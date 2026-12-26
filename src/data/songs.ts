@@ -7,13 +7,14 @@ export const NOTES: Record<Note, { hz: number; color: number }> = {
   up: { hz: 659.25, color: 0xffe08a }, // E5
 };
 
-export type SongId = 'road' | 'moon' | 'lullaby';
+export type SongId = 'road' | 'moon' | 'lullaby' | 'tide';
 export interface Song { id: SongId; name: string; notes: Note[] }
 /** No song may be the end of another one, or the shorter one would start too early. */
 export const SONGS: Record<SongId, Song> = {
   road: { id: 'road', name: 'Song of the Road', notes: ['down', 'left', 'right', 'up', 'right'] },
   moon: { id: 'moon', name: 'Song of the Moon', notes: ['up', 'right', 'left', 'up', 'left'] },
   lullaby: { id: 'lullaby', name: 'Lullaby', notes: ['right', 'left', 'down', 'right', 'left', 'down'] },
+  tide: { id: 'tide', name: 'Song of the Tide', notes: ['down', 'up', 'down', 'up', 'right'] }, // up and down, like waves
 };
 /** In a fight, once: who falls asleep, and for how long. A hit wakes it up slowly. */
 export const LULLABY = { sprite: 'tiyanak', sleepMs: 8000, wakeMs: 1200 };

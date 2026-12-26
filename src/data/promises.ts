@@ -25,6 +25,8 @@ export interface PromiseQuest {
   name: string;
   /** The story flag that opens it. */
   when: string;
+  /** One more flag that must be set. */
+  also?: string;
   steps: Step[];
 }
 export const PROMISES: PromiseQuest[] = [
@@ -149,6 +151,19 @@ export const PROMISES: PromiseQuest[] = [
       {
         who: 'banog', coins: 100,
         pages: ['It sang? And it flew AROUND you? My father says one side is lucky. My uncle says the other side. Nobody ever said "around"!', 'Hah! Then I choose. I go tomorrow, and I will come home again. That is my sign.', 'Hunters pay for good news. Take these 100 coins, friend of birds!'],
+      },
+    ],
+  },
+  {
+    id: 'tide', name: 'Ask the Sea', when: 'siyokoy-done', also: 'song-road',
+    steps: [
+      {
+        who: 'sirena', hint: 'Bring the Sirena one capiz shell. You can find them on the beaches of Shell Island.',
+        pages: ['A flute! My horn only shouts at the shells. But long ago, we did not shout. We asked the sea itself, with a song.', 'I was small, and I forgot how it goes. A capiz shell remembers every wave that rolled over it. Bring me one, please.'],
+      },
+      {
+        who: 'sirena', needs: 'capiz', teaches: 'tide', hint: 'Play the Song of the Tide near the sea. Two small islands south of Shell Island have no giant shell.',
+        pages: ['(She holds the shell to her ear, and closes her eyes.) Down, up. Down, up. Of course! It goes like the waves.', 'Play it near the sea, and the tide will turn. In the caves, the water still listens only to the giant shells.', 'South of here are two small islands without a shell. Nobody walked there since I was a child. Now, play it back to me.'],
       },
     ],
   },

@@ -483,6 +483,7 @@ export const PLACES: Record<string, Speaker & { effect?: PlaceEffect }> = {
     ],
   },
   'coast-sign': { name: 'Sign', talks: [{ pages: ['NORTH: Coral Cave. Do not enter!  SOUTH: Lagoon. Be quiet, please.  EAST: The dock.'] }] },
+  'tide-sign': { name: 'Old sign', talks: [{ pages: ['LOW to come here. HIGH to go on. There is no shell on this island, so bring your own voice.'] }] },
   'mural-tide': { name: 'Mural', talks: [{ pages: ['Two pictures. In one, the moon is far, and people walk on the sand.', 'In the other, the moon is close, and rafts float up to a door.'] }] },
   'mural-crab': { name: 'Mural', talks: [{ pages: ['A crab as big as an island sits in a hole in the sea. When it goes in, the water rises. When it goes out, the water falls.', 'An old story from the south. Here, someone drew a small moon stone inside the hole instead.'] }] },
   'nets-look': { name: 'Torn nets', talks: [{ pages: ['Nets, hooks and a slipper. The Siyokoy steals from every boat, but he does not know what to do with it all.'] }] },
@@ -627,6 +628,9 @@ export const TIDE_TEXT = {
   noHorn: 'A giant shell with a small moon inside. It hums, as if it waits for a call. Your voice is too quiet.',
   low: 'The tide goes out',
   high: 'The tide comes in',
+  far: 'The song asks for the sea, but the sea is too far away.',
+  cave: 'The water in here does not listen to a flute. It only knows the giant shells.',
+  inWater: 'The sand is wet under your feet. Better not call the sea while you stand in its bed!',
 };
 export const CHESTS: Record<string, { pages: string[]; gives: string; /** Goes in the bag, or home if the bag is full. */ item?: ItemId; smallKey?: boolean; heart?: boolean; coins?: number }> = {
   'burrow-bamboo-chest': { gives: 'burrow-bamboo-done', item: 'star-iron', pages: ['Under the last plate, something hums. You found STAR IRON!', 'A piece of a star that fell long ago. Mang Berting can wake up a finished weapon with it.'] },
@@ -655,6 +659,7 @@ export const CHESTS: Record<string, { pages: string[]; gives: string; /** Goes i
   'pearl-chest': { gives: 'coral-heart', heart: true, pages: ['A large pink pearl. It is warm, and beats like a heart.', 'You gained one more heart!'] },
   'isle-chest': { gives: 'isle-coins', coins: 35, pages: ['Someone hid this on the smallest island in the sea. You found 35 coins!'] },
   'beach-chest': { gives: 'beach-coins', coins: 30, pages: ['Wet, but all there. You found 30 coins!'] },
+  'tide-chest': { gives: 'tide-coins', coins: 90, pages: ['Dry as a bone, after all these years of waves. You found 90 coins!', 'Under the coins lies a small bamboo flute, green with age. You leave it here. The sea may want it back.'] },
   'shore-chest': { gives: 'shore-heart', heart: true, pages: ['All this time, it was here under the water, so close to home! A red stone, smooth from the sea.', 'You gained one more heart!'] },
   'fan-chest': { gives: FAN, pages: ['You found the WOVEN FAN! It is as big as a door mat, but light as a leaf.', 'Face thick smoke and press SPACE to blow it away. Next to a burning lamp, it sends the flame the way you look.'] },
   'wind-chest': { gives: 'wind-key', smallKey: true, pages: ['You found a SMALL KEY! It smells like tobacco.'] },

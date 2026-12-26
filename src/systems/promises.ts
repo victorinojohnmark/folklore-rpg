@@ -12,7 +12,7 @@ export interface Turn { quest: PromiseQuest; step: Step; number: number }
 export function turnFor(state: GameState, who: string): Turn | null {
   const { time, bag } = state.data;
   for (const quest of PROMISES) {
-    if (!state.has(quest.when)) continue;
+    if (!state.has(quest.when) || (quest.also && !state.has(quest.also))) continue;
     const number = stepsDone(state, quest), step = quest.steps[number];
     if (!step || step.who !== who) continue;
     if (step.hours && (time < step.hours[0] || time >= step.hours[1])) continue;
