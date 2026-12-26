@@ -542,7 +542,9 @@ export class BattleScene extends Phaser.Scene {
       for (let i = 0; i < 7; i++) for (const x of [2, 478]) tree(x + (i % 2 ? 7 : -5) * (x < 240 ? 1 : -1), 82 + i * 28, i + (x < 240 ? 0 : 1));
       for (let i = 0; i < 17; i++) {
         const x = i * 30;
-        if (!this.config.canEscape || x < EXIT.left - 14 || x > EXIT.right + 14) tree(x, 292 + (i % 2) * 5, i + 1);
+        if (this.config.canEscape && x >= EXIT.left - 14 && x <= EXIT.right + 14) continue;
+        const front = tree(x, 292, i + 1); // only the top shows, below the fight, so nobody can hide behind it
+        front.setY(ARENA.bottom - 3 + (i % 2) * 5 + front.height);
       }
     }
     addWind(this);
