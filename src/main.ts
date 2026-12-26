@@ -36,9 +36,11 @@ function play() {
     scene: [PreloadScene, MainMenuScene, ExplorationScene, BattleScene, UIScene, StoryScene],
   });
 
-  window.addEventListener('resize', () => game.scale.setZoom(bestZoom()));
-
-  window.visualViewport?.addEventListener('resize', () => game.scale.setZoom(bestZoom())); // phones: turning, and the address bar
+  const fit = () => game.scale.setZoom(bestZoom());
+  window.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('resize', fit); // phones: turning, and the address bar
+  // Going full screen and waking up: some phones tell the new size a little late.
+  for (const name of ['fullscreenchange', 'visibilitychange']) document.addEventListener(name, () => { fit(); window.setTimeout(fit, 400); });
   touch.mount(document.getElementById('touch')!);
   offerInstall(document.querySelector<HTMLElement>('#touch .install')!);
   // Browsers allow sound only after a finished tap or a key press.

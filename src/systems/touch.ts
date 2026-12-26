@@ -1,5 +1,5 @@
 import { audio } from './audio';
-import { isInstalled } from './install';
+import { keepFullscreen } from './fullscreen';
 import type { Direction } from './movement';
 
 export type TouchKey = 'action' | 'dodge' | 'bag' | 'map' | 'pause' | 'escape' | 'up' | 'down' | 'left' | 'right';
@@ -74,15 +74,7 @@ class Touch {
 
     const sound = root.querySelector<HTMLElement>('.sound')!;
     sound.addEventListener('click', () => audio.toggleMute());
-    const full = root.querySelector<HTMLElement>('.full')!;
-    full.hidden = !document.fullscreenEnabled || isInstalled(); // iPhones cannot do this
-    full.addEventListener('click', async () => {
-      try {
-        if (document.fullscreenElement) return await document.exitFullscreen();
-        await document.documentElement.requestFullscreen();
-        await (screen.orientation as ScreenOrientation & { lock?: (way: string) => Promise<void> }).lock?.('landscape');
-      } catch { /* not allowed here: the game still works */ }
-    });
+    keepFullscreen(root.querySelector<HTMLElement>('.full')!);
   }
 
   private use(on: boolean) {

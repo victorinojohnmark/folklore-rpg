@@ -249,3 +249,8 @@ Solo only. Each step must be playable: (1) the changing forest, then a bigger ca
 - The notebook says where stories differ between regions, and names a region only where our sources do. The texts come from the notes above and from search summaries (Wikipedia: Manananggal, Tikbalang, Tiyanak, List of Philippine mythological creatures; USC Digital Folklore Archives: the manananggal and "tabi-tabi po"). Nobody checked them with an expert.
 - Banog in Baryo Ulap trades too. Each village pays more for what the other one has (`src/data/shop.ts`). A test makes sure that nothing can be bought in one village and sold for the same or more in the other.
 - Menus longer than nine rows scroll. On a touch screen they get Up and Down buttons.
+
+## Full screen on phones (2026-12-26)
+
+- A tap makes the game full screen, and any tap brings it back after the phone was asleep (`src/systems/fullscreen.ts`). Browsers do not allow it without a tap. The FULL button turns it off, and the browser remembers that.
+- The installed game has no FULL button, so there it always comes back. iPhones cannot do this in the browser, only in the installed game.
