@@ -39,7 +39,12 @@ Full design reference: `docs/design.md` (if present). If it conflicts with this 
 
 ## Art and assets
 - 16x16 tiles, limited palette per zone, top-down 3/4 view
-- Placeholders first: Kenney (CC0) packs or Pixgen sprites in `assets/`
+- **pixelcore is the main tool for creating all new art**: characters, monsters, battle arenas, props and story scenes.
+  - Use the copy in `tools/pixelcore` (MIT, reviewed at commit d136d716). Start with its `SKILL.md`. Do a security review before updating it.
+  - Paint in Node with `tools/pixelcore/scripts/preview.mjs` and save the pictures. Examples: `preview/monsters/arenas/bake.mjs` and `preview/monsters/hero/bake.mjs`.
+  - Keep a flat 16-bit game look, not 3D. Then add life: wind, light, fog, hair and cloth that move.
+  - Show new art in the preview page first. Change the main game only after I approve it.
+- Placeholders, only when pixelcore art is not ready: Kenney (CC0) packs or Pixgen sprites in `assets/`
 - Never use Pokémon or Zelda assets
 - Record every asset's source and license in `assets/CREDITS.md`
 

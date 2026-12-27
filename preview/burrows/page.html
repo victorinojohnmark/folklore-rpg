@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hiwaga: The new burrows</title>
+<style>
+/*FONT*/
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#14121e;color:#ece4d4;font:11px/1.9 'PressStart2P',monospace}main{max-width:1240px;margin:auto;padding:20px}h1{font-size:20px;margin:0 0 10px;font-weight:400}h2{font-size:15px;margin:32px 0 4px;font-weight:400}p{margin:4px 0 14px;max-width:1000px;color:#c4bccc}
+#stage{position:relative}#game{width:100%;display:block;image-rendering:pixelated;border:2px solid #4a3c48;border-radius:6px;background:#100c18;touch-action:none;cursor:pointer}#where{position:absolute;left:16px;top:14px;color:#fcd458;text-shadow:2px 2px 0 #14121e;pointer-events:none}
+#talk{position:absolute;left:3%;right:3%;bottom:4%;background:#1a2744f5;border:3px solid #0c1428;box-shadow:inset 0 0 0 2px #5c7ca8;border-radius:8px;padding:14px 20px;min-height:96px;cursor:pointer}#talk[hidden]{display:none}#talk b{color:#fcd458;display:block;font-size:14px;font-weight:400;margin-bottom:6px}#talk span{font-size:13px;line-height:1.8}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}button{font:inherit;color:inherit;background:#2a2536;border:1px solid #544a62;border-radius:6px;padding:7px 14px;cursor:pointer}button:hover{background:#383048}button:focus-visible,canvas:focus-visible{outline:2px solid #f0b848;outline-offset:2px}button[aria-pressed=true]{background:#6a4a2c;border-color:#f0b848}
+#map{width:100%;max-width:960px;display:block;image-rendering:pixelated;border:2px solid #4a3c48;border-radius:6px;cursor:pointer}@media(max-width:700px){h1{font-size:14px}#talk{min-height:0;padding:6px 10px}#talk b,#talk span{font-size:8px;margin:0}}
+</style><main><h1>The new burrows</h1><p>Walk with the arrow keys or WASD, or hold the mouse on the ground. Press E or Space to open, pick or read things. Push the round stones by walking into them. The smoke needs the fan.</p>
+<div id="stage"><canvas id="game" width="960" height="544" tabindex="0" aria-label="The new burrows. Walk with the arrow keys."></canvas><div id="where" aria-live="polite"></div><div id="talk" hidden aria-live="polite"><b id="who"></b><span id="line"></span></div></div>
+<div class="bar"><button id="open">Open every gate</button><button id="fan" aria-pressed="false">Carry the woven fan</button><button id="again">Start over</button></div><div class="bar" id="go"></div>
+</main><script>/*CODE*/</script></html>

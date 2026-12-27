@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hiwaga: The new forest</title>
+<style>
+/*FONT*/
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#14121e;color:#ece4d4;font:11px/1.9 'PressStart2P',monospace}main{max-width:1240px;margin:auto;padding:20px}h1{font-size:20px;margin:0 0 10px;font-weight:400}h2{font-size:15px;margin:32px 0 4px;font-weight:400}p{margin:4px 0 14px;color:#b4acbc}
+#stage{position:relative}canvas#game{width:100%;display:block;image-rendering:pixelated;border:2px solid #4a3c48;border-radius:6px;background:#1c2430;touch-action:none;cursor:pointer}#where{position:absolute;left:16px;top:14px;color:#fcd458;text-shadow:2px 2px 0 #14121e;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}button{font:inherit;color:inherit;background:#2a2536;border:1px solid #544a62;border-radius:6px;padding:7px 14px;cursor:pointer}button:hover{background:#383048}button:focus-visible,canvas:focus-visible{outline:2px solid #f0b844;outline-offset:2px}button[aria-pressed=true]{background:#f0b844;color:#231a14;border-color:#f0b844}#fresh{background:#2c5c40;border-color:#5c9c70}
+#map{width:100%;max-width:960px;display:block;image-rendering:pixelated;border:2px solid #4a3c48;border-radius:6px;cursor:pointer}
+</style><main><h1>The new Whispering Forest</h1><p>Walk with the arrow keys or WASD, or hold the mouse on the ground. The forest is built by the game itself, so it is new every time.</p>
+<div id="stage"><canvas id="game" width="960" height="544" tabindex="0" aria-label="The new Whispering Forest. Walk with the arrow keys."></canvas><div id="where" aria-live="polite"></div></div>
+<div class="bar"><button id="fresh">New forest</button><button id="day" aria-pressed="true">Day</button><button id="night" aria-pressed="false">Night</button><button id="cycle" aria-pressed="false">Let time pass</button></div><div class="bar" id="go"></div>
+<h2>This forest from above</h2><p>Press any place on it to go there. Only for this preview: in the game the map stays dark until you explore.</p><canvas id="map" width="768" height="480" aria-label="Map of this forest"></canvas></main><script>/*CODE*/</script></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hiwaga sprite preview</title>
+<style>
+:root{color-scheme:dark;--ink:#efe9da;--dim:#a9a595;--bg:#141a1c;--box:#1e2729;--line:#36443f;--hot:#f0b94a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0}nav{display:flex;gap:4px}
+nav a{color:var(--dim);text-decoration:none;padding:6px 12px;border-radius:6px}nav a[aria-current=page]{color:#1b1608;background:var(--hot);font-weight:600}
+main{max-width:1240px;margin:0 auto;padding:16px 20px 40px}[hidden]{display:none!important}
+button{font:inherit;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--dim)}button.on{border-color:var(--hot);color:var(--hot)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0;max-width:1000px}
+figure{margin:0}figcaption{color:var(--dim);margin-bottom:6px}figcaption b{color:var(--ink)}
+canvas{image-rendering:pixelated;display:block}.pair canvas{width:100%;border-radius:6px}
+#strip div{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-bottom:6px}#strip span{width:110px;color:var(--dim)}
+#strip button{padding:0;background:#43634a;border-width:2px}#strip canvas{width:64px;height:64px}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px}
+#arena{width:100%;border-radius:6px}.under{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;color:var(--dim);margin:8px 0;white-space:pre-wrap;font-variant-numeric:tabular-nums}
+.tag{color:var(--dim);min-width:58px}
+h2{font-size:14px;margin:0 0 6px}aside section{margin-bottom:16px}label{display:flex;gap:8px;align-items:center;padding:2px 0}
+kbd{background:var(--box);border:1px solid var(--line);border-radius:4px;padding:0 6px;font:13px ui-monospace,monospace}
+@media(max-width:900px){.sim{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>Hiwaga sprite preview</h1><nav><a href="#compare">Compare</a><a href="#simulation">Simulation</a></nav></header>
+<main>
+<div id="page-compare">
+  <div class="row"><button data-name="aswang">Aswang</button><button data-name="sigbin">Sigbin</button><button data-name="manananggal">Manananggal</button><button data-name="tiyanak">Tiyanak</button><button data-name="santelmo">Santelmo</button><button data-name="alimango">Alimango</button></div>
+  <div class="row"><span class="tag">Bosses</span><button data-name="tikbalang">Tikbalang</button><button data-name="kapre">Kapre</button><button data-name="siyokoy">Siyokoy</button><button data-name="berberoka">Berberoka</button><button data-name="buwaya">The Old One</button><button data-name="bakunawa">Bakunawa</button><span class="tag">Hero</span><button data-name="hero">Main character</button></div>
+  <div class="row" id="facing" hidden><span class="tag">Facing</span><button data-facing="right">Side</button><button data-facing="down">Front</button><button data-facing="up">Back</button></div>
+  <div class="row" id="clips"></div>
+  <div class="pair"><figure><figcaption><b>In the game now</b>, <span id="before"></span></figcaption><canvas id="old" width="128" height="128"></canvas></figure><figure><figcaption><b>New</b>, <span id="total"></span> pictures</figcaption><canvas id="new" width="128" height="128"></canvas></figure></div>
+  <div class="row"><button id="play">Pause</button><label>Speed <input id="speed" type="range" min="0.1" max="1.5" step="0.1" value="1"><span id="speed-text">1x</span></label><span id="now"></span></div>
+  <p style="color:var(--dim)">Click a picture to stop on it.</p><div id="strip"></div>
+</div>
+<div id="page-simulation" hidden><div class="sim">
+  <div><canvas id="arena" width="960" height="544"></canvas><div class="under"><span id="doing"></span><span id="score"></span></div>
+    <div class="row"><kbd>WASD</kbd> or <kbd>arrows</kbd> move, <kbd>Space</kbd> attack, <kbd>Shift</kbd> roll. You can't lose here.</div>
+    <div class="row"><button data-do="area">Area attack (bosses)</button><button data-do="rest">Make it rest</button><button data-do="hurt">Hurt it</button><button data-do="defeat">Defeat it</button></div></div>
+  <aside>
+    <section><h2>Monster</h2><div class="row"><button data-foe="aswang">Aswang</button><button data-foe="sigbin">Sigbin</button><button data-foe="manananggal">Manananggal</button><button data-foe="tiyanak">Tiyanak</button><button data-foe="santelmo">Santelmo</button><button data-foe="alimango">Alimango</button><button data-foe="mixed">Mixed</button></div><h2>Boss</h2><div class="row"><button data-foe="tikbalang">Tikbalang</button><button data-foe="kapre">Kapre</button><button data-foe="siyokoy">Siyokoy</button><button data-foe="berberoka">Berberoka</button><button data-foe="buwaya">The Old One</button><button data-foe="bakunawa">Bakunawa</button></div><div class="row">How many <button data-count="1">1</button><button data-count="2">2</button><button data-count="3">3</button></div></section>
+    <section><h2>Art</h2><div class="row"><span class="tag">Monster</span><button data-art="old">Old</button><button data-art="new">New</button></div><div class="row"><span class="tag">Hero</span><button data-hero="old">Old</button><button data-hero="scarf">Red scarf</button><button data-hero="pinoy">Pinoy 1</button><button data-hero="tall">Salakot, tall</button><button data-hero="chibi">Salakot, chibi</button><button data-hero="hat">Salakot on head</button><button data-hero="back">Salakot on back</button><button data-hero="new">From your picture (new)</button></div></section>
+    <section><h2>Speed</h2><div class="row"><button data-slow="0.25">Very slow</button><button data-slow="0.5">Slow</button><button data-slow="1">Normal</button></div></section>
+    <section><h2>Place</h2><div class="row"><button data-ground="barrio">Empty barrio (new, big)</button><button data-ground="forest">Forest</button><button data-ground="night">Night</button><button data-ground="cave">Cave</button><button data-ground="swamp">Muddy swamp</button><button data-ground="flooded">Flooded swamp</button><button data-ground="tree">Big tree</button><button data-ground="coral">Coral cave</button><button data-ground="temple">Moon temple</button></div></section>
+    <section><h2>Effects</h2><div class="row"><button id="all-on">All on</button><button id="all-off">All off</button></div>
+      <label><input type="checkbox" data-effect="trail">After-images</label><label><input type="checkbox" data-effect="claws">Claw marks</label><label><input type="checkbox" data-effect="cracks">Broken floor</label><label><input type="checkbox" data-effect="dust">Dust</label><label><input type="checkbox" data-effect="sparks">Hit sparks</label><label><input type="checkbox" data-effect="shake">Screen shake and short stop</label><label><input type="checkbox" data-effect="jump">Jump height</label><label><input type="checkbox" data-effect="burst">Turns to dust when defeated</label></section>
+    <section><h2>Testing</h2><label><input type="checkbox" id="watch">Hero fights alone</label><label><input type="checkbox" id="frozen">Freeze monsters</label><label><input type="checkbox" data-effect="marks">Red warnings</label><label><input type="checkbox" data-effect="bodies">Show hit areas</label></section>
+  </aside></div></div>
+</main>
+<script>/*CODE*/</script>
+</body></html>

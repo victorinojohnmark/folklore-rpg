@@ -1,0 +1,4 @@
+export interface Thing { kind: string; x: number; y: number; seed: number }
+export interface Kind { box: [number, number, number]; shade: number; solid?: [number, number]; feet?: [number, number][]; sway?: number; frames?: number; drift?: number; light?: [number, number, number, string, number?][] }
+export interface PlaceMap { title: string; bounds: { left: number; top: number; right: number; bottom: number }; start: [number, number]; things: Thing[]; slots: Record<string, [number, number]>; fog: [number, number, number, number]; motes: [string, string[]]; fall?: string[]; eyes: [number, number][]; shafts?: boolean; under?: boolean; high?: boolean; shallow?: boolean; sea?: number; flood?: boolean; ponds?: number[][]; rivers?: { path: number[][]; wide: number }[]; isles?: number[][] }
+export const WORLD: { w: number; h: number }, SHEET: number, KIND: Record<string, Kind>, PLACES: Record<string, PlaceMap>;

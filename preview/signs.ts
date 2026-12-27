@@ -1,0 +1,23 @@
+// The three signs that say "you can use this". All dungeon previews share them.
+// 1. Always: a dark edge, brighter colors and a real shadow. 2. From far: a sparkle until it is used. 3. Close: a gold edge.
+type Ctx = CanvasRenderingContext2D; type Sizes = Record<string, { box: number[]; shade: number }>;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, PAD = 3;
+const copy = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const s = document.createElement('canvas'); s.width = w; s.height = h; return [s, s.getContext('2d', { willReadFrequently: true })!]; };
+/** The shape of a picture in one color, made `r` dots wider on every side. */
+const edge = (pic: HTMLCanvasElement, r: number, color: string) => { const [one, a] = copy(pic.width, pic.height); a.drawImage(pic, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = color; a.fillRect(0, 0, pic.width, pic.height); const [out, b] = copy(pic.width + PAD * 2, pic.height + PAD * 2); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) <= r) b.drawImage(one, PAD + x, PAD + y); return out; };
+/** Brighter, with light on every top edge, so it does not look like a drawing on the floor. */
+const lift = (pic: HTMLCanvasElement) => { const [out, a] = copy(pic.width, pic.height); a.drawImage(pic, 0, 0); const data = a.getImageData(0, 0, pic.width, pic.height), d = data.data, from = d.slice(), w = pic.width; for (let i = 0; i < d.length; i += 4) { if (from[i + 3] < 128) continue; const top = i < w * 4 || from[i - w * 4 + 3] < 128, k = top ? 1.5 : 1.2, add = top ? 26 : 6; for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, from[i + j] * k + add); } a.putImageData(data, 0, 0); return out; };
+const topOf = (pic: HTMLCanvasElement) => { const d = pic.getContext('2d')!.getImageData(0, 0, pic.width, pic.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) return Math.floor(i / 4 / pic.width); return 0; };
+export function signs(pieces: Record<string, HTMLCanvasElement[]>, sizes: Sizes) {
+  const made = new Map<string, { dark: HTMLCanvasElement; gold: HTMLCanvasElement; glow: HTMLCanvasElement; bright: HTMLCanvasElement; top: number }>();
+  const of = (kind: string, n: number) => { const key = `${kind}|${n}`; let s = made.get(key); if (!s) { const pic = pieces[kind][n]; s = { dark: edge(pic, 1, '#080612'), gold: edge(pic, 1, '#ffe48a'), glow: edge(pic, 3, '#ffb83c'), bright: lift(pic), top: topOf(pic) }; made.set(key, s); } return s; };
+  return {
+    shadow(c: Ctx, kind: string, x: number, y: number) { const s = Math.max(8, sizes[kind].shade); c.fillStyle = '#04020c'; for (const [k, a] of [[1.7, 0.22], [1.25, 0.42]]) { c.globalAlpha = a; c.beginPath(); c.ellipse(x + 1, y + 1, s * k, s * k * 0.36, 0, 0, 7); c.fill(); } c.globalAlpha = 1; },
+    item(c: Ctx, kind: string, x: number, y: number, n: number, near: boolean, time: number) { const s = of(kind, n), a = Math.round(x) - sizes[kind].box[0], b = Math.round(y) - sizes[kind].box[1]; if (near) { c.globalAlpha = still ? 0.5 : 0.4 + 0.25 * Math.sin(time * 5); c.drawImage(s.glow, a - PAD, b - PAD); c.globalAlpha = 1; } c.drawImage(near ? s.gold : s.dark, a - PAD, b - PAD); c.drawImage(s.bright, a, b); },
+    top: (kind: string, n: number) => sizes[kind].box[1] - of(kind, n).top,
+    /** A small star that comes and goes. */
+    star(c: Ctx, x: number, y: number, time: number) { const k = still ? 0.6 : Math.sin((((time * 0.42 + x * 0.013 + y * 0.029) % 1) / 0.5) * Math.PI); if (k <= 0.05 || (!still && (time * 0.42 + x * 0.013 + y * 0.029) % 1 > 0.5)) return; const r = Math.round(1 + k * 4); x = Math.round(x); y = Math.round(y); c.globalAlpha = k * 0.3; c.fillStyle = '#ffd060'; c.beginPath(); c.arc(x + 0.5, y + 0.5, r + 3, 0, 7); c.fill(); c.globalAlpha = Math.min(1, k * 1.5); c.fillStyle = '#ffe48a'; c.fillRect(x - r, y, r * 2 + 1, 1); c.fillRect(x, y - r, 1, r * 2 + 1); c.fillStyle = '#ffffff'; const q = r >> 1; c.fillRect(x - q, y, q * 2 + 1, 1); c.fillRect(x, y - q, 1, q * 2 + 1); if (r > 3) c.fillRect(x - 1, y - 1, 3, 3); c.globalAlpha = 1; },
+    /** Gold corners around something that is part of the wall, like a picture. */
+    corners(c: Ctx, x: number, y: number, w: number, h: number, time: number) { const g = still ? 0 : Math.round(Math.sin(time * 5)); for (const [o, color] of [[1, '#080612'], [0, '#ffe48a']] as const) { c.fillStyle = color; for (const p of [-1, 1]) for (const q of [-1, 1]) { const a = Math.round(x + p * (w + g)), b = Math.round(y + q * (h + g)); c.fillRect((p < 0 ? a : a - 7) - o, b - o, 8 + o * 2, 2 + o * 2); c.fillRect(a - o, (q < 0 ? b : b - 6) - o, 2 + o * 2, 8 + o * 2); } } },
+  };
+}

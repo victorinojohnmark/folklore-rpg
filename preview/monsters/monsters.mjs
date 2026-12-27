@@ -1,0 +1,185 @@
+// New poses and movement for four monsters. Colors and faces follow tools/art-monsters.mjs. All of them face right.
+import { body, between, curve, flesh, frame, INK, joint, mix, part, step, talons, WHITE } from './rig.mjs';
+import { useSheet } from './rig.mjs';
+import { aswang } from './aswang.mjs';
+import { BOSSES } from './bosses.mjs';
+import { drawAlimango, drawSantelmo, drawSigbin, drawTiyanak } from './creatures.mjs';
+import { drawBerberoka, drawKapre, drawOldOne, drawSiyokoy, drawTikbalang, GIANT, SIZE, ZOOM } from './titans.mjs';
+import { canvas } from '../../tools/canvas.mjs';
+
+const wave = (t, late = 0) => Math.sin((t - late) * Math.PI * 2);
+const add = ([a, b], [x, y]) => [a + x, b + y];
+
+// ---------------------------------------------------------------- Sigbin
+const G = { hip: [42, 55], chest: [62, 61], head: [74, 63], tilt: 6, jaw: 0.1, ear: [-20, -2], tongue: 0, sway: 0, blow: 0, tail: [0, 0], crest: 0, foot: 0, nearFoot: [35, 86], farFoot: [47, 85], nearHand: [60, 84], farHand: [74, 83], nearAngle: 50, farAngle: 50 };
+const G_WARN = { ...G, hip: [38, 53], chest: [54, 67], head: [68, 67], tilt: -6, jaw: 0.6, ear: [-9, -25], tail: [8, -7], crest: 1, nearFoot: [30, 86], farFoot: [42, 85], nearHand: [58, 86], farHand: [76, 85], nearAngle: 30, farAngle: 30, blow: 1 };
+const G_LEAP = { ...G, hip: [40, 54], chest: [62, 48], head: [77, 45], tilt: -4, jaw: 1, ear: [-23, 1], tail: [-12, 16], crest: 0.7, foot: 62, nearFoot: [14, 74], farFoot: [22, 70], nearHand: [84, 60], farHand: [90, 53], nearAngle: 25, farAngle: 10, blow: 6 };
+const G_BITE = { ...G, hip: [46, 50], chest: [64, 60], head: [78, 64], tilt: 16, jaw: 0.15, ear: [-22, -4], tail: [-6, -9], crest: 0.5, foot: 20, nearFoot: [44, 80], farFoot: [54, 78], nearHand: [70, 85], farHand: [82, 84], nearAngle: 45, farAngle: 35, blow: 3 };
+const G_TIRED = { ...G, hip: [42, 61], chest: [60, 69], head: [73, 72], tilt: 16, jaw: 0.4, ear: [-15, 13], tongue: 1, tail: [-8, 21], crest: -0.5, nearHand: [64, 88], farHand: [78, 87], nearAngle: 20, farAngle: 20 };
+const sigbin = {
+  size: 112, before: 80, walkPx: 34, loopMs: 620, again: 0.35,
+  move: (t) => { // creeping backwards on all fours, so the gait runs the other way
+    const g = (late, r = 6) => step(-t + late, r, 7), b = wave(t * 2);
+    return [{ ...G, hip: [42, 55 + b * 1.5], chest: [62, 61 - wave(t * 2, 0.15) * 1.5], head: [74 + wave(t, 0.2) * 1.5, 63 + wave(t * 2, 0.35) * 1.6], tilt: 6 + wave(t, 0.1) * 5, jaw: 0.12 + Math.max(0, wave(t)) * 0.12, ear: [-20 + wave(t * 2, 0.4), -2 + wave(t, 0.3) * 4], tail: [wave(t, 0.2) * 7, wave(t, 0.4) * 5], blow: wave(t * 2, 0.2),
+      nearFoot: add([36, 86], g(0)), farFoot: add([46, 85], g(0.5)), nearHand: add([62, 85], g(0.55)), farHand: add([74, 84], g(0.05)) }, 'calm'];
+  },
+  warn: (t, i) => { const P = between([[0, G], [0.3, { ...G, ear: [-9, -25], head: [73, 56], tilt: -14 }], [0.85, G_WARN], [1, G_WARN]], t), s = t > 0.6 ? (i % 2 ? 1 : -1) : 0; return [{ ...P, hip: add(P.hip, [s, 0]), tail: [P.tail[0] + s * 4, P.tail[1]] }, t > 0.15 ? 'hot' : 'calm']; },
+  attack: (t) => [between([[0, mix(G_WARN, G_LEAP, 0.5)], [0.22, G_LEAP], [0.5, { ...G_LEAP, head: [80, 48], tilt: 4 }], [0.72, G_BITE], [1, { ...G_BITE, hip: [44, 55], nearFoot: [38, 86], farFoot: [50, 85], foot: 0, tail: [0, -4] }]], t), 'hot'],
+  tired: (t) => [{ ...G_TIRED, hip: [42, 61 + wave(t) * 1], chest: [60, 69 + wave(t, 0.1) * 1.5], head: [73, 72 + wave(t, 0.2) * 1.8], sway: wave(t, 0.3) * 1.5, jaw: 0.4 + wave(t) * 0.12, tail: [-8 + wave(t, 0.4) * 3, 21] }, 'shut'],
+  hurt: (t) => [mix({ ...G, hip: [38, 57], chest: [55, 57], head: [62, 47], tilt: -38, jaw: 0.9, ear: [-10, 14], tail: [10, 8], blow: -4, nearHand: [68, 70], farHand: [78, 64], nearAngle: 0, farAngle: -15, nearFoot: [40, 86], farFoot: [52, 85] }, G, t * 0.6), 'shut'],
+  draw: drawSigbin,
+};
+
+// ---------------------------------------------------------------- Manananggal
+const ASH = ['3a2850', '5c4576', '84699c', 'a78fba', 'cbb8d6'], DASH = ['2a1c3c', '46345c', '64507c', '806a96', '9a86ae'], INDIGO = ['110d2c', '1f1850', '32297a', '4a3f9c', '6f64c0'], NIGHT = ['08060e', '110d1a', '1c1628', '2c2440', '473a62'];
+const WING = ['0c0812', '4a3044', '2a1222', '461a30', '682840', '8c3c54'], FARWING = ['0c0812', '38243a', '200e1c', '341426', '4c1e32', '642c40'];
+/** One bat wing. `up` lifts the arm, `lag` turns the fingers around the wrist, both in degrees. */
+const wing = (c, at, side, up, lag, span, [bone, boneLight, dark, mid, light, bright]) => {
+  const turn = ([x, y], a) => { const r = (a * Math.PI) / 180; return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]; };
+  const wrist = turn([20, -15], -up), place = ([x, y]) => [at[0] + side * x * span, at[1] + y];
+  const tips = [[25, 6], [19, 21], [7, 27], [-6, 23]].map((q) => place(add(wrist, turn(q, -up - lag))));
+  const W = place(wrist), root = place([-1, 15]), shoulder = at, ends = [...tips, root];
+  const pull = (a, b, k) => Array.from({ length: 9 }, (_, i) => { const s = i / 8, m = [0, 1].map((n) => ((a[n] + b[n]) / 2) * (1 - k) + W[n] * k); return [0, 1].map((n) => (1 - s) ** 2 * a[n] + 2 * s * (1 - s) * m[n] + s * s * b[n]); });
+  part(c, (t) => {
+    ends.slice(1).forEach((b, i) => {
+      const a = ends[i], shape = [W, ...pull(a, b, 0.4)]; if (i === ends.length - 2) shape.push(shoulder);
+      const probe = canvas(128, 128), g = probe.cell(0, 0, 128, 128); g.poly(shape, 'ffffff');
+      const len = Math.hypot(a[0] - W[0], a[1] - W[1]) || 1, n = [-(a[1] - W[1]) / len, (a[0] - W[0]) / len];
+      const wide = Math.abs((b[0] - W[0]) * n[0] + (b[1] - W[1]) * n[1]) || 1;
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+        if (!probe.px[(y * 128 + x) * 4 + 3]) continue;
+        const s = Math.min(1, Math.abs((x - W[0]) * n[0] + (y - W[1]) * n[1]) / wide), far = Math.hypot(x - W[0], y - W[1]) / 28;
+        const v = Math.sin(Math.PI * Math.min(1, s * 0.85 + 0.05)) * 0.7 + far * 0.5 + Math.sin(s * 19) * 0.07;
+        t.dot(x, y, v < 0.42 ? dark : v < 0.78 ? mid : v < 1.08 ? light : bright);
+      }
+    });
+    for (const tip of tips) t.line(...W, ...tip, 1, bone);
+  });
+  body(c, [[[...shoulder, 2.6], [...mix(shoulder, W, 0.5), 2], [...W, 1.6]]], [bone, bone, boneLight, boneLight, bright]);
+  c.line(W[0], W[1] - 1, W[0] + side, W[1] - 4, 1, WHITE);
+};
+const drawManananggal = (c, P, eye) => {
+  const { waist, chest, head } = P, [wx, wy] = P.wind;
+  const p = frame(...head, P.tilt), shoulders = add(chest, [-3, -3]);
+  wing(c, add(shoulders, [4, 0]), 1, P.wing, P.lag, P.farSpan, FARWING);
+  wing(c, shoulders, -1, P.wing, P.lag, P.span, WING);
+  const lock = (x, y, w, long, n) => { const from = p(x, y), pts = [0, 0.33, 0.66, 1].map((k) => [from[0] + wx * k * (long / 30) + Math.sin(k * 5 + n + P.t * 6.28) * 2 * k, from[1] + long * k * (1 - Math.min(0.85, Math.hypot(wx, wy) / 55)) + wy * k * (long / 30), w * (1 - k * 0.88)]); return pts; };
+  body(c, [lock(-6, -4, 6.4, 48, 0), lock(-9, 0, 5.4, 54, 1.3), lock(-3, 2, 5, 44, 2.4)], NIGHT, 0.35);
+  // Torn cloth and dark, empty space below the waist. No blood.
+  for (const [x, len, n] of [[-6, 10, 0], [-3, 17, 1], [0, 12, 2], [3, 19, 3], [6, 9, 4]]) part(c, (t) => { for (let i = 0; i < len; i++) { const k = i / 18; t.rect(Math.round(waist[0] + x * (1 - k * 0.4) + wx * k * 0.6 + Math.sin(i / 3 + n + P.t * 6.28) * 1.5 * k), Math.round(waist[1] + 2 + i * (1 - Math.min(0.7, Math.abs(wx) / 50)) + wy * k * 0.5), i > len - 5 ? 2 : 3, 1, i < 3 ? '0c0814' : i % 4 === 3 ? INDIGO[1] : INDIGO[2]); } });
+  const arm = (hand, angle, ramp, cloth, dx) => {
+    const s = add(chest, dx), [elbow, end] = joint(s, hand, 14, 15, 1);
+    body(c, [[[...s, 3], [...elbow, 2], [...end, 1.7]]], ramp);
+    part(c, (t) => flesh(t, [[[...s, 3.6], [...mix(s, elbow, 0.6), 2.8]]], cloth));
+    talons(c, ...end, angle, 12, ramp, { spread: P.spread });
+  };
+  arm(P.farHand, P.farAngle, DASH, INDIGO.map((_, i) => INDIGO[Math.max(0, i - 1)]), [6, -1]);
+  body(c, [[[...chest, 7], [...mix(chest, waist, 0.55), 4.9], [...waist, 5.8]]], INDIGO);
+  part(c, (t) => { const m = mix(chest, waist, 0.5); t.line(m[0] - 3, m[1] - 2, m[0] - 1, m[1] + 5, 1, INDIGO[1]); t.line(m[0] + 3, m[1] - 2, m[0] + 2, m[1] + 4, 1, INDIGO[1]); }, null);
+  body(c, [[[...add(chest, [2, -5]), 3.4], [...mix(chest, head, 0.6), 3.2]]], ASH);
+  // Head: seen a little from the side.
+  body(c, [[p(-2, -4, 11.6), p(-3, 2, 10.6)]], NIGHT, 0.3);
+  const g = P.jaw * 7;
+  body(c, [[p(3, 0, 9.2), p(4, 5, 7.4), p(5, 9 + g * 0.5, 4.2)]], [ASH[1], ASH[2], ASH[3], ASH[4], 'e2d4e8']);
+  part(c, (t) => { t.poly([p(-1, 1), p(6, 0), p(5, 5), p(1, 5)], '1e0e2a'); t.poly([p(8, 0), p(12.5, 0), p(12, 4), p(9, 4)], '1e0e2a'); }, null);
+  if (eye === 'shut') { c.line(...p(1, 3), ...p(4, 3), 1, ASH[4]); c.line(...p(9, 3), ...p(11, 3), 1, ASH[4]); }
+  else { const [light, core] = eye === 'hot' ? ['ff4a34', 'ffd070'] : ['fff6e8', 'ffffff']; for (const [a, b, x, y] of [[1, 1.4, 5, 3], [9, 3, 11.6, 1.4]]) { c.line(...p(a, b), ...p(x, y), 1, light); c.line(...p(a, b + 1), ...p(x, y + 1), 1, light); } c.dot(...p(3, 2.6), core); c.dot(...p(10, 2.8), core); }
+  for (let n = -5; n <= 5; n++) { // a smile that is much too wide
+    const k = n / 5, x = 6 + n * 1.1, top = 8.4 - k * k * 2.6, low = top + 1.4 + g * (1 - k * k * 0.8);
+    part(c, (t) => t.line(...p(x, top), ...p(x, low), 1, '1c0612'), null);
+    if (n % 2 === 0 && Math.abs(n) < 5) c.line(...p(x, top), ...p(x, top + (Math.abs(n) === 4 ? 1.4 + P.jaw * 2 : P.jaw * 1.6)), 1, 'fff6e4'); else if (g > 3 && Math.abs(n) < 4) c.dot(...p(x, low - 0.4), 'd8ccc0');
+  }
+  part(c, (t) => { // the front hair is parted in the middle
+    t.poly([p(4, -11), p(-4, -14), p(-12, -9), p(-13, 2), p(-9, 12), p(-6, 6), p(-3, 0), p(1, -6)], NIGHT[2]); t.poly([p(4, -11), p(10, -11), p(14, -4), p(14, 3), p(11, -3), p(7, -7)], NIGHT[2]);
+    for (const [a, b, d, e] of [[-1, -11, -7, -3], [-5, -11, -10, 0], [7, -9, 12, -3]]) t.line(...p(a, b), ...p(d, e), 1, NIGHT[4]);
+  });
+  body(c, [lock(-9, 4, 3, 40, 3)], NIGHT, 0.35);
+  arm(P.nearHand, P.nearAngle, ASH, INDIGO, [-3, 0]);
+};
+const M = { waist: [56, 80], chest: [61, 65], head: [67, 46], tilt: 4, jaw: 0.15, wing: 0, lag: 0, span: 1, farSpan: 0.8, wind: [-7, 0], t: 0, spread: 22, nearHand: [77, 74], farHand: [84, 64], nearAngle: 20, farAngle: -5 };
+const M_WARN = { ...M, waist: [60, 80], chest: [58, 63], head: [58, 43], tilt: -14, jaw: 0.9, wing: 32, lag: 24, span: 1.12, farSpan: 1.02, wind: [4, 3], spread: 30, nearHand: [36, 46], farHand: [84, 42], nearAngle: -110, farAngle: -55 };
+const M_DIVE = { ...M, waist: [48, 66], chest: [63, 64], head: [80, 61], tilt: 14, jaw: 1, wing: 18, lag: 62, span: 1.12, farSpan: 0.35, wind: [-34, -6], spread: 20, nearHand: [90, 84], farHand: [106, 58], nearAngle: 25, farAngle: -5 };
+const M_GRAB = { ...M_DIVE, waist: [54, 74], chest: [67, 66], head: [82, 58], tilt: 6, wing: -28, lag: -10, farSpan: 0.7, wind: [-20, -4], nearHand: [92, 84], farHand: [104, 74], nearAngle: 100, farAngle: 60 };
+const M_TIRED = { ...M, waist: [58, 84], chest: [62, 71], head: [70, 57], tilt: 26, jaw: 0.3, wing: -34, lag: -20, wind: [0, 4], spread: 14, nearHand: [64, 98], farHand: [76, 95], nearAngle: 90, farAngle: 90 };
+const manananggal = {
+  size: 128, before: 96, flying: true, loopMs: 820, again: 0.35,
+  move: (t) => { // the body rises when the wings push down
+    const f = wave(t), y = wave(t, 0.28) * 3.4;
+    return [{ ...M, t, waist: [56 - wave(t, 0.45) * 1.5, 80 + wave(t, 0.36) * 3.4], chest: [61, 65 + y], head: [67, 46 + wave(t, 0.22) * 3], tilt: 4 + wave(t, 0.5) * 4, wing: 6 + f * 40, lag: wave(t, 0.17) * 34, wind: [-7 + wave(t, 0.5) * 3, -wave(t, 0.1) * 6], nearHand: [77 + wave(t, 0.4) * 2, 74 + y * 1.3], farHand: [84 + wave(t, 0.2) * 2, 64 + y * 1.3], spread: 22 + wave(t) * 4 }, 'calm'];
+  },
+  warn: (t, i) => { const P = between([[0, M], [0.3, { ...M, chest: [63, 68], head: [71, 52], tilt: 14, wing: -30, lag: -20 }], [0.8, M_WARN], [1, M_WARN]], t), s = t > 0.7 ? (i % 2 ? 1 : -1) : 0; return [{ ...P, t, head: add(P.head, [s, 0]), lag: P.lag + s * 5, spread: P.spread + s * 3 }, t > 0.3 ? 'hot' : 'calm']; },
+  attack: (t) => [{ ...between([[0, mix(M_WARN, M_DIVE, 0.5)], [0.2, M_DIVE], [0.55, M_DIVE], [0.78, M_GRAB], [1, { ...M_GRAB, wind: [-10, 2], wing: -10 }]], t), t: t * 2 }, 'hot'],
+  tired: (t) => [{ ...M_TIRED, t, waist: [58, 84 + wave(t, 0.2) * 2.4], chest: [62, 71 + wave(t, 0.1) * 2.4], head: [70, 57 + wave(t) * 3], wing: -30 + wave(t) * 16, lag: -18 + wave(t, 0.2) * 14, nearHand: [64 + wave(t, 0.3) * 2, 98], farHand: [76 + wave(t, 0.4) * 2, 95] }, 'shut'],
+  hurt: (t) => [{ ...mix({ ...M, waist: [62, 80], chest: [56, 66], head: [52, 48], tilt: -34, jaw: 1, wing: -10, lag: 50, wind: [22, -4], nearHand: [76, 58], farHand: [82, 50], nearAngle: -10, farAngle: -30, spread: 34 }, M, t * 0.6), t }, 'shut'],
+  draw: drawManananggal,
+};
+
+// ---------------------------------------------------------------- Tiyanak
+const B = { bundle: true, x: 0, y: 0, lean: 0, fat: 0, evil: false, claws: 0, cry: 0, t: 0 };
+const T = { hip: [33, 45], chest: [36, 39], head: [39, 28], tilt: 0, jaw: 0.5, ear: 0, cape: [-3, 0], spread: 26, nearToe: [30, 50], farToe: [40, 50], nearHand: [40, 48], farHand: [48, 46], nearAngle: 60, farAngle: 50 };
+const T_WARN = { ...T, chest: [34, 38], head: [34, 26], tilt: -10, jaw: 1, ear: -2, cape: [-2, 1], spread: 30, nearHand: [21, 26], farHand: [48, 25], nearAngle: -110, farAngle: -60 };
+const T_LEAP = { ...T, hip: [30, 38], chest: [37, 34], head: [46, 30], tilt: 10, jaw: 1, ear: 5, cape: [-13, -12], nearToe: [21, 42], farToe: [24, 38], nearHand: [49, 43], farHand: [55, 31], nearAngle: 25, farAngle: -10 };
+const T_LAND = { ...T, hip: [33, 44], chest: [40, 41], head: [48, 35], tilt: 16, jaw: 0.7, ear: 3, cape: [-7, -8], nearToe: [30, 50], farToe: [38, 50], nearHand: [50, 49], farHand: [56, 47], nearAngle: 40, farAngle: 30 };
+const T_TIRED = { ...T, hip: [33, 46], chest: [37, 43], head: [42, 36], tilt: 18, jaw: 0.25, ear: 6, cape: [-2, -4], nearHand: [41, 49], farHand: [49, 49], nearAngle: 25, farAngle: 25 };
+const tiyanak = {
+  size: 72, before: 40, loopMs: 1100, again: 0.45,
+  move: (t) => { const sob = Math.abs(wave(t)); return [{ ...B, t, y: -sob * 1.4, lean: wave(t * 0.5 + 0.25) * 0 + wave(t) * 1.5, cry: sob }, 'calm']; },
+  warn: (t, i) => {
+    const s = i % 2 ? 1 : -1;
+    if (t < 0.18) return [{ ...B, evil: true, x: s }, 'hot'];
+    if (t < 0.38) return [{ ...B, evil: true, x: s, y: -2, fat: 1.6, claws: 1 }, 'hot'];
+    const P = between([[0.3, { ...T_TIRED, jaw: 1, cape: [2, -4] }], [0.75, T_WARN], [1, T_WARN]], t); return [{ ...P, head: add(P.head, [t > 0.7 ? s * 0.6 : 0, 0]) }, 'hot'];
+  },
+  attack: (t) => [between([[0, mix(T_WARN, T_LEAP, 0.6)], [0.25, T_LEAP], [0.55, T_LEAP], [0.85, T_LAND], [1, T_LAND]], t), 'hot'],
+  tired: (t) => [{ ...T_TIRED, chest: [37, 43 + wave(t) * 0.8], head: [42, 36 + wave(t, 0.1) * 1.5], jaw: 0.3 + wave(t) * 0.2, ear: 6 + wave(t, 0.2) }, 'shut'],
+  hurt: (t) => [mix({ ...T, chest: [32, 39], head: [28, 29], tilt: -34, jaw: 1, ear: 5, cape: [6, -5], nearHand: [43, 34], farHand: [47, 30], nearAngle: -10, farAngle: -30 }, T, t * 0.6), 'shut'],
+  draw: drawTiyanak,
+};
+
+/** Gives a pose the time, for things that keep moving by themselves. */
+const timed = (m) => { for (const clip of ['move', 'warn', 'attack', 'tired', 'hurt']) { const make = m[clip]; m[clip] = (t, i) => { const [P, eye] = make(t, i); return [{ t, ...P }, eye]; }; } return m; };
+Object.assign(BOSSES.santelmo, { draw: drawSantelmo, colors: 48, size: 96 }); Object.assign(BOSSES.alimango, { draw: drawAlimango, size: 112 });
+const sunkOne = (c, P, eye) => { const sheet = canvas(SIZE, SIZE); drawOldOne(c, P, eye, sheet.cell(0, 0, SIZE, SIZE), sheet.px); };
+for (const [name, draw] of Object.entries({ tikbalang: drawTikbalang, kapre: drawKapre, siyokoy: drawSiyokoy, berberoka: drawBerberoka, buwaya: sunkOne })) Object.assign(BOSSES[name], { draw, size: SIZE, zoom: ZOOM, colors: 72, ...(name === 'kapre' ? GIANT : {}) });
+export const MONSTERS = { aswang, sigbin: timed(sigbin), manananggal, tiyanak, ...BOSSES };
+/** How many pictures each movement has. `settle` links the attack to resting, `rise` links resting to walking. */
+export const CLIPS = { move: 16, warn: 12, attack: 14, settle: 5, tired: 12, rise: 7, hurt: 5 };
+/** A monster that also throws things has one more movement. */
+export const clipsOf = (m) => ({ ...CLIPS, ...(m.mixed ? { cast: 12 } : {}), ...m.extra });
+export const LOOPS = ['move', 'tired'];
+export const COLUMNS = 12;
+
+/** Cloth, ears and tails keep moving while a pose is held in the air. */
+const flutter = (P, i) => {
+  const s = Math.sin(i * 1.9), Q = { ...P };
+  if (P.wind !== undefined) Q.wind = Array.isArray(P.wind) ? [P.wind[0], P.wind[1] + s * 2.5] : P.wind + s * 1.5;
+  if (P.cape) Q.cape = [P.cape[0], P.cape[1] + s * 1.6];
+  if (Array.isArray(P.tail)) Q.tail = [P.tail[0], P.tail[1] + s * 2.5];
+  if (typeof P.ear === 'number') Q.ear = P.ear + s;
+  return Q;
+};
+const poseOf = (m, clip, i, n) => {
+  if (clip === 'settle') return [mix(m.attack(1)[0], m.tired(0)[0], (i + 1) / (n + 1)), i < 2 ? 'hot' : 'shut'];
+  if (clip === 'rise') {
+    const k = (i + 1) / (n + 1), [from] = m.tired(0), [to] = m.move(0);
+    if (!to.bundle) return [mix(from, to, k * k * (3 - 2 * k)), k < 0.4 ? 'shut' : 'calm'];
+    // The Tiyanak curls up, hides in the blanket, and is a baby again.
+    if (k < 0.4) return [mix(from, { ...from, head: [36, 40], hip: [35, 47], chest: [36, 45], cape: [2, -6], nearHand: [41, 47], farHand: [44, 47] }, k / 0.4), 'shut'];
+    return [{ ...to, evil: k < 0.8, fat: (1 - k) * 2.6, y: 4 * (1 - k) }, 'hot'];
+  }
+  const [pose, eye] = m[clip](LOOPS.includes(clip) || (clip === 'attack' && m.charge) ? i / n : i / (n - 1), i);
+  return [clip === 'attack' ? flutter(pose, i) : pose, eye];
+};
+/** Draws every picture of one monster, clip after clip, in rows of COLUMNS. */
+export function drawSheet(monster) {
+  const { size } = monster, clips = clipsOf(monster), total = Object.values(clips).reduce((a, b) => a + b, 0), img = canvas(size * COLUMNS, size * Math.ceil(total / COLUMNS));
+  useSheet(size);
+  let at = 0;
+  for (const [clip, n] of Object.entries(clips)) for (let i = 0; i < n; i++, at++) {
+    const [pose, eye] = poseOf(monster, clip, i, n), c = img.cell((at % COLUMNS) * size, Math.floor(at / COLUMNS) * size, size, size);
+    monster.draw(c, pose, eye);
+  }
+  return img;
+}
+/** What the page needs to know about each monster. */
+export const facts = () => Object.fromEntries(Object.entries(MONSTERS).map(([name, m]) => [name, { size: m.size, before: m.before, zoom: m.zoom ?? 1, flying: !!m.flying, water: !!m.water, walkPx: m.walkPx ?? 0, loopMs: m.loopMs, again: m.again, charge: m.charge ?? 0, slam: m.slam ?? null, clips: clipsOf(m) }]));
