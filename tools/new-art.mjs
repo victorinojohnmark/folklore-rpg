@@ -90,6 +90,22 @@ JOBS.common = async () => {
   // Wet sand for the village shore at low tide, with an uneven edge.
   const sand = cut(open(from('coast/art/day-ground.png')), 604, 484, 56, 56); for (let y = 0; y < 56; y++) for (let x = 0; x < 56; x++) { const edge = Math.min(x, y, 55 - x, 55 - y), rough = 5 + Math.sin(x * 0.7) * 2 + Math.sin(y * 0.5 + x * 0.2) * 2 + hash(x * 3 + y * 71) * 2; if (edge < rough) sand.px[(y * 56 + x) * 4 + 3] = 0; } pieces.push(['lowsand', [sand]]); console.log('common', ...pack(out('maps/common'), pieces));
 };
+/** The new screens: frames, items and signs, the faces for the talk box, and the head of the hero for the corner. */
+JOBS.ui = async () => {
+  const { MAPS, PIECES } = await import('../preview/ui/ui.mjs'), { KIND } = await import('../preview/ui/places.mjs'), { PEOPLE } = await import('../preview/village/folk/people.mjs'), names = Object.keys(PEOPLE), { CREATURES, FACE, COLUMNS } = { CREATURES: ['nuno', 'kapre', 'tikbalang', 'siyokoy', 'buwaya', 'bakunawa'], FACE: 116, COLUMNS: 6 };
+  mkdirSync(out('ui'), { recursive: true });
+  const spots = Object.fromEntries(Object.entries(PIECES).map(([kind, n]) => { const [w, u, d] = KIND[kind].box; return [kind, { w: w * 2, h: u + d, at: Array.from({ length: n }, (_, i) => MAPS.pieces.slots[`${kind}|${i}`]) }]; }));
+  const people = open(from('ui/art/faces.png')), others = open(from('ui/art/creatures.png')), all = [...names, ...CREATURES], rows = Math.ceil(all.length / COLUMNS), w = COLUMNS * 2 * FACE, px = Buffer.alloc(w * rows * FACE * 4);
+  all.forEach((_, i) => { const own = i < names.length ? cut(people, 0, (i + 1) * FACE, FACE * 2, FACE) : cut(others, 0, (i - names.length) * FACE, FACE * 2, FACE); for (let y = 0; y < FACE; y++) own.px.copy(px, ((Math.floor(i / COLUMNS) * FACE + y) * w + (i % COLUMNS) * FACE * 2) * 4, y * FACE * 8, (y + 1) * FACE * 8); });
+  const hero = open(from('monsters/hero6/hero.png')), heads = Buffer.alloc(12 * 64 * 64 * 4); for (let i = 0; i < 12; i++) { const c = cut(hero, i * 176 + 56, 24, 64, 64); for (let y = 0; y < 64; y++) c.px.copy(heads, (y * 768 + i * 64) * 4, y * 256, (y + 1) * 256); }
+  save(out('ui/pieces.png'), open(from('ui/art/pieces.png'), { pink: true })); save(out('ui/faces.png'), { w, h: rows * FACE, px }); save(out('ui/head.png'), { w: 768, h: 64, px: heads });
+  writeFileSync(out('ui/pieces.json'), JSON.stringify({ pieces: spots, faces: all })); console.log('ui', all.length, 'faces');
+};
+/** Pictures behind the title and the story, two layers each. */
+JOBS.story = () => {
+  mkdirSync(out('story'), { recursive: true });
+  for (const name of ['sea-back', 'sea-front']) save(out(`story/${name}.png`), open(from(`story/art/${name}.png`), { pink: name.endsWith('front') }));
+};
 // The previews share one list of things and change it when they load, so every job runs alone.
 const wanted = process.argv.slice(2), jobs = wanted.length ? wanted : Object.keys(JOBS);
 if (jobs.length === 1) await JOBS[jobs[0]](); else for (const name of jobs) { const { status } = spawnSync(process.execPath, [process.argv[1], name], { stdio: 'inherit' }); if (status) process.exit(status); }

@@ -284,7 +284,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (AREAS[area].dungeon) state.set(roomFlag(area));
     this.ui.setDungeon(dungeonOf(area) ?? null, area);
     const hasMap = area === 'village' || area === 'ulap' || this.land;
-    this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: this.land } : null);
+    this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: this.land, title: this.land ? 'The land you know' : AREAS[area].title } : null);
     const { haze, fogClears } = AREAS[area];
     if (this.regions.length && this.painted) this.setFog = (amount) => this.painted!.setFog(1 + amount); // the swamp has more mist
     else if (this.regions.length) this.setFog = addFog(this, 0);
@@ -867,7 +867,7 @@ export class ExplorationScene extends Phaser.Scene {
         const left = hitsLeft(data, id);
         const condition = !durability ? '' : left ? ` ${Math.ceil((left / durability) * 100)}%` : ' (broken)';
         return {
-          label: `${name}${condition}${data.weapon === id ? ' - in use' : ''}`, icon,
+          label: `${name}${condition}${data.weapon === id ? ' - in use' : ''}`, icon, held: data.weapon === id,
           about: left ? about : 'Broken. Repair it at home, or ask Mang Berting.',
           run: () => {
             if (equip(data, id)) audio.sfx.swing();

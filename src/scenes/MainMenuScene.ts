@@ -1,35 +1,43 @@
 import * as Phaser from 'phaser';
-import { fixCamera, tapped } from '../systems/screen';
+import { DETAIL, fixCamera, tapped } from '../systems/screen';
 import { audio } from '../systems/audio';
 import { GameState } from '../systems/GameState';
-import { addAir } from '../systems/effects';
+import { artKey } from '../systems/art';
+import { calm } from '../systems/calm';
 import { updates } from '../systems/install';
 import { InputController } from '../systems/InputController';
 import { load, session } from '../systems/SaveManager';
-import { addScenery } from '../systems/scenery';
 import { touch } from '../systems/touch';
-import { changeVolume, volumeText, type Volume } from '../ui/volume';
-import { addPanel, addText } from '../ui/text';
+import { GOLD, INK, PALE, pieces, Sheet, WHITE, wide } from '../ui/brush';
+import { changeVolume, VOLUME_NAMES, type Volume } from '../ui/volume';
 
 interface Option {
   label: string;
   run: () => void;
   adjust?: (step: number) => void;
+  /** Shows ten blocks, this many of them full. */
+  level?: number;
 }
-/** The first row of the menu, and the space for each row. */
-const UPDATE = { x: 104, y: 226, w: 272, h: 34 };
-const LIST = { x: 120, y: 146, w: 240, row: 18 };
+/** Places on the screen, in dots. The sheet with the menu starts at TOP. */
+const TOP = 300;
+const UPDATE = { x: 208, y: 474, w: 544, h: 62 };
+const LIST = { y: 316, row: 36, least: 360, level: 170 };
 
 export class MainMenuScene extends Phaser.Scene {
   private controls!: InputController;
   private options: Option[] = [];
-  private rows: Phaser.GameObjects.Text[] = [];
   private selected = 0;
-  private help: Phaser.GameObjects.Text[] = [];
-  private updateButton: Phaser.GameObjects.Container | null = null;
+  private sheet!: Sheet;
+  private updating = false;
+  private layers: Phaser.GameObjects.Image[] = [];
 
   constructor() {
     super('MainMenu');
+  }
+
+  preload() {
+    this.load.setPath('assets/art/story');
+    for (const name of ['sea-back', 'sea-front']) if (!this.textures.exists(artKey(name))) this.load.image(artKey(name), `${name}.png`);
   }
 
   create() {
@@ -56,7 +64,7 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     const main = this.options;
-    const row = (kind: Volume): Option => ({ get label() { return volumeText(kind); }, run: () => changeVolume(kind, 1), adjust: (step) => changeVolume(kind, step) });
+    const row = (kind: Volume): Option => ({ label: VOLUME_NAMES[kind], get level() { return audio.levels[kind]; }, run: () => changeVolume(kind, 1), adjust: (step) => changeVolume(kind, step) });
     const settings: Option[] = [row('music'), row('sounds'), { label: 'Back', run: () => show(main) }];
     const show = (options: Option[]) => {
       this.options = options;
@@ -64,65 +72,69 @@ export class MainMenuScene extends Phaser.Scene {
     };
     main.push({ label: 'Settings', run: () => show(settings) });
 
-    this.drawBackground();
-    this.add.rectangle(0, 0, 480, 270, 0x5a68b8).setOrigin(0).setDepth(40).setBlendMode(Phaser.BlendModes.MULTIPLY); // night
-    this.add.rectangle(0, 0, 480, 270, 0x070b1e, 0.5).setOrigin(0).setDepth(40);
-    addAir(this, 'village');
-    this.add.image(240, 72, 'logo').setDepth(50);
+    this.layers = ['sea-back', 'sea-front'].map((name) => this.add.image(-32, 0, artKey(name)).setOrigin(0));
+    this.add.image(240, 73, 'logo').setDepth(50);
     this.shineMoon();
-    addPanel(this, LIST.x, LIST.y, LIST.w, 24 + 3 * LIST.row, { inner: false }).setDepth(49);
-    this.rows = [0, 1, 2].map((i) => addText(this, LIST.x + 16, LIST.y + 14 + i * LIST.row, '').setDepth(50));
-    this.add.rectangle(0, 224, 480, 38, 0x0b1020, 0.75).setOrigin(0).setDepth(48);
-    this.help = [234, 252].map((y) => addText(this, 240, y, '', '#c9d3ea').setDepth(50).setOrigin(0.5));
-    this.updateButton = null;
+    this.sheet = new Sheet(this, 'title', 0, TOP, 960, 540 - TOP);
+    this.sheet.image.setDepth(52);
+    this.updating = false;
     updates.look();
-    this.input.keyboard?.on('keydown-U', () => { if (this.updateButton) location.reload(); });
+    this.input.keyboard?.on('keydown-U', () => { if (this.updating) location.reload(); });
     touch.setMode('title');
     this.events.once('shutdown', () => touch.setMode('none'));
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      const { x, y } = tapped(pointer);
-      if (this.updateButton && x > UPDATE.x && x < UPDATE.x + UPDATE.w && y > UPDATE.y) return location.reload(); // nothing to lose here: the game is saved
-      const row = Math.floor((y - LIST.y - 9) / LIST.row);
-      if (x < LIST.x || x > LIST.x + LIST.w || !this.options[row]) return;
+      const at = tapped(pointer), [x, y] = [at.x * DETAIL, at.y * DETAIL], { left, w } = this.frame();
+      if (this.updating && x > UPDATE.x && x < UPDATE.x + UPDATE.w && y > UPDATE.y) return location.reload(); // nothing to lose here: the game is saved
+      const row = Math.floor((y - LIST.y - 24) / LIST.row);
+      if (x < left || x > left + w || !this.options[row]) return;
       this.selected = row;
       const { run, adjust } = this.options[row];
-      if (adjust) adjust(x < LIST.x + LIST.w / 2 ? -1 : 1);
+      if (adjust) adjust(x < left + LIST.level + 130 ? -1 : 1);
       else run();
     });
   }
 
   update() {
-    if (updates.ready && !this.updateButton) this.showUpdate();
-    const lines = touch.on ? ['Tap to choose', 'Stick: move    A: talk, attack    B: dodge'] : ['Move: arrows / WASD    Talk, attack: Space', 'Dodge: Shift   Bag: B   Map: Tab   Pause: Esc'];
-    this.help.forEach((line, i) => line.setText(lines[i]));
-    const count = this.options.length;
+    if (updates.ready && !this.updating) { // only on the title, so it never interrupts someone who is playing
+      this.updating = true;
+      audio.sfx.pick();
+    }
+    const count = this.options.length, now = this.time.now / 1000;
     this.selected = (this.selected + this.controls.verticalPressed() + count) % count;
-    this.rows.forEach((row, i) => {
-      const on = i === this.selected;
-      const option = this.options[i];
-      row.setText(option ? `${on ? '>' : ' '} ${option.label}` : '').setColor(on ? '#f9dc5c' : '#ffffff');
-    });
+    if (!calm()) this.layers.forEach((layer, i) => layer.setX(-32 + (Math.round(Math.sin(now * 0.12) * 14) * (i ? 1 : 0.4)) / DETAIL));
+    this.draw(calm() ? 0 : Math.round(Math.sin(now * 7) * 2));
     const side = this.controls.horizontalPressed();
     if (side) this.options[this.selected].adjust?.(side);
     if (this.controls.actionPressed()) this.options[this.selected].run();
   }
 
-  /** Only on the title, so it never interrupts someone who is playing. */
-  private showUpdate() {
-    const { x, y, w, h } = UPDATE, g = this.add.graphics();
-    g.fillStyle(0x0b1020).fillRect(x + 2, y, w - 4, h).fillRect(x, y + 2, w, h - 4);
-    g.fillStyle(0xf2b63d).fillRect(x + 2, y + 2, w - 4, h - 4).fillStyle(0xffe08a).fillRect(x + 2, y + 2, w - 4, 2).fillStyle(0xa8701e).fillRect(x + 2, y + h - 5, w - 4, 3);
-    const lines = ['New version ready!', touch.on ? 'Tap here to update' : 'Click here or press U'].map((text, i) => addText(this, 240, y + 11 + i * 13, text, '#2a1810').setOrigin(0.5));
-    this.updateButton = this.add.container(0, 0, [g, ...lines]).setDepth(52).setAlpha(0);
-    for (const line of this.help) line.setVisible(false);
-    this.tweens.add({ targets: this.updateButton, alpha: 1, duration: 300 });
-    audio.sfx.pick();
+  /** The menu is as wide as its longest row. */
+  private frame() {
+    const w = Math.max(LIST.least, ...this.options.map(({ label, level }) => (level === undefined ? wide(label) + 96 : LIST.level + 300)));
+    return { left: 480 - w / 2, w };
+  }
+  private draw(bob: number) {
+    const { left, w } = this.frame(), { options, selected, updating } = this, help = touch.on
+      ? ['Tap to choose', 'Stick: move    A: talk, attack    B: dodge'] : ['Move: arrows / WASD    Talk, attack: Space', 'Dodge: Shift   Bag: B   Map: Tab   Pause: Esc'];
+    this.sheet.paint(JSON.stringify([options.map((o) => [o.label, o.level]), selected, updating, help, bob]), (b) => {
+      const top = LIST.y - TOP;
+      b.frame(left, top, w, options.length * LIST.row + 48);
+      options.forEach(({ label, level }, i) => {
+        const on = i === selected, y = top + 24 + i * LIST.row;
+        if (on) { b.chosen(left + 24, y, w - 48, LIST.row - 2); b.put(pieces.point[0], left + 40 + bob, y + LIST.row / 2 - 1); }
+        if (level === undefined) return b.text(label, 480, y + 10, on ? GOLD : WHITE, { align: 'center' });
+        b.text(label, left + 58, y + 10, on ? GOLD : WHITE); b.level(left + LIST.level, y + 7, level);
+      });
+      if (!updating) return help.forEach((line, i) => b.text(line, 480, 486 - TOP + i * 26, PALE, { align: 'center' }));
+      b.box(UPDATE.x + 4, UPDATE.y - TOP + 6, UPDATE.w, UPDATE.h - 6, INK); b.plank(UPDATE.x, UPDATE.y - TOP, UPDATE.w, UPDATE.h, 1);
+      ['New version ready!', touch.on ? 'Tap here to update' : 'Click here or press U'].forEach((line, i) => b.text(line, 480, UPDATE.y - TOP + 12 + i * 24, GOLD, { align: 'center' }));
+    });
   }
 
   /** Again and again: light runs down the crack, a gleam crosses the moon, and the spirit fires light up one by one. */
   private shineMoon() {
     const glow = (x: number, y: number, tint: number, scale: number) => this.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setScale(scale);
-    const halo = glow(240, 50, 0x7fa8ff, 3.4).setDepth(41).setAlpha(0.6);
+    const halo = glow(240, 50, 0x7fa8ff, 3.4).setAlpha(0.6);
     const light = this.add.sprite(240, 49, 'logo-shine', 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(51).setVisible(false);
     const fires = [[190, 15], [168, 33], [142, 43], [328, 41], [346, 57]].map(([x, y]) => glow(x, y, 0x5ff0e0, 0.15).setDepth(51).setAlpha(0));
     const shine = () => {
@@ -136,14 +148,5 @@ export class MainMenuScene extends Phaser.Scene {
     };
     this.time.delayedCall(500, shine);
     this.time.addEvent({ delay: 5200, loop: true, callback: shine });
-  }
-
-  private drawBackground() {
-    const map = this.make.tilemap({ key: 'village' });
-    const tiles = map.addTilesetImage('placeholder', 'tiles')!;
-    // Move the map, so the huts and the sea are behind the title.
-    const [x, y] = [-40, -100];
-    const [ground, solid, above] = ['ground', 'solid', 'above'].map((name) => map.createLayer(name, tiles, x, y) as Phaser.Tilemaps.TilemapLayer);
-    addScenery(this, ground, solid, above, x, y);
   }
 }

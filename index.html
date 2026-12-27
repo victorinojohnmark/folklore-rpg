@@ -21,11 +21,11 @@
       #touch { position: fixed; inset: 0; pointer-events: none; font: 10px PressStart2P, monospace; color: #fff; }
       #touch button, #touch .stick {
         position: absolute; box-sizing: border-box; padding: 0; margin: 0; pointer-events: auto; touch-action: none;
-        font: inherit; color: inherit; background: #1b2947b0; border: 2px solid #9fb2d4b0; border-radius: 50%; -webkit-appearance: none;
+        font: inherit; color: inherit; background: #3c1e1ec8; border: 2px solid #f0b848d0; border-radius: 50%; box-shadow: 0 0 0 2px #0a0814c0, inset 0 3px 0 #ffffff1c, inset 0 -4px 0 #0a081450; text-shadow: 1px 1px 0 #0a0814; -webkit-appearance: none;
       }
-      #touch button.down { background: #4c628fe0; border-color: #ffe08a; }
-      #touch .stick { left: calc(14px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 124px; height: 124px; background: #1b294780; }
-      #touch .knob { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: #9fb2d4c0; }
+      #touch button.down { background: #a83440e8; border-color: #ffe08a; }
+      #touch .stick { left: calc(14px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 124px; height: 124px; background: #14122680; }
+      #touch .knob { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: #c89c58d8; box-shadow: 0 0 0 2px #0a0814c0, inset 0 4px 0 #fce8a090, inset 0 -5px 0 #54240c90; }
       #touch .a { right: calc(12px + env(safe-area-inset-right)); bottom: calc(62px + env(safe-area-inset-bottom)); width: 74px; height: 74px; font-size: 20px; }
       #touch .b { right: calc(84px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 16px; }
       #touch .small { width: 52px; height: 36px; border-radius: 10px; }
@@ -59,7 +59,7 @@
       #gate .box { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; }
       #gate img { image-rendering: pixelated; }
       #gate .logo { width: 268px; height: 140px; flex: none; }
-      #gate .panel { box-sizing: border-box; width: 100%; max-width: 400px; padding: 16px 14px; background: #1b2947; border: 2px solid #9fb2d4; border-radius: 10px; text-align: center; }
+      #gate .panel { box-sizing: border-box; width: 100%; max-width: 400px; padding: 16px 14px; background: #14122a; border: 6px solid #c88c34; border-radius: 6px; box-shadow: 0 0 0 2px #0a0814, inset 0 0 0 2px #54240c; text-align: center; }
       #gate section { display: none; }
       #gate[data-gate='prompt'] .prompt, #gate[data-gate='in-app'] .in-app, #gate[data-gate='apple'] .apple,
       #gate[data-gate='wait'] .wait, #gate[data-gate='menu'] .menu, #gate[data-gate='done'] .done { display: block; }
@@ -71,10 +71,10 @@
       #gate b { font-weight: normal; color: #ffe08a; }
       #gate .icon { width: 64px; height: 64px; border-radius: 12px; }
       #gate .share { width: 14px; height: 16px; vertical-align: -3px; fill: none; stroke: #ffe08a; stroke-width: 2; }
-      #gate button { font: inherit; color: #ffe08a; background: #4c628f; border: 2px solid #ffe08a; border-radius: 10px; min-height: 44px; padding: 8px 16px; -webkit-appearance: none; }
+      #gate button { font: inherit; color: #ffe08a; background: #6c1c30; border: 2px solid #f0b848; border-radius: 6px; box-shadow: 0 0 0 2px #0a0814; min-height: 44px; padding: 8px 16px; -webkit-appearance: none; }
       #gate .go { width: 100%; min-height: 64px; font-size: 18px; }
-      #gate button:active, #gate button:disabled { background: #1b2947; }
-      #gate .anyway { margin-top: 8px; font-size: 8px; color: #9fb2d4; background: none; border: 0; text-decoration: underline; }
+      #gate button:active, #gate button:disabled { background: #3c1e1e; }
+      #gate .anyway { margin-top: 8px; font-size: 8px; color: #d8d0c4; background: none; border: 0; box-shadow: none; text-decoration: underline; }
       #gate .link { word-break: break-all; color: #ffe08a; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
       @media (orientation: landscape) and (max-height: 500px) {
         #gate .box { flex-direction: row; }
@@ -94,10 +94,10 @@
       <button class="small bag" data-key="bag">BAG</button>
       <button class="small map" data-key="map">MAP</button>
       <button class="small flute" data-key="flute">FLUTE</button>
-      <button class="note" data-key="up" aria-label="High note" style="--x: 72px; --y: 200px; --color: #ffe08a; --turn: 0deg"></button>
-      <button class="note" data-key="left" aria-label="Second note" style="--x: 132px; --y: 140px; --color: #f58a72; --turn: -90deg"></button>
-      <button class="note" data-key="right" aria-label="Third note" style="--x: 12px; --y: 140px; --color: #8ff0ff; --turn: 90deg"></button>
-      <button class="note" data-key="down" aria-label="Low note" style="--x: 72px; --y: 80px; --color: #9ad84c; --turn: 180deg"></button>
+      <button class="note" data-key="up" aria-label="High note" style="--x: 72px; --y: 200px; --color: #f0b040; --turn: 0deg"></button>
+      <button class="note" data-key="left" aria-label="Second note" style="--x: 132px; --y: 140px; --color: #ec5c48; --turn: -90deg"></button>
+      <button class="note" data-key="right" aria-label="Third note" style="--x: 12px; --y: 140px; --color: #5cc8dc; --turn: 90deg"></button>
+      <button class="note" data-key="down" aria-label="Low note" style="--x: 72px; --y: 80px; --color: #7cc058; --turn: 180deg"></button>
       <button class="small close" data-key="escape">CLOSE</button>
       <button class="small sound" aria-label="Sound on or off">SOUND</button>
       <button class="small full" aria-label="Full screen">FULL</button>
