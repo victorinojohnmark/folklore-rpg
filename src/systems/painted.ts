@@ -3,7 +3,6 @@ import { artKey, loadSheet } from './art';
 import { calm } from './calm';
 import type { Direction } from './movement';
 import { cornerOf, pin, VIEW } from './screen';
-import type { Scenery } from './scenery';
 
 /** Outdoor places that are painted, by day and by night. Made by tools/new-art.mjs from the approved previews. */
 export const PAINTED = ['village', 'coast', 'swamp', 'mountain', 'ruins', 'sea', 'ulap', 'hidden-city'];
@@ -77,8 +76,11 @@ export class Dots {
   rect(x: number, y: number, w: number, h: number) { if (this.alpha > 0.02) this.g.fillStyle(this.color, this.alpha).fillRect(x, y, w, h); }
 }
 
-export interface PaintedPlace extends Scenery {
+export interface PaintedPlace {
+  /** Draws only what is near the player, and makes trees and roofs see-through while the player is behind them. */
   update(player: Direction, ms: number, free?: (x: number, y: number) => boolean): void;
+  /** Turns house lights on. From 0 (day) to 1 (night). */
+  setNight(dark: number): void;
   /** Turns off the light of one lamp. */
   putOut(type: string, name: string, x: number, y: number): void;
   /** No more smoke in this box. */

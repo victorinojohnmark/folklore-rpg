@@ -13,10 +13,10 @@ import { BAGS, CHARMS, FIREFLY_MAP, FIREFLY_PRICE, FORGE, type CharmId } from '.
 import { CLOTH_HEAL, CLOTHS, type ClothId } from '../data/cloths';
 import { STORES, type StoreId } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
-import { addPainted, isPainted, loadPainted, nightTint, type Broken, type PaintedPlace, type PaintedThing } from '../systems/painted';
+import { addPainted, isPainted, loadPainted, mapKey, middleOf, nightTint, type Broken, type PaintedPlace, type PaintedThing } from '../systems/painted';
 import { isRoom, loadRoom, Room, sheetOf, type Piece } from '../systems/room';
 import { WAITERS } from '../data/roomLooks';
-import { loadFoes } from '../entities/Foe';
+import { foeSheet, loadFoes } from '../entities/Foe';
 import { SkySerpent } from '../entities/SkySerpent';
 import { Sign } from '../systems/signs';
 import { artKey, loadSheet } from '../systems/art';
@@ -25,7 +25,7 @@ import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
 import { addToBag, cook, countOf, entries, slotsUsed, storeMaterials, takeOne } from '../systems/bag';
 import { addTime, darknessAt, isNight, MORNING, NIGHTFALL } from '../systems/clock';
-import { addGlow, addNightLight, addSmoke } from '../systems/effects';
+import { addGlow, addSmoke } from '../systems/effects';
 import { EncounterTracker } from '../systems/EncounterTracker';
 import { EmberPuzzle } from '../systems/EmberPuzzle';
 import { bagSlots, buyBag, buyCharm, equip, forge, hitsLeft, ownedWeapons, repairAll, repairPrice, useWorkbench, weaponOf, wearCharm, wearCloth, weaveCloth } from '../systems/gear';
@@ -134,11 +134,10 @@ export class ExplorationScene extends Phaser.Scene {
   /** The gate that hides a secret part of this room, until it is open. */
   private cover: string | null = null;
   /** The dog with the tsinelas. It is only there in the morning. */
-  private thief: { usable: Usable; dog: Phaser.GameObjects.Sprite } | null = null;
+  private thief: { usable: Usable; dog: Phaser.GameObjects.Image } | null = null;
   /** Things that only show while they have something for a promise. */
   private guests: { who: string; image: Phaser.GameObjects.Image }[] = [];
   /** Lights of the repaired road lamps. */
-  private roadLights: Phaser.GameObjects.Image[] = [];
   /** Places in the wild land, by name. */
   private landmarks = new Map<string, Direction>();
   /** Parts of the map with their own fights, music and fog. */
@@ -186,6 +185,7 @@ export class ExplorationScene extends Phaser.Scene {
     const { area } = session.state.data;
     loadSheet(this, 'people', ...Object.keys(WEAPONS).map((id) => `hero-${id}`), ...this.folkOf(area));
     if (isPainted(area)) loadPainted(this, area);
+    if (area === 'forest') loadFoes(this, Object.keys(EVENTS).filter((id) => !session.state.has(id)).map((id) => EVENTS[id].sprite));
     if (!isRoom(area)) return;
     loadRoom(this, area);
     const map = this.cache.tilemap.get(area).data as TiledMap, fights = (map.layers.find((l) => l.name === 'things')?.objects ?? []).filter((o) => o.type === 'fight' && WAITERS[o.name] && !session.state.has(`won-${o.name}`));
@@ -205,7 +205,6 @@ export class ExplorationScene extends Phaser.Scene {
     this.torches.clear();
     this.puzzle = new TorchPuzzle(Object.keys(TORCHES).sort((a, b) => TORCHES[a].order - TORCHES[b].order));
     this.leaving = false;
-    this.roadLights = [];
     this.marks = [];
     this.npcs = [];
     this.signs = [];
@@ -419,7 +418,6 @@ export class ExplorationScene extends Phaser.Scene {
       this.player.setTint(nightTint(this.painted.dark));
       for (const { npc } of this.npcs) npc.setTint(nightTint(this.painted.dark, true));
     }
-    for (const light of this.roadLights) light.setAlpha(dark);
     this.showPromises();
   }
 
@@ -478,7 +476,8 @@ export class ExplorationScene extends Phaser.Scene {
     } else if (type === 'cover') {
       if (!session.state.has(GATES[name].needs)) this.cover = name;
     } else if (type === 'find') {
-      const dog = this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog').setVisible(false);
+      const dog = this.add.image(x, y, mapKey(session.state.data.area, 'day'), 'dog0').setOrigin(...middleOf({ box: [23, 34, 6] })).setDepth(10 + y * 0.001).setVisible(false);
+      this.time.addEvent({ delay: 500, loop: true, callback: () => dog.setFrame(dog.frame.name === 'dog0' ? 'dog1' : 'dog0') });
       this.thief = { dog, usable: { x, y, use: () => this.takeTsinelas() } };
     } else if (type === 'guest') {
       const image = this.add.image(x, y - prop<number>('up')!, name).setDepth(10 + (y + 16) * 0.001).setVisible(false);
@@ -605,8 +604,8 @@ export class ExplorationScene extends Phaser.Scene {
   /** A creature appears for a moment, then fades away. Happens once. */
   private addEventTrigger(name: string, area: Phaser.Geom.Rectangle, show: Direction) {
     const event = EVENTS[name];
-    const creature = this.add.sprite(show.x, show.y, event.sprite, 0).setDepth(10 + show.y * 0.001);
-    creature.setFlipX(true);
+    const key = artKey(foeSheet(event.sprite)), { y, cutHeight, realHeight } = this.textures.getFrame(key, '0');
+    const creature = this.add.image(show.x, show.y + 24, key, '0').setOrigin(0.5, (y + cutHeight) / realHeight).setScale(0.6).setDepth(10 + (show.y + 24) * 0.001).setFlipX(true);
     const trigger: Trigger = {
       area,
       run: () => {
@@ -1789,14 +1788,7 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private addRepair(id: RepairId, picture: string, x: number, y: number) {
-    const done = isFixed(session.state, id), flat = id === 'garden', thing = this.painted?.thing('repair', picture, x, y);
-    if (thing) {
-      if (done) return;
-      thing.breakIt(BROKEN[id]);
-      return;
-    }
-    this.add.image(Math.round(x), Math.round(y), done ? picture : `${picture}-old`).setOrigin(0.5, 1).setDepth(flat ? 2 : 10 + (y - 4) * 0.001);
-    if (done && id === 'lamps') this.roadLights.push(addNightLight(this, x, y - 38, 1));
+    if (!isFixed(session.state, id)) this.painted?.thing('repair', picture, x, y)?.breakIt(BROKEN[id]);
   }
 
   private openBoard() {

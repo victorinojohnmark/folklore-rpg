@@ -1,5 +1,5 @@
 // Draws all the art. Run with: npm run art
-import { mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { drawCreatures } from './art-creatures.mjs';
 import { drawHdProps } from './art-hd-props.mjs';
 import { drawHdFringe, drawHdGround } from './art-hd-tiles.mjs';
@@ -19,7 +19,10 @@ import { drawGround } from './art-tiles.mjs';
 import { canvas } from './canvas.mjs';
 import { COLS, ROWS, T } from './tiles.mjs';
 
-const out = (path) => new URL(`../public/assets/${path}`, import.meta.url);
+/** The game now has new art (tools/new-art.mjs). The old pictures are kept in preview/old-game, and the game only takes the few it still uses. */
+const STILL_USED = ['logo', 'logo-shine', 'furniture', 'spark', 'ember', 'drop', 'manananggal-legs', 'props/big-moon', 'props/moon-stone', 'props/omen-bird', 'props/loom-light', 'props/mangrove1', 'props/mangrove2'];
+const out = (path) => new URL(`../${path.startsWith('sprites/') || path === 'tiles/fringe.png' ? 'preview/old-game' : 'public/assets'}/${path}`, import.meta.url);
+mkdirSync(out('tiles/fringe.png').pathname.replace('fringe.png', ''), { recursive: true });
 
 // ---- Tiles (16x16) ----
 const sheet = canvas(COLS * 16, ROWS * 16);
@@ -227,3 +230,4 @@ hdItems.save(out('sprites/items.png'), 64);
 mkdirSync(out('icons'), { recursive: true });
 drawIcons(out); // after the hero's head was saved
 console.log('Art written.');
+for (const name of STILL_USED) copyFileSync(out(`sprites/${name}.png`), new URL(`../public/assets/sprites/${name}.png`, import.meta.url));
