@@ -56,6 +56,7 @@ export function save(path, { w, h, px }) {
 
 /** The part of a picture, as a picture. Outside of the source is empty. */
 export function cut({ w, h, px }, x, y, cw, ch) {
+  x = Math.round(x); y = Math.round(y); // half a dot would mix up the colors
   const out = Buffer.alloc(cw * ch * 4);
   for (let j = Math.max(0, -y); j < ch && y + j < h; j++) {
     const from = Math.max(0, -x), to = Math.min(cw, w - x);

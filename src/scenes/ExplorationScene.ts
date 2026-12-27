@@ -13,7 +13,9 @@ import { BAGS, CHARMS, FIREFLY_MAP, FIREFLY_PRICE, FORGE, type CharmId } from '.
 import { CLOTH_HEAL, CLOTHS, type ClothId } from '../data/cloths';
 import { STORES, type StoreId } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
-import { loadSheet } from '../systems/art';
+import { addPainted, isPainted, loadPainted, nightTint, type Broken, type PaintedPlace, type PaintedThing } from '../systems/painted';
+import { Sign } from '../systems/signs';
+import { artKey, loadSheet } from '../systems/art';
 import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
@@ -45,6 +47,7 @@ import { session } from '../systems/SaveManager';
 import { addScenery, type Scenery } from '../systems/scenery';
 import { StonePuzzle, type Tile } from '../systems/StonePuzzle';
 import { TorchPuzzle } from '../systems/TorchPuzzle';
+import { forestPlace } from '../systems/paintedForest';
 import { makeWorld, type TiledMap } from '../systems/worldgen';
 import { addText } from '../ui/text';
 import type { BattleResult } from './BattleScene';
@@ -69,7 +72,6 @@ interface Gate {
 type MapObject = Phaser.Types.Tilemaps.TiledObject;
 
 const SAVE_EVERY_MS = 3000;
-const SAIL_SPEED = 125;
 /** Lands with a map that starts dark, but never change. What was seen of them is kept in the save. */
 const LANDS = ['mountain', 'sea', 'coast'] as const;
 const isLand = (area: AreaId): area is (typeof LANDS)[number] => (LANDS as readonly AreaId[]).includes(area);
@@ -93,6 +95,11 @@ function setBody(thing: Phaser.GameObjects.Sprite, x: number, y: number, width: 
   body.setOffset(body.offset.x + x - body.position.x, body.offset.y + y - body.position.y); // this also tells the physics world
 }
 
+/** The painted pictures of plants, for places where the painter did not put them. */
+const PLANT_PICTURES: Partial<Record<ItemId, string>> = { herbs: 'herbs', tamarind: 'pods', bamboo: 'shoots', rice: 'sheaf', coconut: 'coco', capiz: 'capiz', crab: 'crab' };
+/** How each part of the village looks before it is repaired. */
+const BROKEN: Record<RepairId, Broken> = { lamps: { angle: 9, tint: 0x8c8478 }, garden: { tint: 0x9a7c60 }, kalesa: { angle: -4, tint: 0x8a8078 }, fiesta: { posts: true } };
+
 /** Runs any Tiled map: village, forest and dungeon rooms. Only the map and data change. */
 export class ExplorationScene extends Phaser.Scene {
   private player!: Player;
@@ -112,11 +119,15 @@ export class ExplorationScene extends Phaser.Scene {
   /** True while the scene is changing: no walking, saving or using things. */
   private leaving = false;
   private scenery!: Scenery;
+  /** Not null in places with the new painted art. */
+  private painted: PaintedPlace | null = null;
   private sky: Sky | null = null;
   private lantern: Phaser.GameObjects.Image | null = null;
   private darkness: Phaser.GameObjects.Image | null = null;
   /** Places in the wild land, by name. */
   /** Villagers with a mark over their head while they need the player for a promise. */
+  /** Things to use, with the place where the player uses them. */
+  private signs: { sign: Sign; x: number; y: number }[] = [];
   private npcs: { npc: Npc; mark: Phaser.GameObjects.Text }[] = [];
   private talkingTo: Npc | null = null;
   private marks: { who: string; mark: Phaser.GameObjects.Text }[] = [];
@@ -172,6 +183,7 @@ export class ExplorationScene extends Phaser.Scene {
   preload() {
     const { area } = session.state.data;
     loadSheet(this, 'people', ...Object.keys(WEAPONS).map((id) => `hero-${id}`), ...this.folkOf(area));
+    if (isPainted(area)) loadPainted(this, area);
   }
 
   /** `at` is the name of a point on the map. Without it, the saved position is used. */
@@ -191,6 +203,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.roadLights = [];
     this.marks = [];
     this.npcs = [];
+    this.signs = [];
     this.talkingTo = null;
     this.covers = [];
     this.dogs = [];
@@ -227,11 +240,13 @@ export class ExplorationScene extends Phaser.Scene {
     this.groundLayer = ground;
     this.solidLayer = solid;
     const above = layer('above', 20); // drawn over the player
-    this.scenery = addScenery(this, ground, solid, above);
-    addAir(this, AREAS[area].mood);
+    this.painted = isPainted(area) ? addPainted(this, area, area === 'forest' ? forestPlace(this, this.cache.tilemap.get('forest').data as TiledMap) : undefined) : null;
+    if (this.painted) for (const l of [ground, solid, above]) l.setVisible(false); // only their walls are needed
+    this.scenery = this.painted ?? addScenery(this, ground, solid, above);
+    if (!this.painted) addAir(this, AREAS[area].mood);
     this.darkness = AREAS[area].dungeon ? addDarkness(this) : null;
-    this.sky = AREAS[area].dungeon ? null : addSky(this);
-    this.lantern = AREAS[area].dungeon ? null : addNightLight(this, 0, 0, 1);
+    this.sky = AREAS[area].dungeon || this.painted ? null : addSky(this);
+    this.lantern = AREAS[area].dungeon || this.painted ? null : addNightLight(this, 0, 0, 1);
 
     const objects = map.getObjectLayer('things')?.objects ?? [];
     const pointAt = (name: string) => {
@@ -247,7 +262,7 @@ export class ExplorationScene extends Phaser.Scene {
 
     this.controls = new InputController(this);
     this.player = new Player(this, 0, 0, () => session.state.data.weapon);
-    if (AREAS[area].boat) this.player.sail();
+    if (AREAS[area].boat) this.player.sail(this.painted!);
     this.player.placeFeet(start);
     this.lastFeet = start;
     this.prompt = addText(this, 0, 0, '', '#16213a').setOrigin(0.5, 1).setDepth(30)
@@ -257,6 +272,11 @@ export class ExplorationScene extends Phaser.Scene {
       l.setCollisionByProperty({ collides: true });
       this.physics.add.collider(this.player, l);
     }
+    for (const { x, y, w, h } of this.painted?.blocks ?? []) {
+      const block = this.add.zone(x + w / 2, y + h / 2, w, h);
+      this.physics.add.existing(block, true);
+      this.physics.add.collider(this.player, block);
+    }
     for (const object of objects) this.addObject(object);
     this.addStones(objects, solid);
     this.addLamps(objects, solid);
@@ -265,10 +285,12 @@ export class ExplorationScene extends Phaser.Scene {
     this.ui.setDungeon(dungeonOf(area) ?? null, area);
     const hasMap = area === 'village' || area === 'ulap' || this.land;
     this.ui.setMap(hasMap ? { tiles: this.cache.tilemap.get(area).data as TiledMap, world: this.land } : null);
-    if (this.regions.length) this.setFog = addFog(this, 0);
-    else if (AREAS[area].fog) addFog(this, this.fogOf(area), 0xd6cfe2); // gray smoke
     const { haze, fogClears } = AREAS[area];
-    if (haze && !(fogClears && state.has(fogClears))) pin(this.add.rectangle(-4, -4, 490, 282, 0x857d92, haze).setOrigin(0).setDepth(21));
+    if (this.regions.length && this.painted) this.setFog = (amount) => this.painted!.setFog(1 + amount); // the swamp has more mist
+    else if (this.regions.length) this.setFog = addFog(this, 0);
+    else if (this.painted) this.painted.setFog(fogClears && state.has(fogClears) ? 0.5 : 1);
+    else if (AREAS[area].fog) addFog(this, this.fogOf(area), 0xd6cfe2); // gray smoke
+    if (haze && !this.painted && !(fogClears && state.has(fogClears))) pin(this.add.rectangle(-4, -4, 490, 282, 0x857d92, haze).setOrigin(0).setDepth(21));
 
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     growCamera(this)
@@ -292,7 +314,7 @@ export class ExplorationScene extends Phaser.Scene {
       this.warnAboutWeapon(at);
       if (state.has('won-bakunawa') && !state.has('the-end')) this.talk(AFTER_BATTLE.bakunawa); // the game was closed before the ending
     }
-    for (const { x, y } of AREAS[area].dogs ?? []) this.dogs.push(this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog'));
+    if (!this.painted) for (const { x, y } of AREAS[area].dogs ?? []) this.dogs.push(this.add.sprite(x, y, 'dog').setOrigin(0.5, 0.94).setDepth(10 + y * 0.001).play('dog'));
     this.showPromises();
     if (area === 'cave-entrance') state.set('found-cave');
     if (area === 'ulap') state.set('found-ulap');
@@ -317,18 +339,20 @@ export class ExplorationScene extends Phaser.Scene {
   /** Villagers do not walk through walls, or into the player or each other. */
   private readonly free = (x: number, y: number) => {
     for (const [dx, dy] of [[-6, -3], [6, -3], [-6, 3], [6, 3]]) if ([this.groundLayer, this.solidLayer].some((l) => l.getTileAtWorldXY(x + dx, y + dy, true)?.properties?.collides)) return false;
+    if (this.painted?.blocks.some((b) => x > b.x - 7 && x < b.x + b.w + 7 && y > b.y - 5 && y < b.y + b.h + 5)) return false;
     return [this.player.feet, ...this.npcs.map(({ npc }) => npc.feet)].filter((one) => Math.hypot(one.x - x, (one.y - y) * 1.5) < 16).length < 2;
   };
   private liveVillage(ms: number) {
     if (!this.ui.talking) this.talkingTo = null;
     for (const { npc, mark } of this.npcs) {
-      npc.live(ms, this.player.feet, npc === this.talkingTo, this.free);
+      npc.live(ms, this.player.feet, npc === this.talkingTo, (x, y) => this.free(x, y) && !this.painted?.covered(x, y));
       mark.setPosition(Math.round(npc.feet.x), Math.round(npc.feet.y - npc.tall));
     }
   }
 
   update(_time: number, delta: number) {
-    this.scenery.update(this.player.feet, delta);
+    if (this.painted) this.painted.update(this.player.feet, delta, this.free);
+    else this.scenery.update(this.player.feet, delta);
     this.liveVillage(Math.min(delta, 100));
     if (this.leaving) return this.player.move({ x: 0, y: 0 });
     const action = this.controls.actionPressed();
@@ -357,11 +381,12 @@ export class ExplorationScene extends Phaser.Scene {
 
     if (this.passTime(Math.min(delta, 100))) return;
     const direction = this.controls.direction();
-    this.player.move(direction, AREAS[session.state.data.area].boat ? SAIL_SPEED : undefined);
+    this.player.move(direction);
     if (this.pushStone(direction, delta)) return;
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
     const landing = target ? null : this.hookTarget();
+    this.showSigns(target);
     this.prompt.setText(touch.on ? 'A' : 'Space').setVisible(!!target || !!landing).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 38);
     if (target && action) return target.use();
     if (landing && action) return this.flyTo(landing);
@@ -392,6 +417,10 @@ export class ExplorationScene extends Phaser.Scene {
     const dark = night ? 1 : timeless ? 0.8 : darknessAt(session.state.data.time);
     this.sky?.set(dark, timeless ? (night ? 0.9 : 0.45) : undefined);
     this.scenery.setNight(dark);
+    if (this.painted) {
+      this.player.setTint(nightTint(this.painted.dark));
+      for (const { npc } of this.npcs) npc.setTint(nightTint(this.painted.dark, true));
+    }
     for (const light of this.roadLights) light.setAlpha(dark);
     this.showPromises();
     this.lantern?.setAlpha(dark * 0.5);
@@ -480,9 +509,9 @@ export class ExplorationScene extends Phaser.Scene {
     } else if (type === 'wheel') {
       this.addWheel(Number(name.split('-')[1]), x, y);
     } else if (type === 'post') {
-      this.addHookPost(x, y);
+      this.addHookPost(name, x, y);
     } else if (type === 'tidestone') {
-      this.addTideShell(x, y);
+      this.addTideShell(name, x, y);
     } else if (type === 'mound') {
       this.addMound(name, x, y);
     } else if (type === 'chest') {
@@ -671,13 +700,14 @@ export class ExplorationScene extends Phaser.Scene {
   private addTreasure(x: number, y: number, coins: number) {
     const { data } = session.state;
     const id = `treasure:${x},${y}`;
-    const chest = this.addSolid(x, y, data.picked.includes(id) ? 1 : 0);
+    const chest = this.addSolid(x, y, data.picked.includes(id) ? 1 : 0), sign = this.boxSign('treasure', '', x, y, chest, () => data.picked.includes(id));
     this.usables.push({
       x, y,
       use: () => {
         if (data.picked.includes(id)) return this.ui.say('Chest', ['It is empty now.']);
         chest.setFrame(1);
         data.picked.push(id);
+        sign?.();
         data.coins += coins;
         audio.sfx.find();
         this.floatText(`+${coins} coins`);
@@ -691,9 +721,12 @@ export class ExplorationScene extends Phaser.Scene {
   private addPlant(item: ItemId, x: number, y: number) {
     const id = `${session.state.data.area}:${x},${y}`;
     if (session.state.data.picked.includes(id)) return;
+    const painted = this.painted?.thing('gather', item, x, y);
+    const sign = painted ? this.signFor(painted, x, y) : this.painted ? this.addSign(artKey('common'), PLANT_PICTURES[item]!, x, y + 5, [0.5, 0.78], x, y) : null;
     const plant = this.add.image(x, y, 'items', ITEMS[item].icon).setDepth(19); // in front of trees, so it is never hidden
     // A pale spot on the ground makes plants easy to notice.
-    this.add.image(x, y + 2, 'glow').setDepth(18).setName(id).setScale(0.24).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.8);
+    const spot = this.add.image(x, y + 2, 'glow').setDepth(18).setName(id).setScale(0.24).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.8);
+    if (sign) for (const one of [plant, spot]) one.setVisible(false);
     this.tweens.add({ targets: plant, y: y - 2, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const usable: Usable = {
       x, y,
@@ -706,6 +739,7 @@ export class ExplorationScene extends Phaser.Scene {
         this.tweens.killTweensOf(plant);
         plant.destroy();
         this.children.getByName(id)?.destroy();
+        this.dropSign(sign);
         audio.sfx.pick();
         this.floatText(`+1 ${ITEMS[item].name}`);
         if (!session.state.has('learned-gathering')) {
@@ -715,6 +749,29 @@ export class ExplorationScene extends Phaser.Scene {
       },
     };
     this.usables.push(usable);
+  }
+
+  /** Something the player can use. `ux` and `uy` are where the player uses it. */
+  private addSign(key: string, frame: string, x: number, y: number, origin: [number, number], ux: number, uy: number, wide?: number) {
+    const sign = new Sign(this, key, frame, x, y, origin, undefined, wide);
+    this.signs.push({ sign, x: ux, y: uy });
+    return sign;
+  }
+  /** Takes a painted thing off the map and puts it back with the signs. */
+  private signFor(thing: PaintedThing, x: number, y: number) {
+    thing.hide();
+    return this.addSign(thing.frame.key, thing.frame.name, thing.x, thing.y, thing.origin, x, y, thing.wide);
+  }
+  private dropSign(sign: Sign | null) {
+    this.signs = this.signs.filter((one) => one.sign !== sign);
+    sign?.destroy();
+  }
+  private showSigns(target: Direction | null) {
+    const time = this.time.now / 1000, tint = this.painted ? nightTint(this.painted.dark, true) : 0xffffff;
+    for (const { sign, x, y } of this.signs) {
+      sign.tint = tint;
+      sign.update(!!target && target.x === x && target.y === y, time);
+    }
   }
 
   private floatText(text: string) {
@@ -1061,9 +1118,22 @@ export class ExplorationScene extends Phaser.Scene {
     return sprite;
   }
 
+  /** The new picture of a chest. It gives back a way to show it open. */
+  private boxSign(type: string, name: string, x: number, y: number, old: Phaser.GameObjects.Sprite, isOpen: () => boolean) {
+    if (!this.painted) return null;
+    const thing = this.painted.thing(type, name, x, y);
+    thing?.hide(); // it can open, so the game draws it
+    old.setVisible(false);
+    const sign = this.addSign(artKey('common'), 'box', x, thing?.y ?? y + 6, [0.5, 28 / 36], x, y);
+    const show = () => { sign.show(artKey('common'), isOpen() ? 'boxopen' : 'box'); sign.used = isOpen(); };
+    show();
+    return show;
+  }
+
   private addChest(name: string, x: number, y: number) {
     const flag = `opened-${name}`;
     const chest = this.addSolid(x, y, session.state.has(flag) ? 1 : 0);
+    const showOpen = this.boxSign('chest', name, x, y, chest, () => session.state.has(flag));
     this.usables.push({
       x, y,
       use: () => {
@@ -1071,6 +1141,7 @@ export class ExplorationScene extends Phaser.Scene {
         chest.setFrame(1);
         audio.sfx.find();
         session.state.set(flag);
+        showOpen?.();
         session.state.set(CHESTS[name].gives);
         this.receive(CHESTS[name]);
         this.saveNow();
@@ -1088,7 +1159,12 @@ export class ExplorationScene extends Phaser.Scene {
 
   private addMound(name: string, x: number, y: number) {
     const { state } = session, picture = () => (state.has(name) ? 'small-mound-open' : 'small-mound');
-    const mound = this.addPost(picture(), x, y);
+    const mound = this.addPost(picture(), x, y), thing = this.painted?.thing('mound', name, x, y), sign = thing ? this.signFor(thing, x, y) : null;
+    if (sign) {
+      sign.used = state.has(name);
+      mound.setVisible(false);
+      if (state.has(name)) addGlow(this, x, y - 2, 0.5, 0.5);
+    }
     this.usables.push({ x, y, use: () => this.ui.say('Small mound', [state.has(name) ? MOUND_TEXT.open : MOUND_TEXT.asleep]) });
     this.mounds.push({
       x, y, name,
@@ -1097,6 +1173,7 @@ export class ExplorationScene extends Phaser.Scene {
         this.receive(MOUNDS[name]);
         this.saveNow();
         mound.setTexture(picture());
+        if (sign) sign.used = true;
         audio.sfx.find();
         addGlow(this, x, y - 2, 0.5, 0.5);
         this.ui.say('Small mound', MOUNDS[name].pages);
@@ -1187,6 +1264,7 @@ export class ExplorationScene extends Phaser.Scene {
     this.physics.add.existing(wall, true);
     this.physics.add.collider(this.player, wall);
     const body = wall.body as Phaser.Physics.Arcade.StaticBody;
+    if (this.painted) return this.addPaintedCrossing(area, body, pool, waterNow, level);
     const cover = (tile: number, depth: number) => this.add.tileSprite(x, y, width, height, 'tile', tile - 1).setOrigin(0).setDepth(depth);
     const top = cover(pool ? water[0] : T.dock, 2);
     const hole = pool ? null : this.add.rectangle(x, y, width, height, 0x06142c, 0.6).setOrigin(0).setDepth(1.9);
@@ -1201,6 +1279,20 @@ export class ExplorationScene extends Phaser.Scene {
       if (!pool) top.setTint(open ? 0xffffff : sunk ? 0x5a9a98 : 0x4c6480);
       this.tweens.add({ targets: top, alpha: pool ? (open ? 0 : 1) : sunk ? 0.3 : 1, y: pool || open || sunk ? y : y + 6, duration: ms });
       if (hole) this.tweens.add({ targets: hole, alpha: open || sunk ? 0 : 1, duration: ms });
+    };
+    set(0);
+    this.tides.push({ area, set, isOpen });
+  }
+
+  /** The coast has a picture for high and for low tide. In the village only a small part of the shore dries up. */
+  private addPaintedCrossing(area: Phaser.Geom.Rectangle, body: Phaser.Physics.Arcade.StaticBody, pool: boolean, waterNow: () => number, level: number) {
+    const sand = session.state.data.area === 'coast' ? null : this.add.image(area.centerX, area.centerY, artKey('common'), 'lowsand').setDepth(1.55);
+    const isOpen = () => (pool ? waterNow() < level : waterNow() === level);
+    const set = (ms: number) => {
+      body.enable = !isOpen();
+      if (!sand) return this.painted!.setTide(waterNow(), ms);
+      sand.setTint(nightTint(this.painted!.dark, true));
+      this.tweens.add({ targets: sand, alpha: isOpen() ? 1 : 0, duration: ms });
     };
     set(0);
     this.tides.push({ area, set, isOpen });
@@ -1313,8 +1405,12 @@ export class ExplorationScene extends Phaser.Scene {
     return post;
   }
 
-  private addHookPost(x: number, y: number) {
-    this.addPost('hook-post', x, y);
+  private addHookPost(name: string, x: number, y: number) {
+    const post = this.addPost('hook-post', x, y), thing = this.painted?.thing('post', name, x, y);
+    if (thing) {
+      this.signFor(thing, x, y).used = true;
+      post.setVisible(false);
+    }
     this.posts.push({ x: Math.floor(x / 16), y: Math.floor(y / 16) });
     this.usables.push({ x, y, use: () => this.ui.say('Post', [POST_TEXT]) });
   }
@@ -1381,10 +1477,15 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   /** A giant shell. The horn wakes it, and the tide turns everywhere. */
-  private addTideShell(x: number, y: number) {
+  private addTideShell(name: string, x: number, y: number) {
     const shell = this.physics.add.staticSprite(x, y - 8, 'tide-shell').setDepth(10 + (y + 8) * 0.001);
     setBody(shell, x - 10, y - 8, 20, 16);
     this.physics.add.collider(this.player, shell);
+    const thing = this.painted?.thing('tidestone', name, x, y);
+    if (this.painted) {
+      if (thing) this.signFor(thing, x, y); else this.addSign(artKey('common'), 'tideshell', x, y + 6, [0.5, 0.792], x, y);
+      shell.setVisible(false);
+    }
     addGlow(this, x, y - 6, 0.5, 0.5);
     this.usables.push({
       x, y,
@@ -1517,7 +1618,8 @@ export class ExplorationScene extends Phaser.Scene {
 
   private addGate(name: string, area: Phaser.Geom.Rectangle) {
     const { needs, key, smallKey, crack, rocks, jars, smoke, locked, opened } = GATES[name];
-    if (session.state.has(needs)) return;
+    const wasThere = this.painted?.thing('gate', name, area.x, area.y);
+    if (session.state.has(needs)) return wasThere?.hide();
     const bars = this.physics.add.staticGroup();
     if (crack) this.addCrackedWall(bars, area);
     else if (rocks || jars || smoke) this.addObstacle(bars, area, !!smoke, jars ? 'pot' : 'rock');
@@ -1525,6 +1627,8 @@ export class ExplorationScene extends Phaser.Scene {
       for (let y = area.top; y < area.bottom; y += 16) bars.create(x + 8, y + 8, 'things', GATES[name].roots ? 11 : 5).setDepth(GATES[name].roots ? 10 + y * 0.001 + 0.016 : 5).setScale(GATES[name].roots ? 1.5 : 1);
     }
     if (smallKey) bars.create(area.centerX, area.centerY + 2, 'furniture', 9).setDepth(5.1);
+    if (wasThere) for (const bar of bars.getChildren()) (bar as Phaser.GameObjects.Sprite).setVisible(false).once('destroy', () => wasThere.hide());
+    else if (this.painted && !smoke) this.paintGate(bars, area, jars ? 'jars' : rocks ? 'rock' : 'rootdoor');
     const collider = this.physics.add.collider(this.player, bars);
     const usable: Usable = {
       x: area.centerX, y: crack && area.width > 16 ? area.bottom - 4 : area.centerY,
@@ -1545,6 +1649,18 @@ export class ExplorationScene extends Phaser.Scene {
     };
     this.usables.push(usable);
     this.gates.push({ name, area, bars, collider, usable });
+  }
+
+  /** Shows painted things in place of the old bars. The door of roots is already on the map. */
+  private paintGate(bars: Phaser.Physics.Arcade.StaticGroup, area: Phaser.Geom.Rectangle, kind: string) {
+    const all = bars.getChildren() as Phaser.GameObjects.Sprite[], picture = kind === 'rootdoor' ? null : this.painted!.picture(kind);
+    for (const bar of all) bar.setVisible(false);
+    if (!picture) return;
+    const spots = kind === 'jars' ? [[area.centerX, area.bottom - 14], [area.centerX - 3, area.bottom]] : [[area.left + 6, area.bottom], [area.right - 5, area.bottom - 1], [area.centerX, area.bottom + 3]];
+    for (const [x, y] of spots) {
+      const image = this.add.image(x, y, picture.key, picture.name).setOrigin(...picture.origin).setDepth(10 + y * 0.001).setTint(nightTint(this.painted!.dark, true));
+      all[0].once('destroy', () => image.destroy());
+    }
   }
 
   /** Rocks on a road, or smoke that moves slowly. */
@@ -1602,9 +1718,9 @@ export class ExplorationScene extends Phaser.Scene {
   // ---- Fights ----
 
   private addFight(id: string, area: Phaser.Geom.Rectangle) {
-    if (session.state.has(`won-${id}`)) return;
+    if (session.state.has(`won-${id}`)) return this.painted?.lightNear(area.centerX, area.centerY, false);
     const { waiting, needs } = BATTLES[id];
-    if (waiting) {
+    if (waiting && !(this.painted && LIGHTS.includes(id))) { // the lost lights are painted already
       // Behind the line that starts the fight: above a wide one, to the right of a tall one.
       const [wx, wy] = area.height > area.width ? [area.centerX + 90, area.centerY] : [area.centerX, area.top - 45];
       const creature = this.add.sprite(wx, wy, waiting, 0).setDepth(5).setName(`waiting-${id}`);
@@ -1658,6 +1774,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (outcome === 'win' && noteWin(session.state, id).length) this.floatText('New page: Creatures');
     if (outcome === 'win' && fight) {
       this.fights.delete(id);
+      this.painted?.lightNear(this.player.feet.x, this.player.feet.y, false);
       Phaser.Utils.Array.Remove(this.triggers, fight);
       session.state.set(`won-${id}`);
       this.children.getByName(`waiting-${id}`)?.destroy();
@@ -1704,7 +1821,12 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private addRepair(id: RepairId, picture: string, x: number, y: number) {
-    const done = isFixed(session.state, id), flat = id === 'garden';
+    const done = isFixed(session.state, id), flat = id === 'garden', thing = this.painted?.thing('repair', picture, x, y);
+    if (thing) {
+      if (done) return;
+      thing.breakIt(BROKEN[id]);
+      return;
+    }
     this.add.image(Math.round(x), Math.round(y), done ? picture : `${picture}-old`).setOrigin(0.5, 1).setDepth(flat ? 2 : 10 + (y - 4) * 0.001);
     if (done && id === 'lamps') this.roadLights.push(addNightLight(this, x, y - 38, 1));
   }

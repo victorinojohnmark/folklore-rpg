@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import type { WeaponId } from '../data/weapons';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
+import type { PaintedPlace } from '../systems/painted';
+import { Sailboat } from './Sailboat';
 import { HERO_CELL, heroFrame, heroSheet, PEOPLE_SCALE } from './heroArt';
 
 const WALK_SPEED = 80; // pixels per second = 5 tiles per second
@@ -11,8 +13,9 @@ const BREATH_MS = 1300, STEPS_MS = 700;
 export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: Facing = 'down';
   private readonly shadow: Phaser.GameObjects.Image;
-  /** The bangka, drawn over the legs. */
-  private boat: Phaser.GameObjects.Image | null = null;
+  /** At sea, the boat is drawn with the hero in it. */
+  private boat: Sailboat | null = null;
+  private lastSail = 0;
   private walkedMs = 0;
   private lastStep = 0;
 
@@ -47,19 +50,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** Puts the player in a bangka. */
-  sail() {
-    this.boat = this.scene.add.image(0, 0, 'bangka-front').setOrigin(0.5, 1);
+  sail(sea: PaintedPlace) {
+    this.boat = new Sailboat(this.scene, sea);
+    this.lastSail = this.scene.time.now;
     this.shadow.setVisible(false);
+    this.setAlpha(0);
   }
 
   /** Runs after movement, so the shadow is never one frame late. */
   private moveShadow() {
     this.shadow.setPosition(Math.round(this.x), Math.round(this.y) + FEET + 1);
     if (!this.boat) return;
-    const side = this.facing === 'left' || this.facing === 'right';
-    const bob = Math.round(Math.sin(this.scene.time.now / 420));
-    this.boat.setTexture(side ? 'bangka-side' : 'bangka-front').setFlipX(this.facing === 'left');
-    this.boat.setPosition(Math.round(this.x), Math.round(this.y) + FEET + 7 + bob).setDepth(this.depth + 0.0005);
+    const { now } = this.scene.time;
+    this.boat.draw(now - this.lastSail, this.feet, 10 + this.feet.y * 0.001);
+    this.lastSail = now;
   }
 
   /** Where the feet touch the ground. The sprite itself is drawn above this point. */
@@ -71,9 +75,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   move(dir: Direction, speed = WALK_SPEED) {
-    const velocity = velocityFor(dir, speed);
+    const { blocked, touching } = this.body as Phaser.Physics.Arcade.Body, velocity = this.boat ? this.boat.steer(this.scene.game.loop.delta, dir, !blocked.none || !touching.none) : velocityFor(dir, speed);
     this.setVelocity(velocity.x, velocity.y);
-    this.facing = facingFor(dir, this.facing);
+    this.facing = this.boat ? this.boat.looks : facingFor(dir, this.facing);
     this.setDepth(10 + this.feet.y * 0.001); // people lower on the screen are in front
 
     // The clock of the steps stands still with him, so every walk starts with the same foot.
@@ -83,6 +87,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const { frame, flip } = heroFrame(this.facing, walking ? 'run' : 'ready', walking ? part : (now / BREATH_MS) % 1);
     this.setTexture(heroSheet(this.weapon()), frame).setFlipX(flip);
     const step = Math.floor(part * 2); // two feet
+    if (this.boat) return;
     if (walking && step !== this.lastStep) this.kickDust();
     this.lastStep = step;
   }

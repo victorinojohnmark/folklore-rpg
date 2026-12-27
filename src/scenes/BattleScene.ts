@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { calm } from '../systems/calm';
 import { fixCamera, shake } from '../systems/screen';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { CLOTH_HEAL, DIZZY } from '../data/cloths';
@@ -49,7 +50,6 @@ const IMPACT = {
   hurt: { stopMs: 70, shakeMs: 240, power: 0.014 },
 };
 /** Some people feel sick from shaking. Their device tells us. */
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EMBER = { radius: 8, lifeMs: 3500 };
 const ANGLE: Record<Facing, number> = { right: 0, down: 90, left: 180, up: 270 };
 

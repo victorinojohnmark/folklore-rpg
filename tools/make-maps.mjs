@@ -194,7 +194,7 @@ class MapBuilder {
   m.add('npc', 'engkantada', 18, 12.4);
   // The night market, along the marble roads.
   m.prop('stall-charms', 7.5, 12.9, [6, 11, 4, 2]); m.add('npc', 'ambo', 7.5, 13.7); m.prop('stall-weaver', 28.5, 12.9, [27, 11, 4, 2]); m.add('npc', 'lira', 28.5, 13.7);
-  m.add('npc', 'totoy-west', 5.5, 10.6); m.add('npc', 'totoy-south', 5.5, 23.4); m.add('npc', 'totoy-east', 30.5, 23.4);
+  m.add('npc', 'totoy-west', 4.125, 7.625); m.add('npc', 'totoy-south', 5.5, 23.4); m.add('npc', 'totoy-east', 30.5, 23.4);
   m.add('look', 'feast', 22.5, 15.5);
   m.save('hidden-city');
 }
