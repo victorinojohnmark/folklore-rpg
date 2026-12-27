@@ -236,3 +236,19 @@ export function drawName(b: Brush, title: string) {
   const size = wide(title, 32) + 96 > W ? 16 : 32, w = wide(title, size) + 96;
   b.plank(W / 2 - w / 2, 6, w, 72, 1); b.text(title, W / 2, size === 32 ? 28 : 36, WHITE, { size, align: 'center' });
 }
+
+// ---- Fights ----
+/** The health of a boss, with its name on a plank above. The sheet is 420 x 116. */
+export function drawBossBar(b: Brush, name: string, part: number) {
+  const w = Math.round(356 * part);
+  b.frame(10, 50, 400, 48);
+  b.box(30, 66, 360, 18, INK); b.box(32, 68, 356, 14, '#4c1420'); b.box(32, 68, w, 14, '#d83c38'); b.box(32, 68, w, 4, '#ff9c78');
+  for (let k = 1; k < 4; k++) b.box(32 + k * 89, 68, 2, 14, INK);
+  b.heading(name, 210 - (wide(name) + 72) / 2, 12);
+}
+/** The way out. `side` is -1 or 1 when it is farther to the left or right. The sheet is 176 x 84. */
+export function drawExit(b: Brush, side: number, held: number) {
+  b.plank(18, 14, 140, 64);
+  b.text(side < 0 ? '< RUN' : side > 0 ? 'RUN >' : 'RUN', 88, 24, GOLD, { align: 'center' });
+  if (held > 0) { b.box(42, 50, 92, 14, INK); b.box(44, 52, 88, 10, '#3a2430'); b.box(44, 52, Math.round(88 * held), 10, '#f0b848'); } else b.text('Hold v', 88, 48, WHITE, { align: 'center' });
+}

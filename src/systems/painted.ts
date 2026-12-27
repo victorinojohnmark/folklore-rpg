@@ -367,7 +367,7 @@ export function addPainted(scene: Phaser.Scene, area: string, made?: PlaceData):
 export const middleOf = ({ box: [, u, d] }: Kind): [number, number] => [0.5, u / (u + d)];
 
 /** Soft lights, mist and dark corners, drawn once. */
-function glowTextures(scene: Phaser.Scene) {
+export function glowTextures(scene: Phaser.Scene) {
   if (scene.textures.exists('lamp-glow')) return;
   for (const [key, color] of [['lamp-glow', '255,160,70'], ['moon-glow', '128,136,255']]) {
     const t = scene.textures.createCanvas(key, 128, 128)!, c = t.getContext();

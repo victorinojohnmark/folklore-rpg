@@ -4,7 +4,7 @@ import { ENEMIES, type AttackConfig, type EnemyConfig } from '../../src/data/ene
 import { TILE } from '../../src/data/tiles';
 import { WEAPONS } from '../../src/data/weapons';
 import { EnemyBrain, type EnemyMode } from '../../src/systems/EnemyBrain';
-import { fightPose, SWING, swingStep } from '../../src/systems/fightPose';
+import { fightPose, SWING, swingStep } from './oldPose';
 import { facingFor, velocityFor, type Direction, type Facing } from '../../src/systems/movement';
 import { BigArena, WORLD } from './arena';
 import { PlaceArena } from './place-arena';

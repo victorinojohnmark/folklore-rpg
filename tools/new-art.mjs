@@ -106,6 +106,57 @@ JOBS.story = () => {
   mkdirSync(out('story'), { recursive: true });
   for (const name of ['sea-back', 'sea-front']) save(out(`story/${name}.png`), open(from(`story/art/${name}.png`), { pink: name.endsWith('front') }));
 };
+/** The 12 battle places: the floor with its shadows, everything that stands on it, and what the game must know about them. */
+JOBS.places = async () => {
+  const { KIND, PLACES, WORLD } = await import('../preview/monsters/arenas/places.mjs'), { wet } = await import('../preview/monsters/arenas/terrain.mjs'), old = await import('../preview/monsters/arenas/aswang.layout.mjs'), arena = (n) => from(`monsters/arenas/${n}.png`);
+  const shaded = (g, things, sizes, a) => {
+    const dark = new Uint8Array(g.w * g.h);
+    for (const [i, t] of things.entries()) { const r = sizes[i]; if (!r) continue; const cx = t.x + r * 0.16, cy = t.y + r * 0.05, co = Math.cos(0.06), si = Math.sin(0.06); for (let y = Math.max(0, Math.floor(cy - r * 0.45)); y < Math.min(g.h, cy + r * 0.45); y++) for (let x = Math.max(0, Math.floor(cx - r - 1)); x < Math.min(g.w, cx + r + 1); x++) { const dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (((dx * co + dy * si) / r) ** 2 + ((dy * co - dx * si) / (r * 0.34)) ** 2 <= 1) dark[y * g.w + x] = 1; } }
+    dark.forEach((d, i) => { if (d) [6, 10, 28].forEach((v, k) => (g.px[i * 4 + k] = Math.round(g.px[i * 4 + k] * (1 - a) + v * a))); }); return g;
+  };
+  const write = (name, floor, pieces, data) => { save(out(`fights/${name}-ground.png`), floor); writeFileSync(out(`fights/${name}.data.json`), JSON.stringify(data)); console.log(name, ...pack(out(`fights/${name}`), pieces), 'things', data.stands.length); };
+  { // The empty barrio was the first one, with its own way to keep its pictures.
+    const { BOUNDS, SIZE, THINGS, PASSES } = old, SWAY = { tree: 1.6, bush: 1.3, banana: 3, bamboo: 4.5, balete: 1.5 }, SHADE = { tree: 40, balete: 104, kubo: 74, bamboo: 34, banana: 26 };
+    const passes = Array.from({ length: PASSES }, (_, i) => { const p = open(arena(`aswang-${i}`)); for (let k = 0; k < p.px.length; k += 4) if (p.px[k] > 170 && p.px[k + 2] > 170 && p.px[k + 1] < 90) p.px.fill(0, k, k + 4); return p; }), solid = {};
+    for (const t of THINGS) if (t.solid) solid[t.kind] = t.solid;
+    const kinds = Object.fromEntries(Object.entries(SIZE).map(([k, box]) => [k, { box, sway: SWAY[k], solid: solid[k] }]));
+    write('barrio', shaded(open(arena('aswang-ground')), THINGS, THINGS.map((t) => SHADE[t.kind] ?? SIZE[t.kind][0] * 0.62), 0.42), THINGS.map((t, i) => { const [w, u, d] = SIZE[t.kind]; return [`t${i}`, [cut(passes[t.pass], t.x - w, t.y - u, w * 2, u + d)]]; }), {
+      bounds: BOUNDS, start: [470, 400], kinds, stands: THINGS.map(({ kind, x, y, seed }, i) => ({ kind, x, y, seed, frames: [`t${i}`] })), fog: [150, 178, 200, 11], corners: 22, motes: ['fly', ['#f0ffb0', '#b8f070']], fall: ['#8a6a38', '#5c7c44'],
+      eyes: [[78, 118], [196, 122], [372, 118], [640, 120], [906, 132], [50, 262], [920, 246], [916, 470], [44, 420]],
+      lights: [...THINGS.filter((t) => t.kind === 'grave').map((t) => [t.x + (t.seed % 2 ? 15 : -13), t.y - 8, 20, '#ffa046', 1]), ...THINGS.filter((t) => t.kind === 'lamp').map((t) => [t.x + 12, t.y - 37, 50, '#ffa046', 0]), [262, 146, 44, '#ffa046', 0], [230, 140, 32, '#ffa046', 0]],
+    });
+  }
+  const GLOW = { balete: '#ff7850', shrine: '#a08cff', marsh: '#6ec8ff' }, SEA = { coast: ['#4c98c8', '#b8f0f4'], beach: ['#58b0c8', '#e0fff8'], marsh: ['#3c7c80', '#8cccc0'], river: ['#6cc0e0', '#d8fcff'], roots: ['#58b898', '#c0f4d0'] };
+  for (const [name, map] of Object.entries(PLACES)) {
+    const sheet = open(arena(`${name}-things`), { pink: true }), { things } = map, used = new Map(), W = WORLD.w, H = WORLD.h;
+    const frame = (kind, n) => { const key = `${kind}|${n}`; if (!used.has(key)) { const [x, y] = map.slots[key], [w, u, d] = KIND[kind].box; used.set(key, [cut(sheet, x, y, w * 2, u + d)]); } return key; };
+    const stands = things.map((t) => ({ kind: t.kind, x: t.x, y: t.y, seed: t.seed, frames: KIND[t.kind].frames ? Array.from({ length: KIND[t.kind].frames }, (_, i) => frame(t.kind, i)) : [frame(t.kind, t.seed)] }));
+    const lights = things.flatMap((t) => (t.kind === 'gate' && t.seed ? [] : KIND[t.kind].light ?? []).map(([dx, dy, r, color, flame]) => [t.x + dx, t.y + dy, r, color === 'fire' ? (name === 'sky' ? '#82aaff' : '#ffa046') : color === 'moon' ? '#becdff' : GLOW[name] ?? '#78e1eb', flame ?? 0]));
+    const glints = [], shore = []; let bits = null;
+    if (SEA[name]) {
+      for (let i = 0; i < 1500 && glints.length < 230; i++) { const x = hash(i + 0.3) * 960, y = hash(i + 0.7) * 576; if (wet(map, x, y) > 10) glints.push([round(x), round(y), round(hash(i + 0.9) * 9), 5 + Math.floor(hash(i + 0.1) * 12)]); }
+      if (map.sea) for (let x = 0; x < 960; x += 3) { let y = map.sea + 60; while (y > 60 && wet(map, x, y) <= 0) y -= 2; shore.push(y); }
+      const b = Buffer.alloc(Math.ceil((W / 2) * (H / 2) / 8)); for (let y = 0; y < H / 2; y++) for (let x = 0; x < W / 2; x++) if (wet(map, x * 2, y * 2) > 1 && !(name === 'river' && Math.abs(x * 2 - 250) < 27 && y * 2 < 272)) { const i = y * (W / 2) + x; b[i >> 3] |= 1 << (i & 7); } bits = b.toString('base64');
+    }
+    const kinds = Object.fromEntries([...new Set(things.map((t) => t.kind))].map((k) => { const { box, sway, solid, feet, drift } = KIND[k]; return [k, { box, sway, solid, feet, drift }]; }));
+    write(name, shaded(open(arena(`${name}-ground`)), things, things.map((t) => KIND[t.kind].shade), 0.4), [...used], {
+      bounds: map.bounds, start: map.start, kinds, stands, lights, eyes: map.eyes, fog: map.fog, corners: map.high || name === 'beach' ? 12 : name === 'palace' ? 14 : map.under ? 26 : 21, motes: map.motes, fall: map.fall, shafts: map.shafts,
+      sea: SEA[name], flow: name === 'river', rain: name === 'roots', glints, shore, wet: bits, breath: name === 'sky' ? [480, 330] : name === 'shrine' ? [480, 372] : undefined,
+    });
+  }
+};
+/** All monsters with every movement. Bakunawa is painted by the game itself, except where he only waits. */
+JOBS.foes = async () => {
+  const { facts, COLUMNS } = await import('../preview/monsters/monsters.mjs'), { execFile } = await import('node:child_process'), { mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), all = facts(), folder = mkdtempSync(`${tmpdir()}/foes-`), names = Object.keys(all), queue = ['kapre', 'siyokoy', ...names].filter((n, i, l) => l.indexOf(n) === i && n !== 'bakunawa');
+  await Promise.all([1, 2, 3, 4].map(async () => { for (let n = queue.shift(); n; n = queue.shift()) await new Promise((done, fail) => execFile('node', [from('monsters/draw.mjs'), n, folder], (e) => (e ? fail(e) : done()))); }));
+  for (const name of names) {
+    if (name === 'bakunawa') continue;
+    const { size, clips } = all[name], sheet = open(`${folder}/${name}.png`), n = Object.values(clips).reduce((a, b) => a + b, 0);
+    console.log(name, ...pack(out(`fights/${name}-foe`), Array.from({ length: n }, (_, i) => [String(i), [cut(sheet, (i % COLUMNS) * size, Math.floor(i / COLUMNS) * size, size, size)]])));
+  }
+  rmSync(folder, { recursive: true });
+  writeFileSync(new URL('../src/data/foeArt.json', import.meta.url), `${JSON.stringify(all, null, 1)}\n`);
+};
 // The previews share one list of things and change it when they load, so every job runs alone.
 const wanted = process.argv.slice(2), jobs = wanted.length ? wanted : Object.keys(JOBS);
 if (jobs.length === 1) await JOBS[jobs[0]](); else for (const name of jobs) { const { status } = spawnSync(process.execPath, [process.argv[1], name], { stdio: 'inherit' }); if (status) process.exit(status); }

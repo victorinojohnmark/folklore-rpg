@@ -38,3 +38,5 @@ export function shake(scene: Phaser.Scene, ms: number, power: number, force = fa
 
 /** The upper left corner of what the camera shows, in the world. */
 export const cornerOf = ({ scrollX, scrollY }: Phaser.Cameras.Scene2D.Camera) => ({ x: scrollX + SHIFT.x, y: scrollY + SHIFT.y });
+/** Moves the camera, so this place in the world is in the upper left corner. */
+export const lookFrom = (camera: Phaser.Cameras.Scene2D.Camera, x: number, y: number) => camera.setScroll(x - SHIFT.x, y - SHIFT.y);

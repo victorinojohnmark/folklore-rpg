@@ -1,20 +1,20 @@
 import * as Phaser from 'phaser';
 import { calm } from '../systems/calm';
-import { fixCamera, shake } from '../systems/screen';
+import { cornerOf, DETAIL, growCamera, lookFrom, pin, shake, VIEW } from '../systems/screen';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { CLOTH_HEAL, DIZZY } from '../data/cloths';
-import { ENEMIES } from '../data/enemies';
+import { ENEMIES, type ShotLook } from '../data/enemies';
 import { FIGHT_SONGS, LULLABY, SPIRIT, songFlag, type Song, type SongId } from '../data/songs';
 import { AMULET } from '../data/text';
-import { TILE } from '../data/tiles';
-import { Enemy } from '../entities/Enemy';
+import { Foe, loadFoes, type Fight } from '../entities/Foe';
+import { Serpent } from '../entities/Serpent';
 import { loadSheet } from '../systems/art';
 import { Fighter, WEAPON_SHEET } from '../entities/Fighter';
 import { Player } from '../entities/Player';
 import { takeOne } from '../systems/bag';
 import { audio } from '../systems/audio';
-import { darknessAt } from '../systems/clock';
-import { addAir, addFire, addFog, addSky } from '../systems/effects';
+import { between, FightEffects, SHOT_COLORS } from '../systems/fightEffects';
+import { FightPlace, loadFightPlace, WORLD } from '../systems/fightPlace';
 import { SWING } from '../systems/fightPose';
 import { wear, weaponOf } from '../systems/gear';
 import { songsKnown } from '../systems/flute';
@@ -22,8 +22,9 @@ import { InputController } from '../systems/InputController';
 import { touch } from '../systems/touch';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
 import { session } from '../systems/SaveManager';
+import { drawBossBar, drawExit } from '../ui/screens';
+import { Sheet } from '../ui/brush';
 import { addText } from '../ui/text';
-import { addWind } from '../systems/wind';
 import { FluteStage } from './FluteStage';
 import type { UIScene } from './UIScene';
 
@@ -32,24 +33,23 @@ export interface BattleResult {
   outcome: 'win' | 'escape' | 'faint';
 }
 
-const ARENA = new Phaser.Geom.Rectangle(32, 48, 416, 190);
 const STRONG_COLOR = 0xf9dc5c;
 /** Running away takes a moment of holding down, so a dodge or a slip near the exit never ends the fight. */
-const EXIT = { left: 208, right: 272, holdMs: 900 };
+const EXIT = { wide: 32, holdMs: 900 };
 const RUN_SPEED = 95;
 const DODGE = { ms: 260, cooldown: 620, speed: 240, /* with the Tagaliwas charm */ longMs: 340, fastCooldown: 560 };
 const LEGS = { radius: 13, panicMs: 2000, againMs: 5500 };
 const SAFE_AFTER_HIT_MS = 1000;
-const ROCK_FALL_MS = 850;
 /** After a strike that gong is silent for `restMs`, and the others for `echoMs`, so the boss gets its turn. */
 const GONG = { radius: 14, restMs: 15000, echoMs: 7000, fallMs: 3400, midwayMs: 5500 };
-/** How hard things feel: how long everything stops, and how far the screen shakes. */
+/** How hard things feel: how long everything stops, and how far the screen shakes, in units. */
 const IMPACT = {
-  hit: { stopMs: 45, shakeMs: 90, power: 0.005 },
-  last: { stopMs: 110, shakeMs: 260, power: 0.012 },
-  hurt: { stopMs: 70, shakeMs: 240, power: 0.014 },
+  hit: { stopMs: 45, shakeMs: 90, units: 2.4 },
+  last: { stopMs: 110, shakeMs: 260, units: 5 },
+  hurt: { stopMs: 70, shakeMs: 240, units: 6 },
 };
-/** Some people feel sick from shaking. Their device tells us. */
+/** The camera leans toward a monster that is near, and an arrow shows the ones outside the screen. */
+const LEAN = { far: 330, power: 0.28 };
 const EMBER = { radius: 8, lifeMs: 3500 };
 const ANGLE: Record<Facing, number> = { right: 0, down: 90, left: 180, up: 270 };
 
@@ -59,13 +59,21 @@ export class BattleScene extends Phaser.Scene {
   private config!: BattleConfig;
   private player!: Player;
   private controls!: InputController;
-  private enemies: Enemy[] = [];
+  private enemies: Foe[] = [];
+  private place!: FightPlace;
+  private fx!: FightEffects;
+  private fight!: Fight;
+  private eye = { x: 0, y: 0 };
+  private bossBar: Sheet | null = null;
+  private exit: Sheet | null = null;
+  /** The hero, shown a little through a big monster that stands in front of him. */
+  private peek!: Phaser.GameObjects.Image;
   private hero!: Fighter;
   private marks!: Phaser.GameObjects.Graphics;
   /** The Manananggal's lower half, if she is here. */
   private legs: Phaser.GameObjects.Sprite | null = null;
   private legsReadyAt = 0;
-  private gongs: { image: Phaser.GameObjects.Image; readyAt: number }[] = [];
+  private gongs: { image: Phaser.GameObjects.Image; x: number; y: number; readyAt: number }[] = [];
   private midwayDone = false;
   /** Everything stands still for this many milliseconds after a hit. */
   private stopFor = 0;
@@ -73,7 +81,7 @@ export class BattleScene extends Phaser.Scene {
   private wantDodge = false;
   /** The anting-anting blocks one hit in each fight. */
   private protected = false;
-  private embers: { image: Phaser.GameObjects.Image; vx: number; vy: number; damage: number; until: number }[] = [];
+  private embers: { look: ShotLook; image: Phaser.GameObjects.Image; vx: number; vy: number; damage: number; until: number }[] = [];
   private over = false;
   private now = 0;
   private swingAt = -Infinity;
@@ -85,11 +93,12 @@ export class BattleScene extends Phaser.Scene {
   private dodgeDirection: Direction = { x: 0, y: 1 };
   private safeUntil = 0;
   private leaving = 0;
-  private hitThisSwing = new Set<Enemy>();
+  private hitThisSwing = new Set<Foe>();
   /** Not null while the player holds the flute. Everything else waits. */
   private flute: FluteStage | null = null;
   private sang = new Set<SongId>();
   private nextSnore = 0;
+  private quietUntil = 0;
 
   constructor() {
     super('Battle');
@@ -100,33 +109,46 @@ export class BattleScene extends Phaser.Scene {
   }
 
   preload() {
+    const { place, enemies } = BATTLES[this.id];
+    loadFightPlace(this, place);
+    loadFoes(this, enemies.map((id) => ENEMIES[id].sprite));
     loadSheet(this, 'people', `hero-${session.state.data.weapon}`, WEAPON_SHEET);
   }
 
-  create({ id }: { id: string }) {
+  init({ id }: { id: string }) {
     this.id = id;
+  }
+
+  create() {
+    const { id } = this;
     this.config = BATTLES[id];
     this.over = false;
     this.now = 0;
     this.swingAt = this.wantSwingAt = this.dodgeAt = this.hurtAt = -Infinity;
     this.swings = 0;
-    this.safeUntil = this.leaving = this.nextSnore = 0;
+    this.safeUntil = this.leaving = this.nextSnore = this.quietUntil = 0;
     this.flute = null;
     this.sang.clear();
     this.hitThisSwing.clear();
 
-    fixCamera(this);
-    this.drawArena();
-    this.physics.world.setBounds(ARENA.x, ARENA.y, ARENA.width, ARENA.height);
+    growCamera(this);
+    this.place = new FightPlace(this, this.config.place);
+    const { bounds, start } = this.place;
+    this.physics.world.setBounds(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
     this.controls = new InputController(this);
-    this.marks = this.add.graphics().setDepth(2);
-    this.player = new Player(this, 240, 200, () => session.state.data.weapon);
+    this.marks = pin(this.add.graphics().setDepth(29));
+    this.player = new Player(this, start.x, start.y, () => session.state.data.weapon);
+    // After the engine moved him, and before he is drawn.
+    const stayOut = () => { const { x, y } = this.player.feet, [a, b] = this.place.block(x, y, 7); if (a !== x || b !== y) this.player.placeFeet({ x: a, y: b }); };
+    this.events.on('postupdate', stayOut);
+    this.events.once('shutdown', () => this.events.off('postupdate', stayOut));
+    this.fight = this.makeFight();
     this.player.facing = 'up';
     this.hero = new Fighter(this, this.player, session.state.data.strong ? STRONG_COLOR : undefined);
     this.showHero();
 
-    const legsOwner = this.config.enemies.some((enemy) => ENEMIES[enemy].legs);
-    this.legs = legsOwner ? this.add.sprite(Phaser.Math.Between(0, 1) ? 110 : 370, 150, 'manananggal-legs', 0).setDepth(10.15) : null;
+    const legsOwner = this.config.enemies.some((enemy) => ENEMIES[enemy].legs), [lx, ly] = this.freeSpot(start.x + (Phaser.Math.Between(0, 1) ? 130 : -130), start.y - 40);
+    this.legs = legsOwner ? this.add.sprite(lx, ly, 'manananggal-legs', 0).setDepth(10 + (ly + 20) * 0.001) : null;
     this.legsReadyAt = 0;
     this.protected = session.state.has(AMULET);
     this.embers = [];
@@ -134,10 +156,20 @@ export class BattleScene extends Phaser.Scene {
     this.stopFor = 0;
     this.held = false;
     this.wantDodge = false;
-    this.gongs = !this.config.gongs ? [] : [[84, 108], [396, 108], [84, 222], [396, 222]].map(([x, y]) => ({ image: this.add.image(x, y, 'gong').setOrigin(0.5, 1).setDepth(10 + y * 0.001), readyAt: 0 }));
-    const count = this.config.enemies.length;
-    this.enemies = this.config.enemies.map((enemy, i) =>
-      new Enemy(this, 240 + (i - (count - 1) / 2) * 110, 100, enemy, session.state.data.cloth === 'binakol' ? DIZZY : 1));
+    this.gongs = this.config.gongs ? this.place.all('gong').map((gong) => ({ ...gong, readyAt: 0 })) : [];
+    this.moveCamera(0);
+    this.enemies = this.config.enemies.map((enemy, i, { length }) => {
+      if (ENEMIES[enemy].sprite === 'bakunawa') return new Serpent(this.fight, enemy);
+      const [x, y] = this.freeSpot(start.x + (i - (length - 1) / 2) * 120, Math.max(bounds.top + 40, start.y - 125 + (i % 2) * 20));
+      return new Foe(this.fight, x, y, enemy, session.state.data.cloth === 'binakol' ? DIZZY : 1);
+    });
+    this.peek = this.add.image(0, 0, this.hero.texture.key).setVisible(false);
+    this.bossBar = this.config.enemies.some((enemy) => ENEMIES[enemy].enraged) ? new Sheet(this, 'boss-bar', 270, 424, 420, 116) : null;
+    if (this.bossBar) pin(this.bossBar.image.setDepth(28));
+    this.exit = this.config.canEscape ? new Sheet(this, 'exit', 0, 0, 176, 84) : null;
+    this.exit?.image.setOrigin(0.5, 1).setDepth(28);
+    this.moveCamera(0);
+    this.showAll(0);
 
     this.cameras.main.fadeIn(200);
     audio.music(this.config.music);
@@ -151,13 +183,37 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** What the monsters can see and do. */
+  private makeFight(): Fight {
+    const scene = this, { player, place } = this;
+    const fight = {
+      scene, place, hero: player as Direction, get feet() { return player.feet; }, get corner() { return cornerOf(scene.cameras.main); },
+      hurt: (damage: number) => this.hurtPlayer(damage),
+      shake: (ms: number, units: number) => this.shake(ms, units),
+      stop: (ms: number) => { this.stopFor = Math.max(this.stopFor, ms); this.physics.world.pause(); },
+      rumble: () => { if (this.now > this.quietUntil) { this.quietUntil = this.now + 90; audio.sfx.block(); } },
+      shoot: (x: number, y: number, angle: number, { config: { shots, damage } }: Foe) => this.shoot(x, y, angle, shots!.speed, shots!.image ?? 'ember', damage),
+    };
+    this.fx = new FightEffects(this, place, fight);
+    return Object.defineProperty(fight, 'fx', { value: this.fx }) as typeof fight & { fx: FightEffects };
+  }
+  /** The free place that is closest to a point. */
+  private freeSpot(x: number, y: number): [number, number] {
+    const { place, place: { bounds } } = this;
+    for (let i = 0; i < 60; i++) {
+      const a = i * 2.4, far = i * 5, px = between(x + Math.cos(a) * far, bounds.left + 30, bounds.right - 30), py = between(y + Math.sin(a) * far * 0.6, bounds.top + 30, bounds.bottom - 40);
+      if (place.free(px, py + 20)) return [px, py];
+    }
+    return [x, y];
+  }
+
   /** The Berberoka is scared of crabs. One from the bag gives the player a good start. */
   private scareEnemies() {
     for (const enemy of this.enemies) {
       const { fears } = enemy.config;
       if (!fears || !takeOne(session.state.data.bag, fears)) continue;
       enemy.hp -= 4;
-      enemy.brain.startle(4000);
+      enemy.startle(4000);
       this.ui.showAreaName('Your crab pinches it!');
     }
   }
@@ -199,11 +255,12 @@ export class BattleScene extends Phaser.Scene {
       if (action) this.ui.advance();
       this.player.move({ x: 0, y: 0 });
       this.showHero();
-      return;
+      return this.showAll(ms);
     }
-    if (this.over) return;
+    if (this.over) return this.showAll(ms);
     if (this.stopFor > 0) {
       this.stopFor -= delta;
+      this.showAll(ms, 0);
       if (action) this.wantSwingAt = this.now; // a press in this moment still counts
       if (dodge) this.wantDodge = true;
       if (this.stopFor <= 0) this.physics.world.resume();
@@ -218,10 +275,12 @@ export class BattleScene extends Phaser.Scene {
     this.updateEnemies(ms);
     if (!this.over && this.config.midway && !this.midwayDone && this.enemies.some((e) => e.hp <= e.config.hp / 2)) return this.midway();
     this.updateEmbers(ms);
+    this.fx.attack(ms);
     for (const { image, readyAt } of this.gongs) image.setTint(this.now < readyAt ? 0x6a6284 : 0xffffff); // dark until it can ring again
+    this.moveCamera(ms);
+    this.showAll(ms);
     if (this.over) return;
     this.showHero();
-    this.drawMarks();
     this.snore();
     this.checkEscape(ms);
   }
@@ -244,19 +303,19 @@ export class BattleScene extends Phaser.Scene {
     const babies = this.enemies.filter((enemy) => enemy.config.sprite === LULLABY.sprite);
     if (!babies.length) return this.ui.showAreaName('Only a Tiyanak listens');
     this.sang.add('lullaby');
-    for (const { brain } of babies) brain.sleep(LULLABY.sleepMs);
+    for (const baby of babies) baby.sleep(LULLABY.sleepMs);
     this.ui.showAreaName('It falls asleep...');
   }
   /** The nearest Santelmo stops fighting and goes home. */
   private greetSpirit() {
-    const { x, y } = this.player, far = (e: Enemy) => Math.hypot(e.x - x, e.y - y);
+    const { x, y } = this.player, far = (e: Foe) => Math.hypot(e.x - x, e.y - y);
     const [spirit] = this.enemies.filter((enemy) => enemy.config.sprite === SPIRIT).sort((a, b) => far(a) - far(b));
     if (!spirit) return this.ui.showAreaName('Only a Santelmo listens');
     this.sang.add('respect');
     this.ui.showAreaName('It bows, and goes home');
-    spirit.setFrame(0);
-    this.tweens.add({ targets: spirit, scaleY: { from: 0.7, to: 1 }, duration: 500 });
-    this.sendOff(spirit, 70, 1500);
+    this.fx.spray(spirit.x, spirit.y, 24, SHOT_COLORS.ember, 0, -40, 40, -40);
+    spirit.leave(70, 1500);
+    this.sendOff(spirit);
   }
   private snore() {
     if (this.now < this.nextSnore) return;
@@ -340,21 +399,23 @@ export class BattleScene extends Phaser.Scene {
     for (const ember of [...this.embers]) {
       if (Math.hypot(ember.image.x - x, ember.image.y - y) < radius + EMBER.radius) {
         audio.sfx.block();
+        this.fx.spray(ember.image.x, ember.image.y, 8, SHOT_COLORS[ember.look], 0, -20, 60, 120);
         this.removeEmber(ember);
       }
     }
     for (const enemy of this.enemies) {
       if (this.hitThisSwing.has(enemy)) continue;
-      if (Math.hypot(enemy.x - x, enemy.y - y) > radius + enemy.config.radius) continue;
+      if (!enemy.reached(x, y, radius)) continue;
       this.hitThisSwing.add(enemy);
-      if (!enemy.takeHit(this.player, session.state.data.strong ? damage * 2 : damage)) {
+      if (!enemy.hit(session.state.data.strong ? damage * 2 : damage)) {
         audio.sfx.block();
         continue;
       }
       audio.sfx.hit();
       this.impact(enemy.hp <= 0 ? 'last' : 'hit');
-      this.jolt(enemy);
-      this.addSpark((enemy.x * 2 + x) / 3, (enemy.y * 2 + y) / 3);
+      const { heart } = enemy, [sx, sy] = [(heart.x * 2 + x) / 3, (heart.y * 2 + y) / 3];
+      this.addSpark(sx, sy);
+      this.fx.spray(sx, sy, 8, enemy.colors, 0, -30, 90, 260);
       if (wear(session.state.data)) {
         audio.sfx.wrong();
         this.ui.showAreaName('Your weapon broke!');
@@ -376,41 +437,41 @@ export class BattleScene extends Phaser.Scene {
     this.addSpark(legs.x, legs.y);
     legs.setFrame(1);
     this.time.delayedCall(LEGS.panicMs, () => legs.setFrame(0));
-    for (const enemy of this.enemies) if (enemy.config.legs) enemy.brain.startle(LEGS.panicMs);
+    for (const enemy of this.enemies) if (enemy.config.legs) enemy.startle(LEGS.panicMs);
   }
 
   private hitGongs(x: number, y: number, radius: number) {
     for (const gong of this.gongs) {
-      const { image } = gong;
-      if (this.now < gong.readyAt || Math.hypot(image.x - x, image.y - 20 - y) > radius + GONG.radius) continue;
-      this.ring(image);
+      if (this.now < gong.readyAt || Math.hypot(gong.x - x, gong.y - 24 - y) > radius + GONG.radius) continue;
+      this.ring(gong);
       for (const other of this.gongs) other.readyAt = Math.max(other.readyAt, this.now + (other === gong ? GONG.restMs : GONG.echoMs));
-      for (const enemy of this.enemies) enemy.brain.startle(GONG.fallMs);
+      for (const enemy of this.enemies) enemy.startle(GONG.fallMs);
     }
   }
-  private ring(gong: Phaser.GameObjects.Image) {
+  private ring({ image, x, y }: { image: Phaser.GameObjects.Image; x: number; y: number }) {
     audio.sfx.gong();
-    this.shake(220, 0.006);
-    this.tweens.add({ targets: gong, angle: { from: -5, to: 5 }, duration: 70, yoyo: true, repeat: 4, onComplete: () => gong.setAngle(0) });
-    const wave = this.add.image(gong.x, gong.y - 20, 'glow').setDepth(16).setScale(0.3).setTint(0xffe08a);
+    this.shake(220, 3);
+    const still = image.x;
+    this.tweens.add({ targets: image, x: { from: still - 2, to: still + 2 }, duration: 60, yoyo: true, repeat: 4, onComplete: () => image.setX(still) });
+    const wave = this.add.image(x, y - 44, 'glow').setDepth(21).setScale(0.3).setTint(0xffe08a);
     this.tweens.add({ targets: wave, scale: 3.2, alpha: 0, duration: 650, onComplete: () => wave.destroy() });
   }
 
   /** At half health: the moon is gone, but the whole village makes noise. */
   private midway() {
     this.midwayDone = true;
-    for (const enemy of this.enemies) enemy.setVelocity(0, 0);
+    this.fx.calmDown();
     for (const ember of [...this.embers]) this.removeEmber(ember);
-    const dark = this.add.rectangle(0, 0, 480, 272, 0x060a24, 0).setOrigin(0).setDepth(9);
-    this.tweens.add({ targets: dark, fillAlpha: 0.6, duration: 900 });
+    const dark = this.add.rectangle(0, 0, WORLD.w, WORLD.h, 0x060a24, 0).setOrigin(0).setDepth(9);
+    this.tweens.add({ targets: dark, fillAlpha: 0.5, duration: 900 });
     audio.sfx.gate();
     this.ui.say('...', this.config.midway!, {
       onDone: () => {
         this.gongs.forEach((gong, i) => this.time.delayedCall(i * 170, () => {
-          this.ring(gong.image);
+          this.ring(gong);
           gong.readyAt = 0;
         }));
-        for (const enemy of this.enemies) enemy.brain.startle(GONG.midwayMs);
+        for (const enemy of this.enemies) enemy.startle(GONG.midwayMs);
         this.ui.showAreaName('RETURN OUR MOON!');
       },
     });
@@ -418,22 +479,16 @@ export class BattleScene extends Phaser.Scene {
 
   /** Stops everything for a blink and shakes the screen, so a hit feels heavy. */
   private impact(kind: keyof typeof IMPACT) {
-    const { stopMs, shakeMs, power } = IMPACT[kind];
+    const { stopMs, shakeMs, units } = IMPACT[kind];
     this.stopFor = Math.max(this.stopFor, stopMs);
     this.physics.world.pause();
-    this.shake(shakeMs, power);
+    this.shake(shakeMs, units);
   }
-  private shake(ms: number, power: number) {
-    if (!calm()) shake(this, ms, power, true);
-  }
-  /** The enemy squeezes together and trembles. */
-  private jolt(enemy: Enemy) {
-    if (this.tweens.isTweening(enemy)) return;
-    const size = enemy.scale; // the Berberoka stays swollen
-    this.tweens.add({ targets: enemy, scaleX: { from: 1.14 * size, to: size }, scaleY: { from: 0.88 * size, to: size }, duration: 150, ease: 'Back.easeOut' });
+  private shake(ms: number, units: number) {
+    if (!calm()) shake(this, ms, units / VIEW.w, true);
   }
   private flashRed() {
-    const red = this.add.rectangle(-8, -8, 496, 288, 0xe8303a, calm() ? 0.12 : 0.3).setOrigin(0).setDepth(40);
+    const red = pin(this.add.rectangle(-8, -8, VIEW.w + 16, VIEW.h + 16, 0xe8303a, calm() ? 0.12 : 0.3).setOrigin(0).setDepth(40));
     this.tweens.add({ targets: red, alpha: 0, duration: 260, onComplete: () => red.destroy() });
   }
 
@@ -460,53 +515,25 @@ export class BattleScene extends Phaser.Scene {
   // ---- Enemies ----
 
   private updateEnemies(ms: number) {
-    for (const enemy of [...this.enemies]) {
-      const before = enemy.brain.mode;
-      enemy.think(ms, this.player);
-      if (before !== 'windup' && enemy.brain.mode === 'windup') audio.sfx.warn();
-      if (before !== 'dash' && enemy.brain.mode === 'dash') {
-        if (enemy.config.enraged) this.shake(120, 0.005); // the ground feels a boss coming
-        this.shoot(enemy);
-      }
-      if (enemy.brain.crashed && enemy.config.enraged) this.crash(enemy);
-      const distance = Math.hypot(enemy.x - this.player.x, enemy.y - (this.player.y + 4));
-      if (enemy.brain.mode === 'dash' && distance < enemy.config.radius + 8) this.hurtPlayer(enemy.config.damage);
-    }
+    for (const enemy of [...this.enemies]) if (!this.over) enemy.update(ms);
   }
 
-  private shotAngles(enemy: Enemy): number[] {
-    const { shots } = enemy.config;
-    if (!shots || !enemy.brain.shooting) return [];
-    const middle = Math.atan2(enemy.brain.aim.y, enemy.brain.aim.x);
-    return Array.from({ length: shots.count }, (_, i) =>
-      middle + Phaser.Math.DegToRad((i - (shots.count - 1) / 2) * shots.spread));
-  }
-
-  private shoot(enemy: Enemy) {
-    const { shots, damage } = enemy.config;
-    if (!shots || !enemy.brain.shooting) return;
-    if (enemy.config.enraged) this.crash(enemy); // an angry Kapre shakes the whole tree
-    const image = shots.image ?? 'ember';
-    if (image === 'drop') audio.sfx.dodge();
-    else audio.sfx.flame();
-    for (const angle of this.shotAngles(enemy)) {
-      this.embers.push({
-        image: this.add.image(enemy.x, enemy.y, image).setDepth(26),
-        vx: Math.cos(angle) * shots.speed, vy: Math.sin(angle) * shots.speed, damage, until: this.now + EMBER.lifeMs,
-      });
-    }
+  private shoot(x: number, y: number, angle: number, speed: number, look: ShotLook, damage: number) {
+    this.embers.push({ look, image: this.add.image(x, y, look).setDepth(23), vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, damage, until: this.now + EMBER.lifeMs });
   }
 
   private updateEmbers(ms: number) {
+    const { bounds } = this.place;
     for (const ember of [...this.embers]) {
       const { image } = ember;
       image.x += (ember.vx * ms) / 1000;
       image.y += (ember.vy * ms) / 1000;
       image.angle += ms * 0.4;
+      this.fx.tail(image.x, image.y, ember.look);
       if (Math.hypot(image.x - this.player.x, image.y - (this.player.y + 4)) < EMBER.radius + 6) {
         if (!this.dodging) this.removeEmber(ember);
         this.hurtPlayer(ember.damage);
-      } else if (this.now > ember.until || !ARENA.contains(image.x, image.y)) {
+      } else if (this.now > ember.until || image.x < bounds.left || image.x > bounds.right || image.y < bounds.top - 90 || image.y > bounds.bottom) {
         this.removeEmber(ember);
       }
     }
@@ -517,136 +544,76 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: ember.image, alpha: 0, scale: 0.3, duration: 120, onComplete: () => ember.image.destroy() });
   }
 
-  /** The boss hits a wall. When it is angry, rocks fall near the player. */
-  private crash(enemy: Enemy) {
-    if (!enemy.config.shots || enemy.config.mixed) {
-      audio.sfx.crash();
-      this.shake(200, 0.01);
-    }
-    if (enemy.hp > enemy.config.hp / 2) return;
-    this.shake(200, 0.01);
-    for (let i = 0; i < enemy.config.enraged!.rocks; i++) {
-      const spread = i === 0 ? 0 : 80;
-      const x = Phaser.Math.Clamp(this.player.x + Phaser.Math.Between(-spread, spread), ARENA.left + 10, ARENA.right - 10);
-      const y = Phaser.Math.Clamp(this.player.y + 8 + Phaser.Math.Between(-spread, spread), ARENA.top + 10, ARENA.bottom - 10);
-      this.dropRock(x, y);
-    }
-  }
-
-  private dropRock(x: number, y: number) {
-    const shadow = this.add.image(x, y, 'things', 10).setDepth(3).setScale(0.4);
-    this.tweens.add({ targets: shadow, scale: 1.6, duration: ROCK_FALL_MS });
-    const rock = this.add.image(x, y - 220, 'things', 9).setDepth(18).setScale(1.5);
-    this.tweens.add({
-      targets: rock, y: y - 4, duration: ROCK_FALL_MS, ease: 'Quad.easeIn',
-      onComplete: () => {
-        if (Math.hypot(this.player.x - x, this.player.y + 8 - y) < 17) this.hurtPlayer(1);
-        shadow.destroy();
-        this.tweens.add({ targets: rock, alpha: 0, duration: 250, onComplete: () => rock.destroy() });
-      },
-    });
-  }
-
-  private driveAway(enemy: Enemy) {
-    enemy.setFrame(3);
-    this.sendOff(enemy, 20, 500);
+  private driveAway(enemy: Foe) {
+    enemy.burst();
     if (enemy.config.legs && this.legs) this.tweens.add({ targets: this.legs, alpha: 0, duration: 500 });
+    this.sendOff(enemy);
   }
   /** Out of the fight. The last one ends it. */
-  private sendOff(enemy: Enemy, up: number, duration: number) {
+  private sendOff(enemy: Foe) {
     Phaser.Utils.Array.Remove(this.enemies, enemy);
-    enemy.disableBody(false, false);
-    this.tweens.add({ targets: enemy, alpha: 0, y: enemy.y - up, duration, onComplete: () => enemy.destroy() });
     if (this.enemies.length === 0) this.finish('win');
   }
 
   // ---- Drawing ----
 
-  /** Red lines show where a dash will go. The boss also has a health bar. */
-  private drawMarks() {
-    this.marks.clear();
-    for (const enemy of this.enemies) {
-      const { brain, config } = enemy;
-      this.marks.fillStyle(0x000000, 0.25).fillEllipse(enemy.x, enemy.y + enemy.height / 2 - 2, config.radius * 2, 7);
-      if (brain.mode === 'windup') {
-        const length = Math.min(120, (config.dashSpeed * config.dashMs) / 1000);
-        const night = ['cave', 'tree', 'coral', 'roots', 'temple'].includes(this.config.arena) ? 0 : darknessAt(session.state.data.time);
-        this.marks.lineStyle(config.radius, 0xff5a4a, 0.3 + night * 0.4); // stronger in the dark
-        if (!brain.shooting) this.marks.lineBetween(enemy.x, enemy.y + 6, enemy.x + brain.aim.x * length, enemy.y + 6 + brain.aim.y * length);
-        for (const a of this.shotAngles(enemy)) this.marks.lineBetween(enemy.x, enemy.y, enemy.x + Math.cos(a) * 90, enemy.y + Math.sin(a) * 90);
-      }
-      if (config.enraged) {
-        this.marks.fillStyle(0x14101c, 0.9).fillRect(138, 252, 204, 10);
-        this.marks.fillStyle(0xe8505b).fillRect(140, 254, (200 * enemy.hp) / config.hp, 6);
-      }
-    }
+  /** The camera follows the hero, and leans toward the nearest monster. */
+  private moveCamera(ms: number) {
+    const { x, y } = this.player, far = (e: Foe) => Math.hypot(e.x - x, e.y - y), [near] = [...this.enemies].sort((a, b) => far(a) - far(b));
+    const lean = near && !(near instanceof Serpent) && far(near) < LEAN.far ? LEAN.power : 0, k = ms ? 1 - Math.exp(-ms * 0.006) : 1;
+    const to = { x: between(x + (lean && (near.x - x) * lean) - VIEW.w / 2, 0, WORLD.w - VIEW.w), y: between(y + (lean && (near.y - y) * lean) - VIEW.h / 2, 0, WORLD.h - VIEW.h) };
+    this.eye.x += (to.x - this.eye.x) * k; this.eye.y += (to.y - this.eye.y) * k;
+    lookFrom(this.cameras.main, Math.round(this.eye.x * DETAIL) / DETAIL, Math.round(this.eye.y * DETAIL) / DETAIL);
   }
 
-  private drawArena() {
-    const inTree = this.config.arena === 'tree', inCoral = this.config.arena === 'coral', inRoots = this.config.arena === 'roots', inTemple = this.config.arena === 'temple', cave = this.config.arena === 'cave' || inTree || inCoral || inRoots || inTemple;
-    const beach = this.config.arena === 'coast';
-    const frame = (tile: number) => tile - 1; // pictures count from zero
-    const swamp = this.config.arena === 'swamp';
-    const [plain, other, special] = this.config.flooded ? [TILE.shallow, TILE.shallow, TILE.lily] : inTemple ? [TILE.moonFloor, TILE.moonFloor, TILE.moonFloor2] : inTree ? [TILE.woodFloor, TILE.woodFloor2, TILE.woodFloor] : inCoral ? [TILE.coralFloor, TILE.coralFloor2, TILE.coralFloor] : inRoots ? [TILE.mud, TILE.mud2, TILE.mud2] : beach ? [TILE.sand, TILE.sand, TILE.wetSand] : cave ? [TILE.caveFloor, TILE.cave2, TILE.rubble]
-      : swamp ? [TILE.mud, TILE.mud2, TILE.mud2] : [TILE.forest, TILE.forest2, TILE.tallGrass];
-    const trees = beach ? ['small-palm', 'big-palm', 'bush'] : swamp ? ['mangrove1', 'mangrove2'] : ['tree1', 'tree2', 'tree3'];
-    this.add.tileSprite(0, 0, 480, 272, 'tile', frame(plain)).setOrigin(0);
-    for (let i = 0; i < 90; i++) {
-      this.add.image(Phaser.Math.Between(0, 29) * 16 + 8, Phaser.Math.Between(2, 16) * 16 + 8, 'tile', frame(i % 3 ? other : special));
+  /** Draws the place, the effects and the monsters. `moved` is 0 while a hit stops everybody. */
+  private showAll(ms: number, moved = ms) {
+    const { feet } = this.player, { velocity } = this.player.body!;
+    this.place.update(moved, [{ ...feet, fast: moved > 0 && (velocity.x !== 0 || velocity.y !== 0) }, ...this.enemies.map((e) => ({ x: e.x, y: e.ground, fast: moved > 0 && e.fast }))]);
+    this.fx.draw(ms);
+    for (const enemy of this.enemies) enemy.draw(ms);
+    this.showPeek();
+    this.showSigns();
+  }
+  private showPeek() {
+    const { hero, player: { feet } } = this, front = this.enemies.filter((e) => e.big && e.ground > feet.y && e.ground - feet.y < 130 && Math.abs(e.x - feet.x) < 80).sort((a, b) => b.ground - a.ground)[0];
+    this.peek.setVisible(!!front);
+    if (front) this.peek.setTexture(hero.texture.key, hero.frame.name).setPosition(hero.x, hero.y).setOrigin(hero.originX, hero.originY).setScale(hero.scaleX, hero.scaleY).setFlipX(hero.flipX).setAngle(hero.angle).setAlpha(0.6 * hero.alpha).setDepth(front.depth + 0.0001);
+  }
+  /** The health of a boss, the way out, and arrows to monsters outside the screen. */
+  private showSigns() {
+    const { w, h } = VIEW, camera = cornerOf(this.cameras.main);
+    this.marks.clear();
+    const boss = this.enemies.find((e) => e.config.enraged);
+    if (boss) { const part = boss.hp / boss.config.hp; this.bossBar?.paint(`${boss.hp}`, (b) => drawBossBar(b, boss.config.name, part)); } else this.bossBar?.hide();
+    if (this.exit) {
+      const { bounds, start } = this.place, x = between(start.x, camera.x + 50, camera.x + w - 50), side = start.x < x - 30 ? -1 : start.x > x + 30 ? 1 : 0, held = Math.min(20, Math.ceil((this.leaving / EXIT.holdMs) * 20));
+      this.exit.paint([side, held].join(), (b) => drawExit(b, side, held / 20));
+      this.exit.image.setPosition(x, Math.min(bounds.bottom + 46, camera.y + h - 2)).setAlpha(this.over ? 0 : side || bounds.bottom + 46 > camera.y + h + 60 ? 0.7 : 1);
     }
-    if (this.config.flooded) this.add.rectangle(0, 0, 480, 272, 0x0c2a34, 0.25).setOrigin(0);
-    if (cave) {
-      const block = (x: number, y: number, w: number, h: number, tile: number) =>
-        this.add.tileSprite(x, y, w, h, 'tile', frame(tile)).setOrigin(0);
-      const [top, wall] = inTemple ? [TILE.moonTop, TILE.moonWall] : inTree || inRoots ? [TILE.barkTop, TILE.barkWall] : inCoral ? [TILE.coralTop, TILE.coralWall] : [TILE.caveTop, TILE.caveWall];
-      block(0, 0, 480, 32, top);
-      block(0, 32, 480, 16, wall);
-      block(0, 0, 32, 272, top);
-      block(448, 0, 32, 272, top);
-      block(0, 240, 480, 32, top);
-      for (const [i, [x, y]] of [[44, 66], [436, 66], [44, 238], [436, 238]].entries()) if (!this.config.gongs) this.add.image(x, y, inTemple ? 'pillar' : inTree || inRoots ? 'mushrooms' : inCoral ? ['coral-red', 'coral-gold', 'coral-violet'][i % 3] : 'crystal').setOrigin(0.5, 1).setDepth(3);
-      for (const x of [120, 360]) addFire(this, x, 34, 3);
-    } else {
-      const tree = (x: number, y: number, i: number) =>
-        this.add.image(x, y, trees[i % trees.length]).setOrigin(0.5, 1).setDepth(y > 230 ? 19 : 2 + y * 0.001);
-      for (let i = 0; i < 17; i++) tree(i * 30, 50 + (i % 2) * 4, i);
-      for (let i = 0; i < 7; i++) for (const x of [2, 478]) tree(x + (i % 2 ? 7 : -5) * (x < 240 ? 1 : -1), 82 + i * 28, i + (x < 240 ? 0 : 1));
-      for (let i = 0; i < 17; i++) {
-        const x = i * 30;
-        if (this.config.canEscape && x >= EXIT.left - 14 && x <= EXIT.right + 14) continue;
-        const front = tree(x, 292, i + 1); // only the top shows, below the fight, so nobody can hide behind it
-        front.setY(ARENA.bottom - 3 + (i % 2) * 5 + front.height);
-      }
+    for (const { x, y } of this.enemies) {
+      const u = x - camera.x, v = y - camera.y;
+      if (this.over || (u > -8 && u < w + 8 && v > -14 && v < h + 14)) continue;
+      const ax = Math.round(between(u, 12, w - 12)), ay = Math.round(between(v, 14, h - 14)), a = Math.atan2(v - h / 2, u - w / 2), co = Math.cos(a), si = Math.sin(a);
+      for (let i = 0; i < 9; i++) for (let k = -(i >> 1); k <= i >> 1; k++) this.marks.fillStyle(i > 6 ? 0x5c1424 : 0xff6a4a, 1).fillRect(Math.round(ax + co * (7 - i) - si * k), Math.round(ay + si * (7 - i) + co * k), 2, 2);
     }
-    addWind(this);
-    if (this.config.canEscape) {
-      this.add.tileSprite(EXIT.left, 238, EXIT.right - EXIT.left, 34, 'tile', frame(TILE.path)).setOrigin(0);
-      addText(this, 240, 247, 'RUN', '#5a3a24').setOrigin(0.5);
-      addText(this, 240, 258, 'Hold v', '#5a3a24').setOrigin(0.5);
-    }
-    if (!cave) addSky(this).set(darknessAt(session.state.data.time), 0.6); // lighter than outside, so attacks stay clear
-    if (swamp) addFog(this, 0.35);
-    addAir(this, this.config.arena);
   }
 
   // ---- Ending ----
 
   private checkEscape(ms: number) {
     if (this.over || !this.config.canEscape) return;
-    const { x, y } = this.player.feet;
+    const { x, y } = this.player.feet, { bounds, start } = this.place;
     const direction = this.controls.direction();
-    const atExit = y >= ARENA.bottom - 6 && x > EXIT.left && x < EXIT.right;
+    const atExit = y >= bounds.bottom - 6 && Math.abs(x - start.x) < EXIT.wide;
     const busy = this.dodging || this.now < this.swingAt + SWING.ms;
     this.leaving = atExit && !busy && direction.y > 0 && direction.x === 0 ? this.leaving + ms : 0;
-    if (!this.leaving) return;
-    this.marks.fillStyle(0x5a3a24).fillRect(EXIT.left + 6, 264, 52, 6);
-    this.marks.fillStyle(0xf9dc5c).fillRect(EXIT.left + 7, 265, Math.min(50, (50 * this.leaving) / EXIT.holdMs), 4);
     if (this.leaving >= EXIT.holdMs) this.finish('escape');
   }
 
   private celebrate() {
     this.hero.celebrate(session.state.data.weapon, Phaser.Math.Between(0, 2), () => {
-      this.shake(90, 0.003);
+      this.shake(90, 1.4);
       const { x, y } = this.player.feet;
       for (let i = 0; i < 10; i++) {
         const side = i % 2 ? 1 : -1, bit = this.add.rectangle(x + side * 4, y, 2, 2, i % 3 ? 0xf4ead0 : 0xffe08a).setDepth(9.5);
@@ -662,8 +629,8 @@ export class BattleScene extends Phaser.Scene {
     this.hero.setAlpha(1);
     this.showHero(outcome);
     this.marks.clear();
+    this.fx.calmDown();
     for (const ember of [...this.embers]) this.removeEmber(ember);
-    for (const enemy of this.enemies) enemy.setVelocity(0, 0);
     if (outcome === 'win') {
       const coins = this.config.enemies.reduce((sum, id) => sum + ENEMIES[id].coins, 0);
       session.state.data.coins += coins;

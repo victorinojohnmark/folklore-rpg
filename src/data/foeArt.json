@@ -1,0 +1,266 @@
+{
+ "aswang": {
+  "size": 112,
+  "before": 80,
+  "zoom": 1,
+  "flying": false,
+  "water": false,
+  "walkPx": 42,
+  "loopMs": 760,
+  "again": 0.35,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5
+  }
+ },
+ "sigbin": {
+  "size": 112,
+  "before": 80,
+  "zoom": 1,
+  "flying": false,
+  "water": false,
+  "walkPx": 34,
+  "loopMs": 620,
+  "again": 0.35,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5
+  }
+ },
+ "manananggal": {
+  "size": 128,
+  "before": 96,
+  "zoom": 1,
+  "flying": true,
+  "water": false,
+  "walkPx": 0,
+  "loopMs": 820,
+  "again": 0.35,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5
+  }
+ },
+ "tiyanak": {
+  "size": 72,
+  "before": 40,
+  "zoom": 1,
+  "flying": false,
+  "water": false,
+  "walkPx": 0,
+  "loopMs": 1100,
+  "again": 0.45,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5
+  }
+ },
+ "santelmo": {
+  "size": 96,
+  "before": 48,
+  "zoom": 1,
+  "flying": true,
+  "water": false,
+  "walkPx": 0,
+  "loopMs": 900,
+  "again": 0.4,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5
+  }
+ },
+ "alimango": {
+  "size": 112,
+  "before": 64,
+  "zoom": 1,
+  "flying": false,
+  "water": false,
+  "walkPx": 26,
+  "loopMs": 420,
+  "again": 0.4,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5
+  }
+ },
+ "kapre": {
+  "size": 272,
+  "before": 96,
+  "zoom": 1.52,
+  "flying": false,
+  "water": false,
+  "walkPx": 36,
+  "loopMs": 1200,
+  "again": 0.4,
+  "charge": 0,
+  "slam": {
+   "jump": 0.7,
+   "ground": 0.3
+  },
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 18,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5,
+   "raise": 12,
+   "cast": 14
+  }
+ },
+ "tikbalang": {
+  "size": 224,
+  "before": 80,
+  "zoom": 1.36,
+  "flying": false,
+  "water": false,
+  "walkPx": 44,
+  "loopMs": 1100,
+  "again": 0.4,
+  "charge": 400,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5,
+   "area": 14
+  }
+ },
+ "siyokoy": {
+  "size": 224,
+  "before": 96,
+  "zoom": 1.36,
+  "flying": false,
+  "water": false,
+  "walkPx": 40,
+  "loopMs": 1100,
+  "again": 0.4,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5,
+   "cast": 12,
+   "area": 14
+  }
+ },
+ "berberoka": {
+  "size": 224,
+  "before": 96,
+  "zoom": 1.36,
+  "flying": false,
+  "water": false,
+  "walkPx": 30,
+  "loopMs": 1200,
+  "again": 0.4,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5,
+   "area": 14
+  }
+ },
+ "buwaya": {
+  "size": 224,
+  "before": 96,
+  "zoom": 1.36,
+  "flying": false,
+  "water": true,
+  "walkPx": 0,
+  "loopMs": 1300,
+  "again": 0.45,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5,
+   "area": 14
+  }
+ },
+ "bakunawa": {
+  "size": 176,
+  "before": 128,
+  "zoom": 1,
+  "flying": true,
+  "water": false,
+  "walkPx": 0,
+  "loopMs": 1900,
+  "again": 0.4,
+  "charge": 0,
+  "slam": null,
+  "clips": {
+   "move": 16,
+   "warn": 12,
+   "attack": 14,
+   "settle": 5,
+   "tired": 12,
+   "rise": 7,
+   "hurt": 5,
+   "cast": 12,
+   "area": 14
+  }
+ }
+}
