@@ -1,50 +1,35 @@
 import * as Phaser from 'phaser';
+import type { WeaponId } from '../data/weapons';
 import { facingFor, velocityFor, type Direction, type Facing } from '../systems/movement';
-
-export const PLAYER_FRAME = { frameWidth: 32, frameHeight: 44 };
+import { HERO_CELL, heroFrame, heroSheet, PEOPLE_SCALE } from './heroArt';
 
 const WALK_SPEED = 80; // pixels per second = 5 tiles per second
-export const PERSON_ROWS: Facing[] = ['down', 'left', 'right', 'up']; // sprite sheet row order
-export const FEET = 19; // from the middle of the sprite down to the feet
-export const FRAMES_PER_ROW = 5; // stand, step, step, attack, blink
-
-/** Columns of the hero-walk sheet, drawn by tools/art-fighter.mjs. */
-const WALK = { perRow: 13, first: 5, steps: 8, rate: 14 };
-/** Breathing and a blink, three times. Then the hero gets bored and scratches their head. */
-const REST = [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 2], BORED = [0, 3, 3, 4, 4, 3, 3, 4, 4, 0];
-const IDLE = [...REST, ...REST, ...REST, ...BORED];
+export const FEET = 19; // from the middle of the body down to the feet
+/** How long one round of breathing and one round of steps take. */
+const BREATH_MS = 1300, STEPS_MS = 700;
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: Facing = 'down';
   private readonly shadow: Phaser.GameObjects.Image;
   /** The bangka, drawn over the legs. */
   private boat: Phaser.GameObjects.Image | null = null;
+  private walkedMs = 0;
+  private lastStep = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'hero-walk', 0);
+  /** `weapon` is asked again all the time, because the player can change it in the bag. */
+  constructor(scene: Phaser.Scene, x: number, y: number, private readonly weapon: () => WeaponId) {
+    super(scene, x, y, heroSheet(weapon()), heroFrame('down', 'ready', 0).frame);
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    this.setScale(PEOPLE_SCALE).setOrigin(HERO_CELL.x / HERO_CELL.size, (HERO_CELL.y - FEET / PEOPLE_SCALE) / HERO_CELL.size);
 
-    this.shadow = scene.add.image(x, y, 'shadow').setDepth(9);
+    this.shadow = scene.add.image(x, y, 'soft-shadow').setDepth(9);
     scene.events.on('postupdate', this.moveShadow, this);
     this.once('destroy', () => scene.events.off('postupdate', this.moveShadow, this));
 
-    // Only the feet collide, so the head can overlap walls behind the player.
-    (this.body as Phaser.Physics.Arcade.Body).setSize(10, 8).setOffset(35, 55);
+    // Only the feet collide, so the head can overlap walls behind the player. Sizes are in dots of the picture.
+    (this.body as Phaser.Physics.Arcade.Body).setSize(20, 16).setOffset(HERO_CELL.x - 10, HERO_CELL.y - 8);
     this.setCollideWorldBounds(true);
-
-    PERSON_ROWS.forEach((facing, row) => {
-      if (scene.anims.exists(`hero-walk-${facing}`)) return;
-      const make = (key: string, columns: number[], frameRate: number) => scene.anims.create({
-        key: `${key}-${facing}`, frameRate, repeat: -1,
-        frames: scene.anims.generateFrameNumbers('hero-walk', { frames: columns.map((n) => row * WALK.perRow + n) }),
-      });
-      make('hero-walk', Array.from({ length: WALK.steps }, (_, n) => WALK.first + n), WALK.rate);
-      make('hero-idle', IDLE, 6);
-    });
-    this.on('animationupdate', (_: unknown, { index }: Phaser.Animations.AnimationFrame) => {
-      if (this.moving && index % (WALK.steps / 2) === 1) this.kickDust(); // a foot touches the ground
-    });
   }
 
   private get moving() {
@@ -91,11 +76,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.facing = facingFor(dir, this.facing);
     this.setDepth(10 + this.feet.y * 0.001); // people lower on the screen are in front
 
-    if (this.boat) {
-      this.anims.stop();
-      this.setFrame(PERSON_ROWS.indexOf(this.facing) * WALK.perRow);
-    } else {
-      this.anims.play(`hero-${this.moving ? 'walk' : 'idle'}-${this.facing}`, true);
-    }
+    // The clock of the steps stands still with him, so every walk starts with the same foot.
+    const { now } = this.scene.time, walking = this.moving && !this.boat;
+    if (!walking) this.walkedMs = now;
+    const part = ((now - this.walkedMs) / STEPS_MS) % 1;
+    const { frame, flip } = heroFrame(this.facing, walking ? 'run' : 'ready', walking ? part : (now / BREATH_MS) % 1);
+    this.setTexture(heroSheet(this.weapon()), frame).setFlipX(flip);
+    const step = Math.floor(part * 2); // two feet
+    if (walking && step !== this.lastStep) this.kickDust();
+    this.lastStep = step;
   }
 }

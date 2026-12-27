@@ -1,29 +1,34 @@
 import * as Phaser from 'phaser';
-import { WEAPONS, type WeaponId } from '../data/weapons';
-import { fightPose, POSE, POSES_PER_ROW, SWING, swingStep, type FightMoment } from '../systems/fightPose';
+import type { WeaponId } from '../data/weapons';
+import { artKey } from '../systems/art';
+import { fightPose, swingPart, trailStep, type FightMoment } from '../systems/fightPose';
 import type { Facing } from '../systems/movement';
-import { PERSON_ROWS, type Player } from './Player';
+import { HERO_CELL, heroFrame, heroSheet, PEOPLE_SCALE, type Clip } from './heroArt';
+import { FEET, type Player } from './Player';
 
-export const FIGHTER_FRAME = { frameWidth: 80, frameHeight: 80 };
-export const TRAIL_FRAME = { frameWidth: 112, frameHeight: 112 };
+/** Trails and loose weapons. */
+export const WEAPON_SHEET = 'weapons';
 const ANGLE: Record<Facing, number> = { right: 0, down: 90, left: 180, up: 270 };
-/** The spear is held beside the body, so its trail moves with it. */
-const SPEAR_SHIFT: Record<Facing, [number, number]> = { right: [0, 4], left: [0, 4], down: [-4, 0], up: [11, 0] };
+/** How high over the feet the trail is, and the middle of his body when he turns in the air. */
+const HAND = 17, MIDDLE = 24;
 const GHOST_EVERY_MS = 45;
 
 /** How the hero looks in a fight. The Player still moves and gets hit; this only draws on top of it. */
 export class Fighter extends Phaser.GameObjects.Sprite {
   private readonly trail: Phaser.GameObjects.Image;
-  private shift: [number, number] = [0, 0];
+  private readonly shade: Phaser.GameObjects.Image;
   private ghostAt = -Infinity;
   /** How high the hero is in the air. */
   private lift = 0;
 
   constructor(scene: Phaser.Scene, private readonly player: Player, tint?: number) {
-    super(scene, player.x, player.y, 'hero-sword', 0);
+    super(scene, player.x, player.y, player.texture.key, player.frame.name);
     scene.add.existing(this);
+    // He turns around the middle of his body.
+    this.setScale(PEOPLE_SCALE).setOrigin(HERO_CELL.x / HERO_CELL.size, (HERO_CELL.y - MIDDLE / PEOPLE_SCALE) / HERO_CELL.size);
     player.setVisible(false);
-    this.trail = scene.add.image(0, 0, 'slash', 0).setDepth(15).setVisible(false);
+    this.shade = scene.add.image(0, 0, 'soft-shadow').setDepth(9);
+    this.trail = scene.add.image(0, 0, artKey(WEAPON_SHEET), 'sword-1').setScale(PEOPLE_SCALE).setVisible(false);
     if (tint !== undefined) this.trail.setTint(tint);
     scene.events.on('postupdate', this.follow, this);
     this.once('destroy', () => scene.events.off('postupdate', this.follow, this));
@@ -31,48 +36,57 @@ export class Fighter extends Phaser.GameObjects.Sprite {
 
   /** Runs after movement, so the picture is never one frame late. */
   private follow() {
-    this.setPosition(Math.round(this.player.x), Math.round(this.player.y - this.lift)).setDepth(this.player.depth);
-    this.trail.setPosition(this.x + this.shift[0], this.y + 4 + this.shift[1]);
+    const [x, y] = [this.player.x, this.player.y + FEET].map((v) => Math.round(v * 2) / 2);
+    this.setPosition(x, y - MIDDLE - this.lift).setDepth(this.player.depth);
+    this.shade.setPosition(x, y).setScale(1 - Math.min(0.5, this.lift / 80));
+    this.trail.setPosition(x, y - HAND);
+  }
+
+  private pose(weapon: WeaponId, facing: Facing, clip: Clip, part: number) {
+    const { frame, flip } = heroFrame(facing, clip, part);
+    this.setTexture(heroSheet(weapon), frame).setFlipX(flip);
   }
 
   show(moment: FightMoment, weapon: WeaponId, facing: Facing) {
-    this.setTexture(`hero-${weapon}`, PERSON_ROWS.indexOf(facing) * POSES_PER_ROW + fightPose(moment));
-    const step = swingStep(moment.now, moment.swingAt);
-    this.trail.setVisible(step >= 0 && moment.now < moment.swingAt + SWING.ms && !moment.dodging && !moment.outcome);
-    if (this.trail.visible) {
-      this.shift = weapon === 'bamboo-spear' ? SPEAR_SHIFT[facing] : [0, 0];
+    const { clip, part } = fightPose(moment), step = clip === 'swing' || clip === 'back' ? trailStep(swingPart(moment.now, moment.swingAt)) : null;
+    this.pose(weapon, facing, clip, part);
+    this.setAngle(0);
+    if (moment.outcome === 'faint') this.setAngle(facing === 'left' ? 84 : -84);
+    this.lift = moment.outcome === 'faint' ? -12 : 0;
+    this.trail.setVisible(step !== null);
+    if (step !== null) {
       // The left pictures are mirrored, not turned, so the trail has to be flipped there.
-      const flip = (moment.swings % 2 === 0) !== (facing === 'left');
-      this.trail.setFrame(Object.keys(WEAPONS).indexOf(weapon) * 3 + step).setAngle(ANGLE[facing]).setFlipY(flip);
+      const flip = (clip === 'back') !== (facing === 'left' || facing === 'up');
+      this.trail.setFrame(`${weapon}-${step}`).setAngle(ANGLE[facing]).setFlipY(flip).setAlpha(step === 3 ? 0.5 : 0.85)
+        .setDepth(this.player.depth + (facing === 'up' ? -0.0002 : 0.0002));
     }
-    if (moment.dodging && moment.now >= this.ghostAt + GHOST_EVERY_MS) this.leaveGhost(moment.now);
+    if (moment.roll !== null && !moment.outcome && moment.now >= this.ghostAt + GHOST_EVERY_MS) this.leaveGhost(moment.now);
   }
 
-  /** A trick after a win: a backflip, a toss of the weapon, or a spin. `landed` runs at the end of it. */
+  /** A trick after a win: a flip in the air, a toss of the weapon, or a spin. `landed` runs at the end of it. */
   celebrate(weapon: WeaponId, trick: number, landed: () => void) {
     const { scene } = this;
-    const pose = (column: number, facing: Facing = 'down') => this.setTexture(`hero-${weapon}`, PERSON_ROWS.indexOf(facing) * POSES_PER_ROW + column);
     const end = () => {
       this.lift = 0;
       this.setAngle(0);
-      pose(POSE.win);
+      this.pose(weapon, 'down', 'ready', 0);
       landed();
     };
     const run = (duration: number, step: (t: number) => void, delay = 0, onComplete?: () => void) => {
       const time = { t: 0 };
       scene.tweens.add({ targets: time, t: 1, duration, delay, onUpdate: () => step(time.t), onComplete });
     };
-    pose(POSE.crouch);
-    if (trick === 0) run(520, (t) => {
-      pose(POSE.tuck);
+    this.pose(weapon, 'down', 'roll', 0); // bends his knees
+    if (trick === 1 && weapon === 'sword') trick = 2; // the old sword has no loose picture
+    if (trick === 0) run(560, (t) => {
+      this.pose(weapon, 'right', 'roll', t);
       this.lift = Math.sin(t * Math.PI) * 34;
-      this.setAngle(-360 * t);
     }, 160, end);
     else if (trick === 1) {
-      const tossed = scene.add.image(this.x, this.y, `hero-${weapon}`, POSE.weapon).setDepth(this.depth + 0.001).setVisible(false);
+      const tossed = scene.add.image(this.x, this.y, artKey(WEAPON_SHEET), weapon).setScale(PEOPLE_SCALE).setDepth(this.depth + 0.001).setVisible(false);
       run(640, (t) => {
-        pose(POSE.handsUp);
-        tossed.setVisible(true).setPosition(this.x - 14, this.y - 8 - Math.sin(t * Math.PI) * 46).setAngle(-14 + 1080 * t);
+        this.pose(weapon, 'down', 'swing', 0.12);
+        tossed.setVisible(true).setPosition(this.x - 14, this.y - 14 - Math.sin(t * Math.PI) * 46).setAngle(-14 + 1080 * t);
       }, 160, () => {
         tossed.destroy();
         end();
@@ -80,8 +94,7 @@ export class Fighter extends Phaser.GameObjects.Sprite {
     } else {
       const around: Facing[] = ['left', 'up', 'right', 'down'];
       run(560, (t) => {
-        const turn = Math.min(7, Math.floor(t * 8));
-        pose(POSE.swing + 1, around[turn % 4]);
+        this.pose(weapon, around[Math.min(7, Math.floor(t * 8)) % 4], 'swing', 0.5);
         this.lift = Math.sin(t * Math.PI) * 10;
       }, 160, end);
     }
@@ -91,7 +104,8 @@ export class Fighter extends Phaser.GameObjects.Sprite {
   private leaveGhost(now: number) {
     this.ghostAt = now;
     const ghost = this.scene.add.image(this.x, this.y, this.texture.key, this.frame.name)
-      .setDepth(this.depth - 0.001).setAlpha(0.45).setTint(0x6fb8f0).setTintMode(Phaser.TintModes.FILL);
+      .setScale(PEOPLE_SCALE).setOrigin(this.originX, this.originY).setFlipX(this.flipX)
+      .setDepth(this.depth - 0.001).setAlpha(0.3).setTint(0x6fb8f0).setTintMode(Phaser.TintModes.FILL);
     this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 220, onComplete: () => ghost.destroy() });
   }
 }

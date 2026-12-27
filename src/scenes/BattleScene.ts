@@ -7,7 +7,8 @@ import { FIGHT_SONGS, LULLABY, SPIRIT, songFlag, type Song, type SongId } from '
 import { AMULET } from '../data/text';
 import { TILE } from '../data/tiles';
 import { Enemy } from '../entities/Enemy';
-import { Fighter } from '../entities/Fighter';
+import { loadSheet } from '../systems/art';
+import { Fighter, WEAPON_SHEET } from '../entities/Fighter';
 import { Player } from '../entities/Player';
 import { takeOne } from '../systems/bag';
 import { audio } from '../systems/audio';
@@ -98,6 +99,10 @@ export class BattleScene extends Phaser.Scene {
     return this.scene.get('UI') as UIScene;
   }
 
+  preload() {
+    loadSheet(this, 'people', `hero-${session.state.data.weapon}`, WEAPON_SHEET);
+  }
+
   create({ id }: { id: string }) {
     this.id = id;
     this.config = BATTLES[id];
@@ -115,7 +120,7 @@ export class BattleScene extends Phaser.Scene {
     this.physics.world.setBounds(ARENA.x, ARENA.y, ARENA.width, ARENA.height);
     this.controls = new InputController(this);
     this.marks = this.add.graphics().setDepth(2);
-    this.player = new Player(this, 240, 200);
+    this.player = new Player(this, 240, 200, () => session.state.data.weapon);
     this.player.facing = 'up';
     this.hero = new Fighter(this, this.player, session.state.data.strong ? STRONG_COLOR : undefined);
     this.showHero();
@@ -280,12 +285,13 @@ export class BattleScene extends Phaser.Scene {
   /** Shows the hero's pose for this moment. */
   private showHero(outcome?: BattleResult['outcome']) {
     const { now, swingAt, swings, hurtAt, dodging } = this;
+    const roll = dodging ? (now - this.dodgeAt) / (this.slips ? DODGE.longMs : DODGE.ms) : null;
     const { x, y } = this.player.body!.velocity;
     let { facing } = this.player;
     if (outcome === 'win') facing = 'down';
     else if (dodging) facing = facingFor(this.dodgeDirection, facing);
     else if (now < swingAt + SWING.ms + SWING.followMs) facing = this.swingFacing;
-    this.hero.show({ now, clock: this.time.now, swingAt, swings, hurtAt, dodging, moving: x !== 0 || y !== 0, outcome }, session.state.data.weapon, facing);
+    this.hero.show({ now, clock: this.time.now, swingAt, swings, hurtAt, roll, moving: x !== 0 || y !== 0, outcome }, session.state.data.weapon, facing);
   }
 
   private updatePlayer(action: boolean, dodge: boolean) {
@@ -310,7 +316,7 @@ export class BattleScene extends Phaser.Scene {
       this.player.move(direction, swinging ? RUN_SPEED * 0.4 : RUN_SPEED);
       if (swinging) this.player.facing = facing;
     }
-    this.hero.setAlpha(this.dodging ? 0.8 : this.now < this.safeUntil && Math.floor(this.now / 80) % 2 ? 0.3 : 1);
+    this.hero.setAlpha(!this.dodging && this.now < this.safeUntil && Math.floor(this.now / 80) % 2 ? 0.3 : 1);
     this.updateSwing(swinging && !this.dodging);
   }
 

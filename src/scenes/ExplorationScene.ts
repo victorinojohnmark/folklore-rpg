@@ -13,6 +13,7 @@ import { BAGS, CHARMS, FIREFLY_MAP, FIREFLY_PRICE, FORGE, type CharmId } from '.
 import { CLOTH_HEAL, CLOTHS, type ClothId } from '../data/cloths';
 import { STORES, type StoreId } from '../data/shop';
 import { WEAPONS, type WeaponId } from '../data/weapons';
+import { loadSheet } from '../systems/art';
 import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
 import { audio } from '../systems/audio';
@@ -116,6 +117,8 @@ export class ExplorationScene extends Phaser.Scene {
   private darkness: Phaser.GameObjects.Image | null = null;
   /** Places in the wild land, by name. */
   /** Villagers with a mark over their head while they need the player for a promise. */
+  private npcs: { npc: Npc; mark: Phaser.GameObjects.Text }[] = [];
+  private talkingTo: Npc | null = null;
   private marks: { who: string; mark: Phaser.GameObjects.Text }[] = [];
   private covers: { gate: string; rock: Phaser.GameObjects.Image }[] = [];
   /** The dog with the tsinelas. It is only there in the morning. */
@@ -160,6 +163,17 @@ export class ExplorationScene extends Phaser.Scene {
     return this.scene.get('UI') as UIScene;
   }
 
+  /** The sheets of everyone who lives in a place. The swamp is a part of the forest. */
+  private folkOf(area: AreaId) {
+    const map = this.cache.tilemap.get(area === 'forest' ? 'swamp' : area).data as TiledMap;
+    return (map.layers.find((l) => l.name === 'things')?.objects ?? []).filter((o) => o.type === 'npc').map((o) => VILLAGERS[o.name].look ?? o.name);
+  }
+
+  preload() {
+    const { area } = session.state.data;
+    loadSheet(this, 'people', ...Object.keys(WEAPONS).map((id) => `hero-${id}`), ...this.folkOf(area));
+  }
+
   /** `at` is the name of a point on the map. Without it, the saved position is used. */
   create({ at, fainted, fixed }: { at?: string; fainted?: boolean; fixed?: { id: RepairId; all: boolean } } = {}) {
     const state = session.state;
@@ -176,6 +190,8 @@ export class ExplorationScene extends Phaser.Scene {
     this.leaving = false;
     this.roadLights = [];
     this.marks = [];
+    this.npcs = [];
+    this.talkingTo = null;
     this.covers = [];
     this.dogs = [];
     this.guests = [];
@@ -230,7 +246,7 @@ export class ExplorationScene extends Phaser.Scene {
     if (!start) throw new Error(`Map "${area}" has no starting point`);
 
     this.controls = new InputController(this);
-    this.player = new Player(this, 0, 0);
+    this.player = new Player(this, 0, 0, () => session.state.data.weapon);
     if (AREAS[area].boat) this.player.sail();
     this.player.placeFeet(start);
     this.lastFeet = start;
@@ -298,8 +314,22 @@ export class ExplorationScene extends Phaser.Scene {
     this.ui.followOnMap(this.player.feet);
   }
 
+  /** Villagers do not walk through walls, or into the player or each other. */
+  private readonly free = (x: number, y: number) => {
+    for (const [dx, dy] of [[-6, -3], [6, -3], [-6, 3], [6, 3]]) if ([this.groundLayer, this.solidLayer].some((l) => l.getTileAtWorldXY(x + dx, y + dy, true)?.properties?.collides)) return false;
+    return [this.player.feet, ...this.npcs.map(({ npc }) => npc.feet)].filter((one) => Math.hypot(one.x - x, (one.y - y) * 1.5) < 16).length < 2;
+  };
+  private liveVillage(ms: number) {
+    if (!this.ui.talking) this.talkingTo = null;
+    for (const { npc, mark } of this.npcs) {
+      npc.live(ms, this.player.feet, npc === this.talkingTo, this.free);
+      mark.setPosition(Math.round(npc.feet.x), Math.round(npc.feet.y - npc.tall));
+    }
+  }
+
   update(_time: number, delta: number) {
     this.scenery.update(this.player.feet, delta);
+    this.liveVillage(Math.min(delta, 100));
     if (this.leaving) return this.player.move({ x: 0, y: 0 });
     const action = this.controls.actionPressed();
     if (this.ui.talking) {
@@ -332,7 +362,7 @@ export class ExplorationScene extends Phaser.Scene {
     const { x, y } = this.player.feet;
     const target = targetInFront({ x, y }, this.player.facing, this.usables);
     const landing = target ? null : this.hookTarget();
-    this.prompt.setText(touch.on ? 'A' : 'Space').setVisible(!!target || !!landing).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 22);
+    this.prompt.setText(touch.on ? 'A' : 'Space').setVisible(!!target || !!landing).setPosition(Math.round(this.player.x), Math.round(this.player.y) - 38);
     if (target && action) return target.use();
     if (landing && action) return this.flyTo(landing);
     const trigger = this.triggers.find((t) => t.area.contains(x, y));
@@ -402,10 +432,13 @@ export class ExplorationScene extends Phaser.Scene {
       if (away && session.state.has(away[0]) && !session.state.has(away[1])) return;
       const npc = new Npc(this, x, y, look);
       this.physics.add.collider(this.player, npc);
-      this.marks.push({ who: name, mark: addText(this, x, y - (name === 'totoy' ? 38 : 46), '!', '#16213a').setOrigin(0.5, 1).setDepth(27).setPadding(3, 3, 2, 2).setBackgroundColor('#f9dc5c').setVisible(false) });
+      this.marks.push({ who: name, mark: addText(this, x, y - npc.tall, '!', '#16213a').setOrigin(0.5, 1).setDepth(27).setPadding(3, 3, 2, 2).setBackgroundColor('#f9dc5c').setVisible(false) });
+      this.npcs.push({ npc, mark: this.marks[this.marks.length - 1].mark });
       this.usables.push({
-        x, y,
+        get x() { return npc.feet.x; },
+        get y() { return npc.feet.y; },
         use: () => {
+          this.talkingTo = npc;
           npc.lookAt(this.player.feet);
           this.talk(VILLAGERS[name], look, this.takeGift(VILLAGERS[name]), name);
         },
@@ -685,7 +718,7 @@ export class ExplorationScene extends Phaser.Scene {
   }
 
   private floatText(text: string) {
-    const label = addText(this, Math.round(this.player.x), Math.round(this.player.y) - 28, text)
+    const label = addText(this, Math.round(this.player.x), Math.round(this.player.y) - 42, text)
       .setOrigin(0.5, 1).setStroke('#14141f', 4).setDepth(31);
     const half = label.width / 2 + 2; // never cut off at the edge of the map
     label.setX(Math.round(Math.max(half, Math.min(this.physics.world.bounds.width - half, label.x))));

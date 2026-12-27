@@ -37,6 +37,10 @@ export function addLightTextures(scene: Phaser.Scene) {
     c.ellipse(8, 3, 8, 3, 0, 0, Math.PI * 2);
     c.fill();
   });
+  draw('soft-shadow', 42, 14, (c) => {
+    c.fillStyle = '#10142c';
+    for (const [k, a] of [[1.3, 0.16], [1, 0.24]]) { c.globalAlpha = a; c.beginPath(); c.ellipse(21, 7, 16 * k, 16 * k * 0.3, 0, 0, Math.PI * 2); c.fill(); }
+  });
   draw('dust', 2, 2, (c) => {
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, 2, 2);
