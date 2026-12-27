@@ -131,10 +131,15 @@ JOBS.ui = async () => {
   save(out('ui/pieces.png'), open(from('ui/art/pieces.png'), { pink: true })); save(out('ui/faces.png'), { w, h: rows * FACE, px }); save(out('ui/head.png'), { w: 768, h: 64, px: heads });
   writeFileSync(out('ui/pieces.json'), JSON.stringify({ pieces: spots, faces: all })); console.log('ui', all.length, 'faces');
 };
-/** Pictures behind the title and the story, two layers each. */
-JOBS.story = () => {
-  mkdirSync(out('story'), { recursive: true });
-  for (const name of ['sea-back', 'sea-front']) save(out(`story/${name}.png`), open(from(`story/art/${name}.png`), { pink: name.endsWith('front') }));
+/** The opening and the ending: a far and a near layer for each picture, and the things that move by themselves. The title uses the sea. */
+JOBS.story = async () => {
+  const { MAPS, PIECES } = await import('../preview/story/story.mjs'), { KIND } = await import('../preview/story/places.mjs'), pieces = [], boxes = {};
+  for (const name of Object.keys(MAPS).filter((id) => !id.endsWith('pieces'))) save(out(`story/${name}.png`), open(from(`story/art/${name}.png`), { pink: name.endsWith('front') }));
+  for (const [kind, n] of Object.entries(PIECES)) boxes[kind] = { box: KIND[kind].box, n };
+  // The storm needs only its clouds and the coils, in red.
+  for (const [sheet, start, kinds] of [['pieces', '', Object.keys(PIECES)], ['redpieces', 'red-', ['puff', 'coil']]]) { const all = open(from(`story/art/${sheet}.png`), { pink: true }); for (const kind of kinds) for (let i = 0; i < PIECES[kind]; i++) { const [x, y] = MAPS[sheet].slots[`${kind}|${i}`], [w, u, d] = KIND[kind].box; pieces.push([`${start}${kind}${i}`, [cut(all, x, y, w * 2, u + d)]]); } }
+  pieces.push(['temple', [cut(open(from('ruins/art/night-0.png'), { pink: true }), 200, 8, 240, 178)]]);
+  writeFileSync(out('story/story.data.json'), JSON.stringify(boxes)); console.log('story', ...pack(out('story/story-pieces'), pieces));
 };
 /** The 12 battle places: the floor with its shadows, everything that stands on it, and what the game must know about them. */
 JOBS.places = async () => {
