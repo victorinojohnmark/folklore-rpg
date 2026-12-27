@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { DETAIL, VIEW } from './systems/screen';
 import { StoryScene } from './scenes/StoryScene';
 import { BattleScene } from './scenes/BattleScene';
 import { ExplorationScene } from './scenes/ExplorationScene';
@@ -9,11 +10,11 @@ import { audio } from './systems/audio';
 import { installFirst, keepOffline, offerInstall } from './systems/install';
 import { touch } from './systems/touch';
 
-/** The biggest size that fits, in whole steps of real screen pixels, so every art pixel has the same size. */
+/** The biggest size that fits. The steps are whole for one unit of the game, so its pixels stay the same size. */
 function bestZoom() {
   const dots = window.devicePixelRatio || 1;
-  const fit = Math.min(window.innerWidth / 480, window.innerHeight / 270) * dots;
-  return Math.max(1, Math.floor(fit)) / dots;
+  const fit = Math.min(window.innerWidth / VIEW.w, window.innerHeight / VIEW.h) * dots;
+  return Math.max(1, Math.floor(fit)) / DETAIL / dots;
 }
 
 /** Starts the game. A phone that shows the install screen does not call this, so it stays quiet and cool. */
@@ -21,8 +22,8 @@ function play() {
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent: 'game',
-    width: 480,
-    height: 270,
+    width: VIEW.w * DETAIL,
+    height: VIEW.h * DETAIL,
     pixelArt: true,
     audio: { noAudio: true }, // all sound comes from systems/audio.ts; a second sound system would only disturb it on phones
     backgroundColor: '#14141f',

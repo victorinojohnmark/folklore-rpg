@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { growCamera, pin, pinnedY, shake } from '../systems/screen';
 import { AREAS, type AreaId } from '../data/areas';
 import { BATTLES, LIGHTS } from '../data/battles';
 import { dungeonOf, keysHeld, roomFlag } from '../data/dungeon';
@@ -251,10 +252,10 @@ export class ExplorationScene extends Phaser.Scene {
     if (this.regions.length) this.setFog = addFog(this, 0);
     else if (AREAS[area].fog) addFog(this, this.fogOf(area), 0xd6cfe2); // gray smoke
     const { haze, fogClears } = AREAS[area];
-    if (haze && !(fogClears && state.has(fogClears))) this.add.rectangle(-4, -4, 490, 282, 0x857d92, haze).setOrigin(0).setScrollFactor(0).setDepth(21);
+    if (haze && !(fogClears && state.has(fogClears))) pin(this.add.rectangle(-4, -4, 490, 282, 0x857d92, haze).setOrigin(0).setDepth(21));
 
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-    this.cameras.main
+    growCamera(this)
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
       .setRoundPixels(true)
       .startFollow(this.focus(), true)
@@ -705,9 +706,9 @@ export class ExplorationScene extends Phaser.Scene {
     const pages = state.has('the-end') ? TURNED_BACK.after : state.has('won-buwaya') ? TURNED_BACK.remembered : loops <= 1 ? (state.has('won-kapre') ? TURNED_BACK.firstLate : TURNED_BACK.first) : TURNED_BACK.again;
     let sky: Phaser.GameObjects.GameObject[] = [];
     if (!state.has('the-end')) {
-      const night = this.add.rectangle(-4, -4, 490, 282, 0x0a1030).setOrigin(0).setScrollFactor(0).setDepth(60);
-      const halo = this.add.image(240, 92, 'glow').setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(0).setDepth(61).setScale(3);
-      const moon = this.add.image(240, 92, 'big-moon').setScrollFactor(0).setDepth(62);
+      const night = pin(this.add.rectangle(-4, -4, 490, 282, 0x0a1030).setOrigin(0).setDepth(60));
+      const halo = pin(this.add.image(240, 92, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(61).setScale(3));
+      const moon = pin(this.add.image(240, 92, 'big-moon').setDepth(62));
       this.tweens.add({ targets: moon, angle: -360, duration: 1800, ease: 'Cubic.easeInOut' });
       this.tweens.add({ targets: [night, halo, moon], alpha: 0, delay: 1700, duration: 900 });
       sky = [night, halo, moon];
@@ -1175,7 +1176,7 @@ export class ExplorationScene extends Phaser.Scene {
   /** Stand still while the water moves. */
   private moveWater(title: string) {
     this.leaving = true;
-    this.cameras.main.shake(700, 0.002);
+    shake(this, 700, 0.002);
     for (const tide of this.tides) tide.set(800);
     this.time.delayedCall(850, () => {
       this.leaving = false;
@@ -1502,7 +1503,7 @@ export class ExplorationScene extends Phaser.Scene {
         if (smoke) this.waveFan(this.player.x, this.player.y);
         if (crack) {
           audio.sfx.crash();
-          this.cameras.main.shake(250, 0.006);
+          shake(this, 250, 0.006);
         }
         this.openGates();
         this.saveNow();
@@ -1722,7 +1723,7 @@ export class ExplorationScene extends Phaser.Scene {
     const { feet } = this.player, stone = this.usables.filter((u) => Math.hypot(u.x - feet.x, u.y - feet.y) < 48).sort((a, b) => Math.hypot(a.x - feet.x, a.y - feet.y) - Math.hypot(b.x - feet.x, b.y - feet.y))[0];
     this.takeFlute({ title: '', echo: ECHO, onEcho: () => {
       session.state.set('echo-open');
-      this.cameras.main.shake(250, 0.004);
+      shake(this, 250, 0.004);
       this.openGates();
       this.saveNow();
       this.ui.say('Echo stone', ['The stone hums your melody back, louder and louder. Next to it, the rocks roll away!']);
@@ -1750,11 +1751,11 @@ export class ExplorationScene extends Phaser.Scene {
     if (!this.openSky) return this.ui.say('Song of the Moon', ['The song sounds small here. The moon cannot hear it.']);
     this.leaving = true;
     const night = isNight(state.data.time);
-    const shade = this.add.rectangle(-4, -4, 490, 282, 0x0a1030).setOrigin(0).setScrollFactor(0).setDepth(60).setAlpha(0);
-    const moon = this.add.image(240, night ? 80 : 320, 'big-moon').setScrollFactor(0).setDepth(61);
+    const shade = pin(this.add.rectangle(-4, -4, 490, 282, 0x0a1030).setOrigin(0).setDepth(60).setAlpha(0));
+    const moon = pin(this.add.image(240, night ? 80 : 320, 'big-moon').setDepth(61));
     if (night) moon.setAlpha(0);
     this.tweens.add({ targets: shade, alpha: 0.85, duration: 600, yoyo: true, hold: 900 });
-    this.tweens.add({ targets: moon, y: night ? 320 : 80, alpha: { from: 1, to: 1 }, angle: night ? 90 : -90, delay: 300, duration: 1300, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: moon, y: pinnedY(night ? 320 : 80), alpha: { from: 1, to: 1 }, angle: night ? 90 : -90, delay: 300, duration: 1300, ease: 'Sine.easeInOut' });
     this.time.delayedCall(1200, () => {
       state.data.time = night ? MORNING : NIGHTFALL;
       this.drawTime();

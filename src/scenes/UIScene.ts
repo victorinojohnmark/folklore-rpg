@@ -1,5 +1,6 @@
 import { FIREFLY_MAP } from '../data/charms';
 import * as Phaser from 'phaser';
+import { fixCamera, tapped } from '../systems/screen';
 import type { AreaId } from '../data/areas';
 import { keysHeld, roomFlag, type Dungeon, type Link } from '../data/dungeon';
 import { GOALS } from '../data/text';
@@ -95,6 +96,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   create() {
+    fixCamera(this);
     this.hearts = [];
     this.dialogue = null;
     this.chapter = [];
@@ -146,7 +148,8 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** A tap on the game: turns the page, closes the map, or picks from a menu. The second tap on the same row chooses it. */
-  private tap({ x, y }: Phaser.Input.Pointer) {
+  private tap(pointer: Phaser.Input.Pointer) {
+    const { x, y } = tapped(pointer);
     if (this.talking || this.mapOpen || this.fluteOpen) return touch.press('action');
     if (!this.menu) {
       const near = (at: number, from: number) => at > from - PAUSE.around && at < from + PAUSE.size + PAUSE.around;

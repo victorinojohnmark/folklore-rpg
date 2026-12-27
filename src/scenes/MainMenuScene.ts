@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { fixCamera, tapped } from '../systems/screen';
 import { audio } from '../systems/audio';
 import { GameState } from '../systems/GameState';
 import { addAir } from '../systems/effects';
@@ -32,6 +33,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create() {
+    fixCamera(this);
     this.controls = new InputController(this);
     const saved = load(localStorage);
     const start = (state: GameState) => {
@@ -77,7 +79,8 @@ export class MainMenuScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-U', () => { if (this.updateButton) location.reload(); });
     touch.setMode('title');
     this.events.once('shutdown', () => touch.setMode('none'));
-    this.input.on('pointerup', ({ x, y }: Phaser.Input.Pointer) => {
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const { x, y } = tapped(pointer);
       if (this.updateButton && x > UPDATE.x && x < UPDATE.x + UPDATE.w && y > UPDATE.y) return location.reload(); // nothing to lose here: the game is saved
       const row = Math.floor((y - LIST.y - 9) / LIST.row);
       if (x < LIST.x || x > LIST.x + LIST.w || !this.options[row]) return;

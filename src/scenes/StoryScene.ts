@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { fixCamera, shake, tapped } from '../systems/screen';
 import { ENDING, OPENING, type Tale } from '../data/story';
 import { audio } from '../systems/audio';
 import { InputController } from '../systems/InputController';
@@ -27,6 +28,7 @@ export class StoryScene extends Phaser.Scene {
     this.pages = opening ? OPENING : ENDING;
     this.controls = new InputController(this);
     this.step = -1;
+    fixCamera(this);
     this.add.rectangle(0, 0, 480, 270, 0x0c1230).setOrigin(0);
     this.picture = this.add.container(0, 0);
     addPanel(this, 20, 204, 440, 58).setDepth(5);
@@ -34,7 +36,10 @@ export class StoryScene extends Phaser.Scene {
     this.hint = addText(this, 446, 248, '>', '#f9dc5c').setDepth(6).setOrigin(1, 0.5);
     this.tweens.add({ targets: this.hint, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
     this.cameras.main.fadeIn(900);
-    this.input.on('pointerup', ({ x, y }: Phaser.Input.Pointer) => touch.press(this.opening && x > 400 && y < 40 ? 'pause' : 'action'));
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const { x, y } = tapped(pointer);
+      touch.press(this.opening && x > 400 && y < 40 ? 'pause' : 'action');
+    });
     audio.music(opening ? 'opening' : 'ending', () => true);
     audio.ambience('');
     if (opening) addText(this, 470, 8, touch.on ? 'Skip >' : 'Esc: skip', '#8fa0c8').setOrigin(1, 0).setDepth(6);
@@ -122,7 +127,7 @@ export class StoryScene extends Phaser.Scene {
     coils.forEach((one, i) => this.tweens.add({ targets: one, y: 7, duration: 1500, delay: i * 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
     this.tweens.add({ targets: eyes, scaleY: 0.1, duration: 110, delay: 1600, yoyo: true, repeat: -1, repeatDelay: 2600 });
     this.tweens.add({ targets: lights, alpha: 0.25, duration: 1300, yoyo: true, repeat: -1 });
-    this.cameras.main.shake(700, 0.006);
+    shake(this, 700, 0.006);
     audio.sfx.crash();
   }
 

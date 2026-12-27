@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { fixCamera, shake } from '../systems/screen';
 import { BATTLES, type BattleConfig } from '../data/battles';
 import { CLOTH_HEAL, DIZZY } from '../data/cloths';
 import { ENEMIES } from '../data/enemies';
@@ -109,6 +110,7 @@ export class BattleScene extends Phaser.Scene {
     this.sang.clear();
     this.hitThisSwing.clear();
 
+    fixCamera(this);
     this.drawArena();
     this.physics.world.setBounds(ARENA.x, ARENA.y, ARENA.width, ARENA.height);
     this.controls = new InputController(this);
@@ -416,7 +418,7 @@ export class BattleScene extends Phaser.Scene {
     this.shake(shakeMs, power);
   }
   private shake(ms: number, power: number) {
-    if (!calm()) this.cameras.main.shake(ms, power, true);
+    if (!calm()) shake(this, ms, power, true);
   }
   /** The enemy squeezes together and trembles. */
   private jolt(enemy: Enemy) {

@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { cornerOf, pin } from './screen';
 
 const DARK = { w: 1040, h: 620 };
 
@@ -79,13 +80,13 @@ function drawFog(scene: Phaser.Scene, key: string, seed: number) {
 export function addFog(scene: Phaser.Scene, amount: number, color = 0xb4ece0) {
   const layers = [[0, 22, 9, 1], [1, 23, -6, 1.25]].map(([seed, depth, speed, near]) => {
     drawFog(scene, `fog${seed}`, seed + 1);
-    const fog = scene.add.tileSprite(-4, -4, 490, 282, `fog${seed}`).setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(amount).setTint(color);
+    const fog = pin(scene.add.tileSprite(-4, -4, 490, 282, `fog${seed}`).setOrigin(0).setDepth(depth).setAlpha(amount).setTint(color));
     return { fog, speed, near };
   });
   // It hangs in the world and does not follow the player. The upper layer passes a little faster, as if closer.
   const move = () => {
-    const { scrollX, scrollY } = scene.cameras.main, time = scene.time.now / 1000;
-    for (const { fog, speed, near } of layers) fog.setTilePosition(Math.round(scrollX * near + time * speed), Math.round(scrollY * near + Math.sin(time * 0.2) * 5));
+    const { x, y } = cornerOf(scene.cameras.main), time = scene.time.now / 1000;
+    for (const { fog, speed, near } of layers) fog.setTilePosition(Math.round(x * near + time * speed), Math.round(y * near + Math.sin(time * 0.2) * 5));
   };
   move();
   scene.events.on('prerender', move);
@@ -162,7 +163,7 @@ const NIGHT = 0x5566cc;
 
 /** A color over the whole screen for evening and night. */
 export function addSky(scene: Phaser.Scene) {
-  const sky = scene.add.rectangle(-4, -4, 490, 282, DAY).setOrigin(0).setScrollFactor(0).setDepth(24).setBlendMode(Phaser.BlendModes.MULTIPLY);
+  const sky = pin(scene.add.rectangle(-4, -4, 490, 282, DAY).setOrigin(0).setDepth(24).setBlendMode(Phaser.BlendModes.MULTIPLY));
   return {
     /** `dark` goes from 0 (day) to 1 (night). */
     set(dark: number, strength = 1) {
@@ -187,10 +188,10 @@ export type Mood = 'village' | 'forest' | 'cave' | 'swamp' | 'hidden' | 'mountai
 /** Small things floating in the air: petals, leaves and fireflies, or cave dust. */
 export function addAir(scene: Phaser.Scene, mood: Mood) {
   const drift = (tint: number[], extra: object) =>
-    scene.add.particles(0, 0, 'dust', {
+    pin(scene.add.particles(0, 0, 'dust', {
       x: { min: -20, max: 500 }, y: { min: -10, max: 270 }, tint, lifespan: 6000, frequency: 420,
       alpha: { start: 0.9, end: 0 }, ...extra,
-    }).setScrollFactor(0).setDepth(28);
+    }).setDepth(28));
   if (mood === 'village') drift([0xffd9e0, 0xfff6e0], { speedX: { min: -16, max: -6 }, speedY: { min: 5, max: 12 }, frequency: 700 });
   if (mood === 'forest') {
     drift([0xa3d86a, 0xd9c25a], { speedX: { min: -20, max: -8 }, speedY: { min: 10, max: 20 }, frequency: 650 });
