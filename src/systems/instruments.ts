@@ -167,6 +167,15 @@ export function play(ctx: BaseAudioContext, instrument: Instrument, hz: number, 
   }
 }
 
+/** The bass, drums, gongs and low strings share the same deep range and pile up there. This turns that range down a little, and leaves the melody alone. */
+export function lessBass(ctx: BaseAudioContext) {
+  const low = ctx.createBiquadFilter();
+  low.type = 'lowshelf';
+  low.frequency.value = 210;
+  low.gain.value = -6;
+  return low;
+}
+
 /** An echo of a room that never existed. */
 export function room(ctx: BaseAudioContext, seconds = 1.8) {
   const buffer = ctx.createBuffer(2, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate);

@@ -1,5 +1,5 @@
 import { AMBIENCE, MUSIC, type Ambience, type Voice } from '../data/music';
-import { noise, play, prepare, room, type Instrument } from './instruments';
+import { lessBass, noise, play, prepare, room, type Instrument } from './instruments';
 
 interface Note {
   /** Empty for silence. */
@@ -98,7 +98,7 @@ class AudioManager {
     limit.knee.value = 4;
     limit.ratio.value = 20;
     limit.release.value = 0.2;
-    this.master.connect(limit).connect(this.context.destination);
+    this.master.connect(lessBass(this.context)).connect(limit).connect(this.context.destination);
     const edge = this.context.createBiquadFilter(); // taps, clicks and calls lose their sharp edge here
     edge.type = 'lowpass';
     edge.frequency.value = 2200;
