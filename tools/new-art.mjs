@@ -1,4 +1,4 @@
-// Turns the approved pictures in preview/ into sheets for the game: node tools/new-art.mjs [hero] [people] [maps] [common]
+// Turns the approved pictures in preview/ into sheets for the game: node tools/new-art.mjs [hero] [people] [maps] [forest] [common] [rooms] ...
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { CLIPS } from '../preview/monsters/hero6/moves.mjs';
@@ -79,6 +79,36 @@ JOBS.forest = async () => {
   const colors = ['day', 'night'].map((when) => { const c = open(from(`forest/art/${when}-ground.png`)); return Array.from({ length: CHIPS.length * 8 }, (_, i) => { const k = ((Math.floor(i / 8) * CHIP + CHIP / 2) * c.w + (i % 8) * CHIP + CHIP / 2) * 4; return [c.px[k], c.px[k + 1], c.px[k + 2]]; }); });
   const kinds = Object.fromEntries(Object.keys(MANY).map((k) => { const { box, sway, light, shade } = KIND[k]; return [k, { box, sway, light, shade }]; }));
   writeFileSync(out('maps/forest.data.json'), JSON.stringify({ many: MANY, kinds, colors })); console.log('forest', ...pack(out('maps/forest'), pieces, ['-day', '-night']));
+};
+/** The dungeons: the floor of each room (one for each height of the water), the pieces they share, and what stands where. src/systems/room.ts puts them together. */
+const DUNGEONS = { cave: 'cave', tree: 'tree', coral: 'coral', roots: 'roots', temple: 'temple', lungga: 'burrows' };
+JOBS.rooms = async () => {
+  for (const [name, folder] of Object.entries(DUNGEONS)) {
+    const { KIND } = await import(`../preview/${folder}/places.mjs`), { MAPS, MANY, LOOK, TIDAL = [], furnish } = await import(`../preview/${folder}/${folder}.mjs`), { ROOMS } = await import(`../preview/${folder}/rooms.mjs`);
+    const sheet = open(from(`${folder}/art/pieces.png`), { pink: true }), pieces = [], rooms = {};
+    for (const [kind, n] of Object.entries(MANY)) for (let i = 0; i < n; i++) { const [x, y] = MAPS.pieces.slots[`${kind}|${i}`], [w, u, d] = KIND[kind].box; pieces.push([`${kind}${i}`, [cut(sheet, x, y, w * 2, u + d)]]); }
+    const used = new Set(['gather', 'post', 'tidestone']), PICKS = new Set(['ore', 'pick', 'capiz', 'crab', 'herb', 'honey', 'hook', 'tideshell']);
+    for (const [id, room] of Object.entries(ROOMS)) {
+      const heights = !TIDAL.includes(id) ? [''] : name === 'roots' ? ['-low', '-mid', ''] : ['-low', ''], stands = [], items = {}, wet = [], { sky } = LOOK[id];
+      for (const h of heights) save(out(`rooms/${id}${h}.png`), open(from(`${folder}/art/${id}${h}.png`), { pink: !!sky && name === 'tree' }));
+      if (id === 'lungga-deep') save(out(`rooms/${id}-open.png`), open(from(`${folder}/art/${id}-open.png`)));
+      for (const [kind, x, y, n] of furnish(id)) {
+        const o = PICKS.has(kind) && room.objects.find((q) => used.has(q.type) && Math.abs(q.x - x) < 4 && Math.abs(q.y - y) < 12);
+        if (o) items[`${o.type}:${o.name}@${Math.round(o.x)},${Math.round(o.y)}`] = [kind, n, round(x), round(y)]; else stands.push([kind, n, round(x), round(y)]);
+      }
+      for (const o of room.objects) { const key = `${o.type}:${o.name}@${Math.round(o.x)},${Math.round(o.y)}`; if (o.type === 'post') items[key] ??= ['hook', 0, o.x, o.y + 6]; if (used.has(o.type) && !items[key]) console.log(`  ${id}: nothing painted for ${key}`); }
+      // Every wet tile, and how high the water must be to reach it.
+      const SEA = { coral: [4, 81, 82, 83], roots: [59, 60, 61], temple: [4] }[name], inside = (o, x, y) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
+      if (SEA) for (let y = 2; y < room.h - 1; y++) for (let x = 1; x < room.w - 1; x++) {
+        const at = [x * 16 + 8, y * 16 + 8], sea = SEA.includes(room.ground[y][x]), o = room.objects.find((q) => (name === 'roots' ? q.type === 'water' : q.type === 'tide' && q.name === 'low') && inside(q, ...at));
+        if (o || sea) wet.push([...at, !o ? 0 : name === 'roots' ? (o.name.startsWith('pool') ? +o.name.split('-')[1] : 0) : name === 'temple' && sea ? 0 : 1]);
+      }
+      const { sap, pearl, crest, spiral, swirl, croc, well, clear, seal, quiet, silver, lush, shaft, pools } = LOOK[id];
+      rooms[id] = { heights, stands, items, wet, look: { sap, pearl, crest, spiral, swirl, croc, well, clear, seal, quiet, silver, sky, lush, shaft, pools } };
+    }
+    const kinds = Object.fromEntries(Object.keys(MANY).map((k) => { const { box, light, shade } = KIND[k]; return [k, { box, light, shade }]; }));
+    writeFileSync(out(`rooms/${name}.data.json`), JSON.stringify({ kinds, rooms })); console.log(name, ...pack(out(`rooms/room-${name}`), pieces), 'rooms', Object.keys(rooms).length);
+  }
 };
 /** Pictures that more than one place needs: things that look different after the player used them. */
 JOBS.common = async () => {

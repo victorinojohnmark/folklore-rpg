@@ -70,7 +70,7 @@ const mixTint = (from: number, to: number, k: number) => [16, 8, 0].reduce((all,
 export const nightTint = (dark: number, strong = false) => mixTint(0xffffff, strong ? 0xb8bbcd : 0xdedfe8, dark);
 
 /** Small dots, drawn again for every frame. */
-class Dots {
+export class Dots {
   alpha = 1;
   color = 0xffffff;
   constructor(readonly g: Phaser.GameObjects.Graphics) {}
@@ -369,15 +369,26 @@ export const middleOf = ({ box: [, u, d] }: Kind): [number, number] => [0.5, u /
 /** Soft lights, mist and dark corners, drawn once. */
 export function glowTextures(scene: Phaser.Scene) {
   if (scene.textures.exists('lamp-glow')) return;
-  for (const [key, color] of [['lamp-glow', '255,160,70'], ['moon-glow', '128,136,255']]) {
-    const t = scene.textures.createCanvas(key, 128, 128)!, c = t.getContext();
-    for (const [r, a] of [[62, 0.1], [46, 0.13], [30, 0.17], [16, 0.22]]) { c.fillStyle = `rgba(${color},${a})`; c.beginPath(); c.arc(64, 64, r, 0, 7); c.fill(); }
-    t.refresh();
-  }
-  const fog = scene.textures.createCanvas('soft-mist', 320, 160)!, m = fog.getContext(), mist = m.createImageData(320, 160);
-  for (let y = 0; y < 160; y++) for (let x = 0; x < 320; x++) { const u = (x / 320) * TAU, v = (y / 160) * TAU, n = Math.sin(u * 2 + Math.sin(v + u) * 1.4) + Math.sin(v * 2 + Math.sin(u * 3) * 0.9) + Math.sin(u * 3 - v * 2) * 0.7, k = Math.max(0, Math.min(3, Math.floor((n - 0.35) * 2.2))); mist.data.set([158, 184, 200, k * 11], (y * 320 + x) * 4); }
+  glowTexture(scene, 'lamp-glow', '255,160,70'); glowTexture(scene, 'moon-glow', '128,136,255');
+  mistTexture(scene, 'soft-mist', [158, 184, 200, 11]);
+  cornersTexture(scene, 'dark-corners', [5, 8, 24, 22]);
+}
+export function glowTexture(scene: Phaser.Scene, key: string, color: string) {
+  if (scene.textures.exists(key)) return;
+  const t = scene.textures.createCanvas(key, 128, 128)!, c = t.getContext();
+  for (const [r, a] of [[62, 0.1], [46, 0.13], [30, 0.17], [16, 0.22]]) { c.fillStyle = `rgba(${color},${a})`; c.beginPath(); c.arc(64, 64, r, 0, 7); c.fill(); }
+  t.refresh();
+}
+/** Mist that repeats without a seam. The color ends with its strength. */
+export function mistTexture(scene: Phaser.Scene, key: string, [r, g, b, a]: number[]) {
+  if (scene.textures.exists(key)) return;
+  const fog = scene.textures.createCanvas(key, 320, 160)!, m = fog.getContext(), mist = m.createImageData(320, 160);
+  for (let y = 0; y < 160; y++) for (let x = 0; x < 320; x++) { const u = (x / 320) * TAU, v = (y / 160) * TAU, n = Math.sin(u * 2 + Math.sin(v + u) * 1.4) + Math.sin(v * 2 + Math.sin(u * 3) * 0.9) + Math.sin(u * 3 - v * 2) * 0.7, k = Math.max(0, Math.min(3, Math.floor((n - 0.35) * 2.2))); mist.data.set([r, g, b, k * a], (y * 320 + x) * 4); }
   m.putImageData(mist, 0, 0); fog.refresh();
-  const { w: W, h: H } = VIEW, dark = scene.textures.createCanvas('dark-corners', W, H)!, e = dark.getContext(), edge = e.createImageData(W, H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot((x - W / 2) / (W * 0.62), (y - H / 2) / (H * 0.68)), k = Math.max(0, Math.min(6, Math.floor((d - 0.62) * 13 + ((x + y) % 2) * 0.5))); edge.data.set([5, 8, 24, k * 22], (y * W + x) * 4); }
+}
+export function cornersTexture(scene: Phaser.Scene, key: string, [r, g, b, a]: number[]) {
+  if (scene.textures.exists(key)) return;
+  const { w: W, h: H } = VIEW, dark = scene.textures.createCanvas(key, W, H)!, e = dark.getContext(), edge = e.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot((x - W / 2) / (W * 0.62), (y - H / 2) / (H * 0.68)), k = Math.max(0, Math.min(6, Math.floor((d - 0.62) * 13 + ((x + y) % 2) * 0.5))); edge.data.set([r, g, b, k * a], (y * W + x) * 4); }
   e.putImageData(edge, 0, 0); dark.refresh();
 }

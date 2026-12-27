@@ -772,7 +772,7 @@ export const LEVERS: Record<string, { sets: string; page: string }> = {
   'lever-stones': { sets: 'lever-stones', page: 'Bars slide open. This way leads back to the Room of Three Flames.' },
   'lever-shrine': { sets: 'lever-shrine', page: 'Far below, bars slide open. These stairs lead straight to the start of the cave!' },
 };
-export const STONES_SOLVED = 'The three plates sink into the floor. The bars slide open!';
+export const STONES_SOLVED = 'plates sink into the floor. The bars slide open!';
 /** Flag that each room with stones sets when it is solved. */
 export const STONE_ROOMS: Partial<Record<AreaId, string>> = { 'lungga-bamboo': 'burrow-stones-set', 'cave-stones': 'stones-set', 'tree-wind': 'wind-set' };
 export const LAMP_TEXT = {
