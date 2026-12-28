@@ -50,7 +50,7 @@ export function loadPainted(scene: Phaser.Scene, area: string) {
 type Image = Phaser.GameObjects.Image;
 /** One part of a picture that moves with the wind. */
 interface Slice { image: Image; x: number; y: number; power: number; wave: number }
-interface Drawn { stand: Stand; kind: Kind; w: number; tall: number; day: Slice[]; night: Slice[]; lights: Light[]; open: boolean; seen: number; gone: boolean; shift: number; bend: number; dark: boolean; broken: Broken | null; x: number; y: number; index: number }
+interface Drawn { stand: Stand; kind: Kind; w: number; tall: number; day: Slice[]; night: Slice[]; lights: Light[]; open: boolean; seen: number; gone: boolean; shift: number; bend: number; dark: boolean; broken: Broken | null; x: number; y: number; index: number; shaded: [string, string] | null; near: boolean }
 interface Light { image: Image; flame: boolean; moon: boolean }
 /** How something looks before it is repaired. `posts` leaves only what stands at both ends. */
 export interface Broken { angle?: number; tint?: number; crop?: [number, number]; posts?: boolean }
@@ -135,37 +135,51 @@ export function addPainted(scene: Phaser.Scene, area: string, made?: PlaceData):
   const keep = area === 'swamp' || wild ? 'bakawan' : null; // the old mangroves are the ones the owner likes
   const drawn: Drawn[] = data.stands.map((stand, index) => {
     const kind = stand.from?.kind ?? kinds[stand.kind];
-    return { stand, kind, w: kind.box[0], tall: kind.box[1], day: [], night: [], lights: [], open: false, seen: 1, gone: false, shift: 0, bend: 0, dark: false, broken: null, x: stand.x, y: stand.y, index };
+    return { stand, kind, w: kind.box[0], tall: kind.box[1], day: [], night: [], lights: [], open: false, seen: 1, gone: false, shift: 0, bend: 0, dark: false, broken: null, x: stand.x, y: stand.y, index, shaded: null, near: false };
   });
-  /** Makes the pictures of one thing. Only things near the camera have pictures. */
-  const openOne = (one: Drawn) => {
-    if (one.open) return;
-    one.open = true;
-    const { stand, kind, index } = one, [w, u] = kind.box, [left, top] = [stand.x - w, stand.y - u], line = stand.line ?? stand.y, depth = LOW.has(stand.kind) ? 2 : 10 + line * 0.001 + index * 1e-7;
-    if (stand.kind === keep) {
-      const image = scene.add.image(0, 0, `mangrove${(stand.seed % 2) + 1}`).setOrigin(0).setDepth(depth), x = stand.x - (image.width >> 1), y = stand.y + 5 - image.height;
-      one.w = image.width / 2; one.tall = image.height - 5; one.day = [{ image, x, y, power: 0, wave: 0 }];
-      return;
-    }
-    const from = stand.from?.area ?? area, frame = stand.from?.frame ?? `t${index}`, shaded = one.broken ? null : wild?.deep(stand), look: Kind = one.broken && !one.broken.posts ? { ...kind, sway: 0 } : kind;
-    const make = (when: 'day' | 'night', i: number) => (shaded ? cutUp(shaded[i], undefined, left, top, stand.kind, look) : cutUp(mapKey(from, when), frame, left, top, stand.kind, look));
-    one.day = night < 1 ? make('day', 0) : []; one.night = night > 0 ? make('night', 1) : []; // only what can be seen now
-    for (const s of one.day) s.image.setDepth(depth);
-    for (const s of one.night) s.image.setDepth(depth + 5e-8).setVisible(data.dark);
-    const { broken } = one;
-    if (broken) for (const s of [...one.day, ...one.night]) {
+  /** Makes the day or the night picture of one thing. */
+  const draw = (one: Drawn, when: 'day' | 'night'): Slice[] => {
+    const { stand, kind, index, shaded, broken } = one, [w, u] = kind.box, [left, top] = [stand.x - w, stand.y - u], line = stand.line ?? stand.y, depth = LOW.has(stand.kind) ? 2 : 10 + line * 0.001 + index * 1e-7;
+    const look: Kind = broken && !broken.posts ? { ...kind, sway: 0 } : kind, dark = when === 'night';
+    const slices = shaded ? cutUp(shaded[dark ? 1 : 0], undefined, left, top, stand.kind, look) : cutUp(mapKey(stand.from?.area ?? area, when), stand.from?.frame ?? `t${index}`, left, top, stand.kind, look);
+    for (const s of slices) {
+      s.image.setDepth(dark ? depth + 5e-8 : depth);
+      if (dark) s.image.setVisible(data.dark);
+      if (!broken) continue;
       if (broken.tint) s.image.setTint(broken.tint);
       if (broken.posts) continue;
       const f = s.image.frame;
       if (broken.crop) s.image.setCrop(broken.crop[0] - f.x, 0, broken.crop[1], u * 2);
       s.image.setOrigin(...middleOf(kind)).setAngle(broken.angle ?? 0); s.x = stand.x; s.y = stand.y;
     }
+    return slices;
+  };
+  const clear = (slices: Slice[]): Slice[] => { for (const s of slices) s.image.destroy(); return []; };
+  /** Keeps only the pictures that can be seen now: day, night, or both while the light changes. */
+  const fitNight = (one: Drawn) => {
+    if (one.stand.kind === keep) return; // one picture for day and night
+    if (night >= 1) one.day = clear(one.day); else if (!one.day.length) one.day = draw(one, 'day');
+    if (night <= 0) one.night = clear(one.night); else if (!one.night.length) one.night = draw(one, 'night');
+  };
+  /** Makes the pictures of one thing. Only things near the camera have pictures. */
+  const openOne = (one: Drawn) => {
+    if (one.open) return;
+    one.open = true;
+    const { stand, kind, index } = one;
+    if (stand.kind === keep) {
+      const image = scene.add.image(0, 0, `mangrove${(stand.seed % 2) + 1}`).setOrigin(0).setDepth(10 + (stand.line ?? stand.y) * 0.001 + index * 1e-7), x = stand.x - (image.width >> 1), y = stand.y + 5 - image.height;
+      one.w = image.width / 2; one.tall = image.height - 5; one.day = [{ image, x, y, power: 0, wave: 0 }];
+      return;
+    }
+    one.shaded = one.broken ? null : wild?.deep(stand) ?? null;
+    fitNight(one);
     one.lights = one.dark || one.gone ? [] : (kind.light ?? []).map(([ax, ay, r, color, flame]) => ({ flame: !!flame, moon: color !== 'fire', image: scene.add.image(one.x + ax, one.y + ay, color === 'fire' ? 'lamp-glow' : 'moon-glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(24.5).setScale((r * 2) / 128).setAlpha(0) }));
   };
   const closeOne = (one: Drawn) => {
+    waiting.delete(one);
     if (!one.open) return;
     for (const s of [...one.day, ...one.night, ...one.lights]) s.image.destroy();
-    one.day = []; one.night = []; one.lights = []; one.open = false; one.seen = 1;
+    one.day = []; one.night = []; one.lights = []; one.open = false; one.seen = 1; one.shaded = null;
     wild?.forget(one.stand);
   };
   const again = (one: Drawn) => { if (!one.open) return; closeOne(one); openOne(one); };
@@ -178,9 +192,21 @@ export function addPainted(scene: Phaser.Scene, area: string, made?: PlaceData):
     lastKey = key;
     const now = new Set<string>();
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (buckets.has(`${x},${y}`)) now.add(`${x},${y}`);
-    for (const k of shown) if (!now.has(k)) buckets.get(k)!.forEach(closeOne);
-    for (const k of now) if (!shown.has(k)) buckets.get(k)!.forEach(openOne);
+    for (const k of shown) if (!now.has(k)) for (const one of buckets.get(k)!) { one.near = false; if (one.open) waiting.add(one); else waiting.delete(one); }
     shown = now; live = [...now].flatMap((k) => buckets.get(k)!);
+    for (const one of live) { one.near = true; if (!one.open) waiting.add(one); }
+  };
+  /** Things that need pictures, and far things that still have them. Doing all of them in one frame would stop the game for a moment on a phone. */
+  const waiting = new Set<Drawn>();
+  /** What is in view is always finished. The rest gets a few milliseconds in each frame. */
+  const catchUp = (budget: number) => {
+    const end = performance.now() + budget;
+    for (const one of waiting) {
+      const bare = one.near && (!one.open || (one.stand.kind !== keep && !(night >= 1 ? one.night : one.day).length));
+      if (performance.now() > end && !(bare && seenAt(one.x, one.y - one.tall / 2, Math.max(one.w, one.tall) + 10))) continue;
+      if (!one.near) closeOne(one); else if (one.open) fitNight(one); else openOne(one);
+      waiting.delete(one);
+    }
   };
 
   // ---- Lights ----
@@ -305,7 +331,7 @@ export function addPainted(scene: Phaser.Scene, area: string, made?: PlaceData):
       if (next === night) return;
       const change = (night > 0) !== (next > 0) || (night < 1) !== (next < 1);
       night = next;
-      if (change) for (const one of live) { const { seen, bend } = one; again(one); Object.assign(one, { seen, bend }); }
+      if (change) for (const one of live) waiting.add(one);
       showNight();
     },
     setFog(amount) { mist = amount; showNight(); },
@@ -338,6 +364,7 @@ export function addPainted(scene: Phaser.Scene, area: string, made?: PlaceData):
       const camera = cornerOf(scene.cameras.main);
       wild?.floor(camera.x, camera.y, 4);
       showNearby();
+      catchUp(3);
       for (const one of live) {
         const { w, tall: u } = one, line = one.stand.line ?? one.y, hide = u > 54 && one.stand.kind !== 'reeds' && player.y < line - 2 && player.y > one.y - u + 14 && Math.abs(player.x - one.x) < w * 0.85;
         one.seen += ((hide ? 0.5 : 1) - one.seen) * Math.min(1, ms * 0.01);
