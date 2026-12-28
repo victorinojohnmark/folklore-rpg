@@ -368,9 +368,8 @@ export function addPainted(scene: Phaser.Scene, area: string, made?: PlaceData):
 
 export const middleOf = ({ box: [, u, d] }: Kind): [number, number] => [0.5, u / (u + d)];
 
-/** Soft lights, mist and dark corners, drawn once. */
+/** Soft lights, mist and dark corners. Each one checks for itself if it is there: dungeon rooms make only some of them. */
 export function glowTextures(scene: Phaser.Scene) {
-  if (scene.textures.exists('lamp-glow')) return;
   glowTexture(scene, 'lamp-glow', '255,160,70'); glowTexture(scene, 'moon-glow', '128,136,255');
   mistTexture(scene, 'soft-mist', [158, 184, 200, 11]);
   cornersTexture(scene, 'dark-corners', [5, 8, 24, 22]);
